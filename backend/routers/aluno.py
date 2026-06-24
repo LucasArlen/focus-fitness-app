@@ -126,11 +126,29 @@ def reset_dados(db: Session = Depends(get_db), _=Depends(require_admin)):
 
 @router.post("/admin/seed")
 def seed_alunos(db: Session = Depends(get_db), _=Depends(require_admin)):
-    """Cria alunos fictícios para testes (idempotente)."""
+    """Cria 100 alunos fictícios para testes (idempotente)."""
     nomes = [
-        "Ana Silva", "Bruno Costa", "Carla Santos", "Diego Mendes",
-        "Eva Rodrigues", "Felipe Lima", "Gabriela Rocha", "Henrique Alves",
-        "Isabela Ferreira", "João Pereira",
+        "Ana Silva", "Bruno Costa", "Carla Santos", "Diego Mendes", "Eva Rodrigues",
+        "Felipe Lima", "Gabriela Rocha", "Henrique Alves", "Isabela Ferreira", "João Pereira",
+        "Karen Souza", "Lucas Oliveira", "Mariana Lima", "Nathan Costa", "Olivia Martins",
+        "Pedro Alves", "Quinta Carvalho", "Rafael Gomes", "Sabrina Nunes", "Thiago Barbosa",
+        "Ursula Freitas", "Victor Ribeiro", "Wanda Campos", "Xavier Moreira", "Yasmin Teixeira",
+        "Zara Cunha", "André Lopes", "Beatriz Dias", "Carlos Faria", "Daniela Pinto",
+        "Eduardo Melo", "Fernanda Araújo", "Gustavo Cardoso", "Helena Correia", "Igor Nascimento",
+        "Julia Ramos", "Kevin Monteiro", "Laura Azevedo", "Marcos Vieira", "Natalia Borges",
+        "Oscar Tavares", "Patricia Moraes", "Quirino Macedo", "Renata Sousa", "Samuel Batista",
+        "Tatiana Duarte", "Ulisses Castro", "Vanessa Cruz", "William Fernandes", "Ximena Torres",
+        "Yago Cavalcante", "Zelia Andrade", "Alessandro Braga", "Bianca Pacheco", "Claudio Nogueira",
+        "Debora Queiroz", "Emerson Rodrigues", "Flavia Siqueira", "Gilberto Medeiros", "Hanna Vasconcelos",
+        "Ivan Fonseca", "Joice Leite", "Kelvin Marques", "Luana Pires", "Mauricio Rezende",
+        "Nara Serrano", "Otto Lacerda", "Paula Guimarães", "Roberto Coutinho", "Simone Amorim",
+        "Tiago Valente", "Uriana Leal", "Vitor Bahia", "Walkiria Rios", "Xena Lobato",
+        "Yuri Pedrosa", "Zenaide Falcão", "Arthur Paiva", "Bruna Sampaio", "Caio Esteves",
+        "Diana Gouveia", "Elias Machado", "Fatima Coelho", "Geraldo Bezerra", "Heloisa Vargas",
+        "Italo Campelo", "Juliana Abreu", "Kaio Fontes", "Leticia Mesquita", "Murilo Assis",
+        "Nina Drummond", "Orlando Pessoa", "Priscila Luz", "Renan Sena", "Soraya Matos",
+        "Tadeu Evangelista", "Vera Santana", "Wendel Bastos", "Yana Figueiredo", "Zico Amaral",
+        "Alex Brito", "Claudia Viana", "Davi Chaves", "Elaine Cordeiro", "Fabricio Augusto",
     ]
     criados = []
     for nome in nomes:

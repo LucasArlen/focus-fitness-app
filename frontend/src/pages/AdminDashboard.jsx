@@ -36,6 +36,8 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
   const [verSenha,      setVerSenha]      = useState(false);
   const [marcando,      setMarcando]      = useState(null);
   const [semana,        setSemana]        = useState([]);
+  const [seedando,      setSeedando]      = useState(false);
+  const [seedStatus,    setSeedStatus]    = useState(null);
 
   function carregar() {
     setCarregando(true);
@@ -419,6 +421,23 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
             </div>
           )}
         </div>
+
+        {/* ── DADOS DE TESTE ── */}
+        <button
+          className="dash-seed-btn"
+          onClick={async () => {
+            setSeedando(true); setSeedStatus(null);
+            try {
+              const r = await apiFetch("/admin/seed", { method: "POST" });
+              setSeedStatus(r.criados > 0 ? `✓ ${r.criados} alunos criados` : "Alunos já existem");
+            } catch { setSeedStatus("Erro ao criar alunos"); }
+            finally { setSeedando(false); }
+          }}
+          disabled={seedando}
+        >
+          {seedando ? "Criando..." : "👥 Popular 100 alunos de teste"}
+        </button>
+        {seedStatus && <p className="dash-seed-status">{seedStatus}</p>}
 
         {/* ── VER COMO ALUNO ── */}
         <button className="dash-preview-btn" onClick={onVerComoAluno}>
