@@ -7,9 +7,11 @@ import os
 # Em desenvolvimento usa o diretório local normalmente.
 _DB_DIR = "/data" if os.path.isdir("/data") else "."
 os.makedirs(_DB_DIR, exist_ok=True)
+DB_DIR  = os.path.realpath(_DB_DIR)
+DB_PATH = os.path.join(DB_DIR, "quadro.db")
 
 engine = create_engine(
-    f"sqlite:///{_DB_DIR}/quadro.db",
+    f"sqlite:///{DB_PATH}",
     connect_args={"check_same_thread": False},
 )
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

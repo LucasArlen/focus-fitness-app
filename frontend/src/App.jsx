@@ -15,7 +15,7 @@ import AdminAlunosAba from "./pages/AdminAlunosAba";
 import AdminAjustes from "./pages/AdminAjustes";
 import { useAluno, freqMes } from "./hooks/useAluno";
 import { cadastrarAluno, renovarToken } from "./api/aluno";
-import { SESSAO_EXPIRADA } from "./api/client";
+import { ADMIN_SESSAO_EXPIRADA, SESSAO_EXPIRADA } from "./api/client";
 import { Sun, Moon } from "lucide-react";
 
 const IconInicio = () => (
@@ -118,6 +118,20 @@ export default function App() {
     return () => window.removeEventListener(SESSAO_EXPIRADA, expirou);
   }, [limpar]);
 
+  // Login de admin expirou (7 dias) ou a senha foi trocada em outro aparelho:
+  // volta para a tela de login do admin em vez de deixar as telas falhando.
+  useEffect(() => {
+    function adminExpirou() {
+      localStorage.removeItem("token");
+      localStorage.removeItem("role");
+      setRole("guest");
+      setView("admin");
+      setAdminView("dashboard");
+    }
+    window.addEventListener(ADMIN_SESSAO_EXPIRADA, adminExpirou);
+    return () => window.removeEventListener(ADMIN_SESSAO_EXPIRADA, adminExpirou);
+  }, []);
+
   function onLogin(newRole) {
     setRole(newRole);
     setView("admin");
@@ -193,6 +207,7 @@ export default function App() {
           onVerAlunos={() => setAdminView("alunos")}
           onModoAula={() => setAdminView("modoaula")}
           onVerComoAluno={() => setView("treino")}
+          onIrAjustes={() => setView("ajustes")}
         />
       )}
       {view === "admin"     && isAdmin  && adminView === "editor" && (

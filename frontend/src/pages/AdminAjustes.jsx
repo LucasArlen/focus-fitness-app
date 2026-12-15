@@ -1,5 +1,7 @@
-import { useState } from "react";
-import { FlaskConical, LogOut, Users } from "lucide-react";
+import { useEffect, useState } from "react";
+import { FlaskConical, LogOut, ShieldAlert, Users } from "lucide-react";
+import { getSeguranca } from "../api/auth";
+import BackupCard from "../components/BackupCard";
 import { apiFetch } from "../api/client";
 import PageHeader from "../components/PageHeader";
 import CredenciaisCard from "../components/CredenciaisCard";
@@ -11,6 +13,12 @@ const AMBIENTE_LOCAL = ["localhost", "127.0.0.1"].includes(window.location.hostn
 export default function AdminAjustes({ onLogout }) {
   const [seedando,   setSeedando]   = useState(false);
   const [seedStatus, setSeedStatus] = useState(null);
+  const [seg,        setSeg]        = useState(null);   // { usuario, senha_padrao, senha_min }
+
+  function carregarSeguranca() {
+    getSeguranca().then(setSeg).catch(() => {});
+  }
+  useEffect(carregarSeguranca, []);
 
   async function popular() {
     setSeedando(true); setSeedStatus(null);
@@ -26,7 +34,16 @@ export default function AdminAjustes({ onLogout }) {
       <PageHeader titulo="Ajustes" acoes={<span className="admin-badge">Admin</span>} />
 
       <main className="feed">
-        <CredenciaisCard />
+        {seg?.senha_padrao && (
+          <div className="aviso-seguranca">
+            <ShieldAlert size={18} aria-hidden="true" />
+            <span>Você ainda usa a <strong>senha padrão</strong>, que está no código público do app. Troque abaixo antes de liberar o app.</span>
+          </div>
+        )}
+
+        <CredenciaisCard usuarioAtual={seg?.usuario} senhaMin={seg?.senha_min} onTrocada={carregarSeguranca} />
+
+        <BackupCard />
 
         <div className="dash-card">
           <div className="dash-card-header">

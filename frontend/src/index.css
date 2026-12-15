@@ -3880,3 +3880,35 @@ svg.lucide { vertical-align: -0.15em; flex-shrink: 0; }
   background: var(--surface2);
   border-radius: var(--radius-sm);
 }
+
+/* ── Segurança e backup (Ajustes) ─────────────────────────────────────── */
+.aviso-seguranca {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 12px var(--card-pad);
+  border-radius: var(--radius);
+  border: 1px solid rgba(255,152,0,0.4);
+  background: rgba(255,152,0,0.10);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+}
+.aviso-seguranca svg { color: #ff9800; margin-top: 1px; }
+button.aviso-seguranca { cursor: pointer; }
+
+.backup-lista { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.backup-lista li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-2);
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+.backup-motivo { flex: 1; color: var(--text-3); }

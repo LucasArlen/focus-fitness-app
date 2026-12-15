@@ -1,24 +1,50 @@
 import { useState } from "react";
 import { Eye, EyeOff, KeyRound } from "lucide-react";
-import { apiFetch } from "../api/client";
+import { alterarCredenciais } from "../api/auth";
 
-/** Troca de usuário e senha do admin (aba Ajustes). */
-export default function CredenciaisCard() {
+/** Troca de usuário e senha do admin (aba Ajustes). Exige a senha atual. */
+export default function CredenciaisCard({ usuarioAtual, senhaMin = 8, onTrocada }) {
+  const [senhaAtual, setSenhaAtual] = useState("");
   const [credUser,   setCredUser]   = useState("");
   const [credPass,   setCredPass]   = useState("");
-  const [credStatus, setCredStatus] = useState(null); // "ok" | "erro" | null
+  const [status,     setStatus]     = useState(null); // { tipo: "ok" | "erro", msg }
   const [verSenha,   setVerSenha]   = useState(false);
   const [salvando,   setSalvando]   = useState(false);
 
+  const usuario = credUser.trim() || usuarioAtual || "";
+  const pronto  = senhaAtual && usuario && credPass.length >= senhaMin && !salvando;
+
   async function salvar() {
     setSalvando(true);
+    setStatus(null);
     try {
-      await apiFetch("/admin/credenciais", { method: "PUT", body: JSON.stringify({ username: credUser, password: credPass }) });
-      setCredStatus("ok");
-      setCredUser(""); setCredPass("");
-    } catch { setCredStatus("erro"); }
-    finally { setSalvando(false); }
+      const r = await alterarCredenciais(senhaAtual, usuario, credPass);
+      localStorage.setItem("token", r.access_token);   // este aparelho continua logado
+      setStatus({ tipo: "ok", msg: "✓ Salvo! Os outros aparelhos saíram do admin." });
+      setSenhaAtual(""); setCredUser(""); setCredPass("");
+      onTrocada?.();
+    } catch (err) {
+      setStatus({ tipo: "erro", msg: `✗ ${err.message || "Erro ao salvar. Tente novamente."}` });
+    } finally {
+      setSalvando(false);
+    }
   }
+
+  const campoSenha = (placeholder, valor, setValor, autoComplete) => (
+    <div className="input-senha-wrap">
+      <input
+        className="cred-input"
+        type={verSenha ? "text" : "password"}
+        placeholder={placeholder}
+        value={valor}
+        onChange={e => { setValor(e.target.value); setStatus(null); }}
+        autoComplete={autoComplete}
+      />
+      <button type="button" className="btn-ver-senha" onClick={() => setVerSenha(v => !v)}>
+        {verSenha ? <EyeOff size={15} /> : <Eye size={15} />}
+      </button>
+    </div>
+  );
 
   return (
     <div className="dash-card">
@@ -28,32 +54,25 @@ export default function CredenciaisCard() {
       </div>
 
       <div className="ajustes-corpo">
-        <p className="ajustes-sub">Troque o usuário e a senha usados para entrar no admin.</p>
+        <p className="ajustes-sub">
+          Usuário atual: <strong>{usuarioAtual || "—"}</strong>. Ao trocar a senha, o admin sai dos outros aparelhos.
+        </p>
+        {campoSenha("Senha atual", senhaAtual, setSenhaAtual, "current-password")}
         <input
           className="cred-input"
           type="text"
-          placeholder="Novo usuário"
+          placeholder={`Novo usuário (deixe vazio para manter "${usuarioAtual || "admin"}")`}
           value={credUser}
-          onChange={e => { setCredUser(e.target.value); setCredStatus(null); }}
+          onChange={e => { setCredUser(e.target.value); setStatus(null); }}
           autoComplete="off"
         />
-        <div className="input-senha-wrap">
-          <input
-            className="cred-input"
-            type={verSenha ? "text" : "password"}
-            placeholder="Nova senha"
-            value={credPass}
-            onChange={e => { setCredPass(e.target.value); setCredStatus(null); }}
-            autoComplete="new-password"
-          />
-          <button type="button" className="btn-ver-senha" onClick={() => setVerSenha(v => !v)}>
-            {verSenha ? <EyeOff size={15} /> : <Eye size={15} />}
-          </button>
-        </div>
-        {credStatus === "ok"   && <p className="cred-feedback ok">✓ Salvo! Use as novas credenciais no próximo login.</p>}
-        {credStatus === "erro" && <p className="cred-feedback erro">✗ Erro ao salvar. Tente novamente.</p>}
-        <button className="dash-action-btn" disabled={!credUser.trim() || !credPass.trim() || salvando} onClick={salvar}>
-          {salvando ? "Salvando..." : "Salvar credenciais"}
+        {campoSenha(`Nova senha (mínimo ${senhaMin} caracteres)`, credPass, setCredPass, "new-password")}
+        {credPass && credPass.length < senhaMin && (
+          <p className="cred-feedback erro">Faltam {senhaMin - credPass.length} caracteres.</p>
+        )}
+        {status && <p className={`cred-feedback ${status.tipo}`}>{status.msg}</p>}
+        <button className="dash-action-btn" disabled={!pronto} onClick={salvar}>
+          {salvando ? "Salvando..." : "Salvar"}
         </button>
       </div>
     </div>

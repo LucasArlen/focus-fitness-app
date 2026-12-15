@@ -1,11 +1,15 @@
 import datetime
+import os
 import secrets
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from convite import confere as confere_convite
-from auth import ADMIN_PASSWORD, ADMIN_USERNAME, create_token, require_admin, require_any
+import admin_auth
+import backup
+from auth import create_token, require_admin, require_any
 from database import get_db
 from models import Aluno, AppConfig, Bloco, Desafio, Linha, Pontuacao, Presenca, PushSubscription, Reacao, Treino
 from schemas import AdminLoginIn, AlunoIn, ApelidoIn, CredenciaisIn, Token, PerfilOut, PerfilIn
@@ -13,32 +17,51 @@ from schemas import AdminLoginIn, AlunoIn, ApelidoIn, CredenciaisIn, Token, Perf
 router = APIRouter()
 
 
-def _get_credenciais(db: Session):
-    u = db.query(AppConfig).filter(AppConfig.key == "admin_username").first()
-    p = db.query(AppConfig).filter(AppConfig.key == "admin_password").first()
-    return (u.value if u else ADMIN_USERNAME), (p.value if p else ADMIN_PASSWORD)
+def _token_admin(db: Session) -> Token:
+    return Token(
+        access_token=create_token({"sub": "admin", "role": "admin", "v": admin_auth.versao_sessao(db)}),
+        role="admin",
+    )
 
 
 @router.post("/admin/login", response_model=Token)
-def admin_login(body: AdminLoginIn, db: Session = Depends(get_db)):
-    username, password = _get_credenciais(db)
-    if body.username != username or body.password != password:
+def admin_login(body: AdminLoginIn, request: Request, db: Session = Depends(get_db)):
+    ip = admin_auth.ip_do_request(request)
+    espera = admin_auth.bloqueado_por(ip)
+    if espera:
+        raise HTTPException(429, f"Muitas tentativas erradas. Tente de novo em {-(-espera // 60)} min.")
+
+    usuario, hash_ = admin_auth.credenciais(db)
+    ok_usuario = secrets.compare_digest(body.username.strip(), usuario or "")
+    ok_senha = admin_auth.confere_senha(body.password, hash_ or "")   # confere sempre (mesmo tempo)
+    if not (ok_usuario and ok_senha):
+        admin_auth.registrar_falha(ip)
         raise HTTPException(401, "Credenciais inválidas")
-    return Token(access_token=create_token({"sub": "admin", "role": "admin"}), role="admin")
+    admin_auth.limpar_falhas(ip)
+    return _token_admin(db)
 
 
-@router.put("/admin/credenciais")
+@router.get("/admin/seguranca")
+def seguranca(db: Session = Depends(get_db), _=Depends(require_admin)):
+    """Admin: estado de segurança mostrado em Ajustes/Painel."""
+    usuario, _h = admin_auth.credenciais(db)
+    return {"usuario": usuario, "senha_padrao": admin_auth.senha_padrao(db), "senha_min": admin_auth.SENHA_MIN}
+
+
+@router.put("/admin/credenciais", response_model=Token)
 def alterar_credenciais(body: CredenciaisIn, db: Session = Depends(get_db), _=Depends(require_admin)):
-    if not body.username.strip() or not body.password.strip():
-        raise HTTPException(400, "Usuário e senha não podem ser vazios")
-    for key, val in [("admin_username", body.username.strip()), ("admin_password", body.password.strip())]:
-        cfg = db.query(AppConfig).filter(AppConfig.key == key).first()
-        if cfg:
-            cfg.value = val
-        else:
-            db.add(AppConfig(key=key, value=val))
-    db.commit()
-    return {"ok": True}
+    """Troca usuário e senha. Exige a senha atual e derruba o admin nos outros aparelhos."""
+    _u, hash_ = admin_auth.credenciais(db)
+    if not admin_auth.confere_senha(body.senha_atual, hash_ or ""):
+        raise HTTPException(403, "Senha atual incorreta")
+    usuario = body.username.strip()
+    if not usuario:
+        raise HTTPException(400, "Usuário não pode ser vazio")
+    if len(body.password) < admin_auth.SENHA_MIN:
+        raise HTTPException(400, f"A senha precisa ter pelo menos {admin_auth.SENHA_MIN} caracteres")
+    admin_auth.trocar(db, usuario, body.password)
+    # devolve um login novo para este aparelho continuar logado
+    return _token_admin(db)
 
 
 ALUNO_TOKEN_DIAS = 90       # renovado a cada abertura do app (/aluno/renovar)
@@ -220,6 +243,7 @@ def set_apelido_aluno(nome: str, body: ApelidoIn, db: Session = Depends(get_db),
 @router.post("/admin/reset")
 def reset_dados(db: Session = Depends(get_db), _=Depends(require_admin)):
     """Admin: apaga todos os dados gerados (treinos, alunos, presenças, push). Mantém config."""
+    backup.fazer_backup("antes-de-apagar")   # dá para voltar atrás
     for model in [Presenca, PushSubscription, Pontuacao, Desafio, Reacao, Linha, Bloco, Treino, Aluno]:
         db.query(model).delete(synchronize_session=False)
     db.commit()
@@ -259,3 +283,17 @@ def seed_alunos(db: Session = Depends(get_db), _=Depends(require_admin)):
             criados.append(nome)
     db.commit()
     return {"criados": len(criados), "nomes": criados}
+
+
+@router.get("/admin/backups")
+def listar_backups(_=Depends(require_admin)):
+    """Admin: cópias automáticas guardadas no servidor (mais nova primeiro)."""
+    return {"backups": backup.listar(), "manter": backup.MANTER}
+
+
+@router.get("/admin/backup/baixar")
+def baixar_backup(_=Depends(require_admin)):
+    """Admin: faz uma cópia agora e entrega para download (guardar fora do Railway)."""
+    caminho = backup.fazer_backup("manual")
+    return FileResponse(caminho, media_type="application/octet-stream",
+                        filename=os.path.basename(caminho))

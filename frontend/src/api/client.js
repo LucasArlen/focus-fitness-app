@@ -3,6 +3,9 @@ const BASE = "/api";
 /** Disparado quando a sessão do aluno não pode ser recuperada (App volta ao onboarding). */
 export const SESSAO_EXPIRADA = "aluno-sessao-expirada";
 
+/** Disparado quando o login de admin expira ou foi derrubado (senha trocada em outro aparelho). */
+export const ADMIN_SESSAO_EXPIRADA = "admin-sessao-expirada";
+
 let reloginEmAndamento = null;
 
 /**
@@ -45,6 +48,9 @@ export async function apiFetch(path, options = {}, _retry = true) {
   if (res.status === 401 && !adminToken && token && _retry && path !== "/admin/login") {
     if (await reloginSilencioso()) return apiFetch(path, options, false);
     window.dispatchEvent(new Event(SESSAO_EXPIRADA));
+  }
+  if (res.status === 401 && adminToken && path !== "/admin/login") {
+    window.dispatchEvent(new Event(ADMIN_SESSAO_EXPIRADA));
   }
 
   if (!res.ok) {

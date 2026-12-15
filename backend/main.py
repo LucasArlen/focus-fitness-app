@@ -59,6 +59,22 @@ def _ensure_invite_code():
 
 _ensure_invite_code()
 
+
+def _preparar_admin():
+    """Senha do admin só com hash (converte a antiga em texto puro)."""
+    import admin_auth
+    db = SessionLocal()
+    try:
+        admin_auth.preparar_credenciais(db)
+    finally:
+        db.close()
+
+
+_preparar_admin()
+
+import backup  # noqa: E402
+backup.iniciar_agendador()
+
 # ──────────────────────────────────────────────────────────────────────────────
 
 app = FastAPI(title="Quadro API")

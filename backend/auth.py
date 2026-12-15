@@ -39,10 +39,17 @@ def _get_secret_key() -> str:
     finally:
         db.close()
     return _secret_key
-ADMIN_USERNAME = "admin"
-ADMIN_PASSWORD = "quadro123"
-
 bearer = HTTPBearer(auto_error=False)
+
+
+def _versao_sessao_admin() -> int:
+    from database import SessionLocal
+    from admin_auth import versao_sessao
+    db = SessionLocal()
+    try:
+        return versao_sessao(db)
+    finally:
+        db.close()
 
 
 def create_token(data: dict, days: int = 7) -> str:
@@ -61,6 +68,9 @@ def require_admin(credentials: HTTPAuthorizationCredentials = Depends(bearer)):
         payload = decode_token(credentials.credentials)
         if payload.get("role") != "admin":
             raise HTTPException(401, "Acesso de admin necessário")
+        # senha trocada em outro aparelho → logins de admin antigos deixam de valer
+        if payload.get("v") != _versao_sessao_admin():
+            raise HTTPException(401, "Sessão de admin expirada. Entre de novo.")
         return payload
     except jwt.PyJWTError:
         raise HTTPException(401, "Token inválido")

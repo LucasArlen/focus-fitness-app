@@ -22,3 +22,6 @@ backend/unpacked_fit/
 doc_content.txt
 Quadro-App-Conceito.docx
 .claude/
+
+# Backups locais do banco
+backend/backups/

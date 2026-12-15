@@ -8,6 +8,8 @@ import { capitalizar } from "../utils/texto";
 import Icone from "../components/Icone";
 import { STATUS_ICONE } from "../utils/icones";
 import PageHeader from "../components/PageHeader";
+import { getSeguranca } from "../api/auth";
+import { ShieldAlert } from "lucide-react";
 
 const STATUS_OPCOES = [
   { val: "vazio",     label: "Vago" },
@@ -17,7 +19,9 @@ const STATUS_OPCOES = [
   { val: "fechado",   label: "Fechado" },
 ];
 
-export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula, onVerComoAluno }) {
+export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula, onVerComoAluno, onIrAjustes }) {
+  const [senhaPadrao, setSenhaPadrao] = useState(false);
+  useEffect(() => { getSeguranca().then(s => setSenhaPadrao(s.senha_padrao)).catch(() => {}); }, []);
   const [treino,        setTreino]        = useState(null);
   const [desafio,       setDesafio]       = useState(null);
   const [chamada,       setChamada]       = useState([]);
@@ -92,6 +96,12 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
       />
 
       <main className="feed">
+        {senhaPadrao && (
+          <button className="aviso-seguranca" onClick={onIrAjustes}>
+            <ShieldAlert size={18} aria-hidden="true" />
+            <span>Você ainda usa a <strong>senha padrão</strong> do admin. Toque para trocar em Ajustes.</span>
+          </button>
+        )}
 
         {/* ── SEMANA ── */}
         {semana.length > 0 && (
