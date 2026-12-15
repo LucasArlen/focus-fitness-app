@@ -73,7 +73,8 @@ def _preparar_admin():
 _preparar_admin()
 
 import backup  # noqa: E402
-backup.iniciar_agendador()
+if os.getenv("BACKUP_AUTOMATICO", "1") != "0":   # os testes desligam
+    backup.iniciar_agendador()
 
 # ──────────────────────────────────────────────────────────────────────────────
 
@@ -101,7 +102,7 @@ api.include_router(invite.router)
 api.include_router(aviso.router)
 app.include_router(api)
 
-STATIC = "static"
+STATIC = os.getenv("STATIC_DIR", "static")
 if os.path.exists(STATIC):
     STATIC_DIR = os.path.realpath(STATIC)
 
