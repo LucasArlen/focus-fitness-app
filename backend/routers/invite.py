@@ -1,11 +1,10 @@
-import secrets
-
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from auth import require_admin
 from database import get_db
 from models import AppConfig
+from convite import gerar_codigo
 
 router = APIRouter()
 
@@ -14,7 +13,7 @@ def _get_or_create_code(db: Session) -> str:
     cfg = db.query(AppConfig).filter(AppConfig.key == "invite_code").first()
     if cfg:
         return cfg.value
-    code = secrets.token_urlsafe(6)
+    code = gerar_codigo()
     db.add(AppConfig(key="invite_code", value=code))
     db.commit()
     return code
@@ -27,7 +26,7 @@ def get_invite(db: Session = Depends(get_db), _=Depends(require_admin)):
 
 @router.post("/invite/regenerate")
 def regenerate_invite(db: Session = Depends(get_db), _=Depends(require_admin)):
-    new_code = secrets.token_urlsafe(6)
+    new_code = gerar_codigo()
     cfg = db.query(AppConfig).filter(AppConfig.key == "invite_code").first()
     if cfg:
         cfg.value = new_code

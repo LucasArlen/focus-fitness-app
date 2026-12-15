@@ -46,12 +46,12 @@ _auto_migrate()
 
 def _ensure_invite_code():
     """Gera código de convite na primeira vez que o servidor sobe."""
-    import secrets
     db = SessionLocal()
     try:
         from models import AppConfig
         if not db.query(AppConfig).filter(AppConfig.key == "invite_code").first():
-            db.add(AppConfig(key="invite_code", value=secrets.token_urlsafe(6)))
+            from convite import gerar_codigo
+            db.add(AppConfig(key="invite_code", value=gerar_codigo()))
             db.commit()
     finally:
         db.close()

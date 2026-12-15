@@ -143,11 +143,11 @@ export default function Onboarding({ onConfirm, onAdmin }) {
                 <div className="onboarding-ou"><span />ou<span /></div>
                 <input
                   className="onboarding-input onboarding-codigo-input"
-                  placeholder="Digitar código manualmente"
+                  placeholder="Ou digite o código (ex.: ABC 234)"
                   value={codigoDigitado}
                   onChange={e => setCodigoDig(e.target.value.trim())}
                   autoComplete="off"
-                  autoCapitalize="none"
+                  autoCapitalize="characters"
                   spellCheck={false}
                 />
               </div>

@@ -4,6 +4,7 @@ import secrets
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from convite import confere as confere_convite
 from auth import ADMIN_PASSWORD, ADMIN_USERNAME, create_token, require_admin, require_any
 from database import get_db
 from models import Aluno, AppConfig, Bloco, Desafio, Linha, Pontuacao, Presenca, PushSubscription, Reacao, Treino
@@ -94,7 +95,7 @@ def cadastrar_aluno(body: AlunoIn, db: Session = Depends(get_db)):
     - Nome já reivindicado → exige código de acesso (409 se não vier).
     """
     cfg = db.query(AppConfig).filter(AppConfig.key == "invite_code").first()
-    if cfg and (body.invite_code or "").strip().lower() != cfg.value.strip().lower():
+    if cfg and not confere_convite(body.invite_code, cfg.value):
         raise HTTPException(403, "Código de convite inválido. Escaneie o QR code da academia.")
 
     nome = body.nome.strip()

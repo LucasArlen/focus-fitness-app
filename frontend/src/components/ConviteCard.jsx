@@ -67,7 +67,7 @@ export default function ConviteCard() {
 
       <div className="dash-invite-code">
         <span className="dash-invite-label">Código</span>
-        <code className="dash-invite-valor">{inviteCode}</code>
+        <code className="dash-invite-valor">{/^[A-Z0-9]{6}$/.test(inviteCode) ? `${inviteCode.slice(0, 3)} ${inviteCode.slice(3)}` : inviteCode}</code>
       </div>
 
       <div className="invite-qr-actions">
