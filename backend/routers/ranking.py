@@ -7,6 +7,7 @@ from tempo import hoje as hoje_academia
 from database import get_db
 from models import Aluno, Desafio, Pontuacao, Treino
 from schemas import RankingAnualItem, RankingMensalItem, EvolucaoItem
+from valores import valor_numerico
 from nomes import aluno_por_id, achar_aluno, chave_nome, limpar_nome
 
 router = APIRouter()
@@ -14,8 +15,7 @@ router = APIRouter()
 
 def _num(valor: str) -> float:
     """Extrai o número de um valor texto como '87rpt', '45kg', '300'."""
-    digits = "".join(c for c in valor if c.isdigit() or c == ".")
-    return float(digits) if digits else 0.0
+    return valor_numerico(valor)
 
 
 def _agrupar(pontuacoes, db: Session) -> list[dict]:
@@ -47,6 +47,7 @@ def _pontuacoes_do_periodo(db: Session, formato: str, periodo: str):
         .join(Desafio, Pontuacao.desafio_id == Desafio.id)
         .join(Treino, Desafio.treino_id == Treino.id)
         .filter(func.strftime(formato, Treino.data) == periodo)
+        .filter(Desafio.menor_melhor.isnot(True))   # desafio de tempo não entra na soma de reps
         .all()
     )
 
@@ -81,7 +82,7 @@ def evolucao_por_id(aluno_id: int, db: Session = Depends(get_db)):
 
 def _evolucao(db, aluno_id, chave=None):
     rows = (
-        db.query(Pontuacao, Desafio.nome, Treino.data)
+        db.query(Pontuacao, Desafio.nome, Treino.data, Desafio.menor_melhor)
         .join(Desafio, Pontuacao.desafio_id == Desafio.id)
         .join(Treino, Desafio.treino_id == Treino.id)
         .filter(Pontuacao.aluno_id == aluno_id)
@@ -89,7 +90,7 @@ def _evolucao(db, aluno_id, chave=None):
         .all()
     )
     return [
-        EvolucaoItem(data=str(data), desafio=desafio_nome, valor=p.valor)
-        for p, desafio_nome, data in rows
+        EvolucaoItem(data=str(data), desafio=desafio_nome, valor=p.valor, menor_melhor=bool(menor))
+        for p, desafio_nome, data, menor in rows
         if aluno_id is not None or chave_nome(p.aluno_nome) == chave
     ]

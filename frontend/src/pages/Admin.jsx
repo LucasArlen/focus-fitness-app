@@ -25,6 +25,7 @@ function apiParaEstado(treino) {
       linhas: b.linhas.map(l => ({ id: uid(), exercicio: l.exercicio, serie: l.serie, dropset: l.dropset, video_url: l.video_url || "" })),
     })),
     desafioNome: treino.desafio?.nome || "",
+    desafioMenorMelhor: !!treino.desafio?.menor_melhor,
   };
 }
 
@@ -32,6 +33,7 @@ export default function Admin({ onLogout, onVoltar }) {
   const hoje = dataLocal();
   const [blocos, setBlocos]           = useState([novoBloco()]);
   const [desafioNome, setDesafioNome] = useState("");
+  const [desafioMenorMelhor, setDesafioMenorMelhor] = useState(false);   // desafio de tempo
   const [banco, setBanco]             = useState([]);
   const [salvando, setSalvando]       = useState(false);
   const [msg, setMsg]                 = useState(null);
@@ -45,7 +47,7 @@ export default function Admin({ onLogout, onVoltar }) {
   function carregarData(data) {
     setBlocos([novoBloco()]); setDesafioNome(""); setTemTreino(false); setMsg(null);
     getTreinoPorData(data)
-      .then(t => { const { blocos: b, desafioNome: d } = apiParaEstado(t); setBlocos(b); setDesafioNome(d); setTemTreino(true); })
+      .then(t => { const { blocos: b, desafioNome: d, desafioMenorMelhor: mm } = apiParaEstado(t); setBlocos(b); setDesafioNome(d); setDesafioMenorMelhor(mm); setTemTreino(true); })
       .catch(() => {});
   }
 
@@ -90,7 +92,8 @@ export default function Admin({ onLogout, onVoltar }) {
     setPickerAberto(false);
     try {
       const treino = await getTreino(id);
-      const { blocos: b, desafioNome: d } = apiParaEstado(treino);
+      const { blocos: b, desafioNome: d, desafioMenorMelhor: mm } = apiParaEstado(treino);
+      setDesafioMenorMelhor(mm);
       setBlocos(b); setDesafioNome(d);
       setMsg({ tipo: "ok", texto: "Treino carregado. Edite e publique." });
     } catch { setMsg({ tipo: "erro", texto: "Erro ao carregar treino." }); }
@@ -111,6 +114,7 @@ export default function Admin({ onLogout, onVoltar }) {
           })),
         })),
         desafio_nome: desafioNome.trim(),
+        desafio_menor_melhor: desafioMenorMelhor,
         data: dataSel,
       });
       setTemTreino(true);
@@ -249,6 +253,12 @@ export default function Admin({ onLogout, onVoltar }) {
           <div style={{ padding: "12px 14px" }}>
             <input list="banco" className="input-desafio" placeholder="Ex: Agachamento c/ Salto — max repetições"
               value={desafioNome} onChange={e => setDesafioNome(e.target.value)} />
+            {desafioNome.trim() && (
+              <label className="desafio-tempo-opcao">
+                <input type="checkbox" checked={desafioMenorMelhor} onChange={e => setDesafioMenorMelhor(e.target.checked)} />
+                <span><strong>Desafio de tempo</strong> — menor tempo vence (lance como 3:45). Não entra na soma de reps do ranking do mês.</span>
+              </label>
+            )}
             <p className="desafio-hint">Pontuações são lançadas na aba Desafio após publicar.</p>
           </div>
         </div>

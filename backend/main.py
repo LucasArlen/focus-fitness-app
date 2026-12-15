@@ -33,6 +33,10 @@ def _auto_migrate():
         if "codigo_tentativas" not in cols_alunos:
             conn.execute(text("ALTER TABLE alunos ADD COLUMN codigo_tentativas INTEGER DEFAULT 0"))
         # linhas
+        # desafios: opção "menor vence" (tempo)
+        cols_desafios = [row[1] for row in conn.execute(text("PRAGMA table_info(desafios)")).fetchall()]
+        if "menor_melhor" not in cols_desafios:
+            conn.execute(text("ALTER TABLE desafios ADD COLUMN menor_melhor BOOLEAN DEFAULT 0"))
         cols_linhas = [row[1] for row in conn.execute(text("PRAGMA table_info(linhas)")).fetchall()]
         if "video_url" not in cols_linhas:
             conn.execute(text("ALTER TABLE linhas ADD COLUMN video_url TEXT"))

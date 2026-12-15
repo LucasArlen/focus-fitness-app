@@ -8,6 +8,7 @@ from database import get_db
 from models import Desafio, Pontuacao, Treino
 from schemas import DesafioOut, PontuacaoIn, PontuacaoOut
 from nomes import aluno_por_id, achar_aluno, chave_nome, limpar_nome
+from valores import ordenar
 from routers.push import send_push_to_all
 
 router = APIRouter()
@@ -90,11 +91,7 @@ def fechar_desafio(desafio_id: int, db: Session = Depends(get_db), _=Depends(req
     desafio.fechado = True
     db.commit()
 
-    ranking = sorted(
-        desafio.pontuacoes,
-        key=lambda p: float("".join(c for c in p.valor if c.isdigit() or c == ".") or "0"),
-        reverse=True,
-    )
+    ranking = ordenar(desafio.pontuacoes, desafio.menor_melhor)
     MEDALHAS = ["🥇", "🥈", "🥉"]
     podio = "  ".join(
         f"{MEDALHAS[i]} {p.aluno_nome.split()[0]} {p.valor}"

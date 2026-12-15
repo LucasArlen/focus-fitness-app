@@ -20,6 +20,7 @@ function useInstallPrompt() {
 import { ativarPush } from "../api/push";
 import { getEvolucaoAluno } from "../api/ranking";
 import PageHeader from "../components/PageHeader";
+import { comUnidade, melhorValor, valorNumerico } from "../utils/desafio";
 
 const NOTIF_SUPPORTED =
   typeof window !== "undefined" &&
@@ -246,22 +247,22 @@ export default function Perfil({ alunoId, frequencia, nome, apelido, onSalvarApe
                 // PR por tipo de desafio (nome do desafio como chave)
                 const prPorDesafio = {};
                 evolucao.forEach(e => {
-                  const v = parseFloat(e.valor) || 0;
-                  if (!prPorDesafio[e.desafio] || v > prPorDesafio[e.desafio]) {
-                    prPorDesafio[e.desafio] = v;
-                  }
+                  const v = valorNumerico(e.valor);
+                  if (v <= 0) return;
+                  const atual = prPorDesafio[e.desafio];
+                  prPorDesafio[e.desafio] = atual == null ? v : melhorValor(atual, v, e.menor_melhor);
                 });
 
                 return [...evolucao].reverse().slice(0, 10).map((e, i) => {
                   const d     = new Date(e.data + "T12:00:00");
                   const label = d.toLocaleDateString("pt-BR", { day: "numeric", month: "short" });
-                  const isPR  = (parseFloat(e.valor) || 0) === prPorDesafio[e.desafio];
+                  const isPR  = valorNumerico(e.valor) > 0 && valorNumerico(e.valor) === prPorDesafio[e.desafio];
                   return (
                     <div key={i} className="perfil-evolucao-item">
                       <span className="perfil-evolucao-data">{label}</span>
                       <span className="perfil-evolucao-desafio">{e.desafio}</span>
                       <span className="perfil-evolucao-valor">
-                        {e.valor} reps
+                        {comUnidade(e.valor, e.menor_melhor)}
                         {isPR && <span className="perfil-pr-badge">PR</span>}
                       </span>
                     </div>

@@ -7,8 +7,8 @@ import { capitalizar } from "../utils/texto";
 import Medalha from "../components/Medalha";
 import PageHeader from "../components/PageHeader";
 import { mesLocal } from "../utils/data";
+import { ordenarPontuacoes } from "../utils/desafio";
 
-const numVal = v => parseFloat(v) || 0;
 
 // Retorna Set dos primeiros nomes que aparecem mais de uma vez na lista
 function dupsSet(nomes) {
@@ -88,7 +88,7 @@ export default function AdminDesafio({ isAdmin, alunoId, nomeAluno, freqMes, onL
   }
 
   const ranking = desafio
-    ? [...desafio.pontuacoes].sort((a, b) => numVal(b.valor) - numVal(a.valor))
+    ? ordenarPontuacoes(desafio.pontuacoes, desafio.menor_melhor)
     : [];
 
   // Alunos presentes divididos entre: já pontuados / ainda não pontuados
@@ -341,10 +341,10 @@ export default function AdminDesafio({ isAdmin, alunoId, nomeAluno, freqMes, onL
                       <input
                         ref={valorRef}
                         className="input-pontuacao"
-                        placeholder="Reps"
+                        placeholder={desafio.menor_melhor ? "Ex.: 3:45" : "Reps"}
                         value={novoValor}
                         onChange={e => setNovoValor(e.target.value)}
-                        inputMode="numeric"
+                        inputMode={desafio.menor_melhor ? "text" : "numeric"}
                       />
                       <button className="btn-publicar" type="submit" disabled={salvando}>
                         {salvando ? "..." : "OK"}

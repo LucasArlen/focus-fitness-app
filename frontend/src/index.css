@@ -3957,3 +3957,17 @@ button.aviso-seguranca { cursor: pointer; }
   cursor: pointer;
 }
 .aviso-toast svg { color: var(--danger); flex-shrink: 0; }
+
+/* opção "desafio de tempo" no editor */
+.desafio-tempo-opcao {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.desafio-tempo-opcao input { margin-top: 2px; width: 16px; height: 16px; accent-color: var(--accent-fill); flex-shrink: 0; }
+.desafio-tempo-opcao strong { color: var(--text); }

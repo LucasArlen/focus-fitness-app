@@ -43,6 +43,7 @@ class DesafioOut(BaseModel):
     id: int
     nome: str
     fechado: bool
+    menor_melhor: bool = False
     pontuacoes: List[PontuacaoOut]
     model_config = {"from_attributes": True}
 
@@ -50,6 +51,7 @@ class DesafioOut(BaseModel):
 class TreinoIn(BaseModel):
     blocos: List[BlocoIn] = []
     desafio_nome: Optional[str] = ""
+    desafio_menor_melhor: bool = False   # desafio de tempo: menor valor vence
     data: Optional[datetime.date] = None
 
 
@@ -69,6 +71,7 @@ class TreinoResumoOut(BaseModel):
     total_exercicios: int
     nomes_blocos: List[str]
     desafio_nome: Optional[str] = None
+    desafio_menor_melhor: bool = False
     meu_resultado: Optional[str] = None
     presente: Optional[bool] = None
     model_config = {"from_attributes": True}
@@ -148,6 +151,7 @@ class EvolucaoItem(BaseModel):
     data: str
     desafio: str
     valor: str
+    menor_melhor: bool = False
 
 
 class PerfilOut(BaseModel):

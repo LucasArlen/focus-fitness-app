@@ -4,6 +4,7 @@ import { capitalizar } from "../utils/texto";
 import { WifiOff, CalendarDays, Trophy } from "lucide-react";
 import Medalha from "../components/Medalha";
 import PageHeader from "../components/PageHeader";
+import { comUnidade, ordenarPontuacoes } from "../utils/desafio";
 
 function fmt(data) {
   const [a, m, d] = data.split("-");
@@ -95,7 +96,7 @@ export default function Historico({ alunoId, onLogoStart, onLogoEnd }) {
                     <span className="hist-desafio"><Trophy size={11} aria-hidden="true" /> {item.desafio_nome}</span>
                   )}
                   {item.meu_resultado && (
-                    <span className="hist-meu-resultado">{item.meu_resultado} reps</span>
+                    <span className="hist-meu-resultado">{comUnidade(item.meu_resultado, item.desafio_menor_melhor)}</span>
                   )}
                 </div>
                 <span className="hist-chevron" style={{ transform: aberto ? "rotate(180deg)" : "" }}>▾</span>
@@ -113,10 +114,9 @@ export default function Historico({ alunoId, onLogoStart, onLogoEnd }) {
                           {meuResultado ? (
                             <div className="hist-desafio-resultado">
                               <span className="hist-resultado-label">Seu resultado</span>
-                              <span className="hist-resultado-valor">{meuResultado.valor} reps</span>
+                              <span className="hist-resultado-valor">{comUnidade(meuResultado.valor, treino.desafio.menor_melhor)}</span>
                               {(() => {
-                                const sorted = [...treino.desafio.pontuacoes]
-                                  .sort((a, b) => (parseFloat(b.valor)||0) - (parseFloat(a.valor)||0));
+                                const sorted = ordenarPontuacoes(treino.desafio.pontuacoes, treino.desafio.menor_melhor);
                                 const pos = sorted.findIndex(
                                   p => alunoId && p.aluno_id === alunoId
                                 );

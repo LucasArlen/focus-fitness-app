@@ -60,6 +60,7 @@ def _historico(db, limite, cadastro, aluno):
             total_exercicios=total_ex,
             nomes_blocos=[b.nome for b in t.blocos],
             desafio_nome=t.desafio.nome if t.desafio else None,
+            desafio_menor_melhor=bool(t.desafio and t.desafio.menor_melhor),
             meu_resultado=meu_resultado,
             presente=presente,
         ))
@@ -199,8 +200,10 @@ def create_treino(body: TreinoIn, db: Session = Depends(get_db), _=Depends(requi
     if body.desafio_nome:
         if treino.desafio:
             treino.desafio.nome = body.desafio_nome
+            treino.desafio.menor_melhor = body.desafio_menor_melhor
         else:
-            db.add(Desafio(treino_id=treino.id, nome=body.desafio_nome, fechado=False))
+            db.add(Desafio(treino_id=treino.id, nome=body.desafio_nome, fechado=False,
+                           menor_melhor=body.desafio_menor_melhor))
     elif treino.desafio:
         db.delete(treino.desafio)
 

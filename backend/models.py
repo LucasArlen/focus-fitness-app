@@ -41,6 +41,7 @@ class Desafio(Base):
     treino_id = Column(Integer, ForeignKey("treinos.id"))
     nome = Column(Text)
     fechado = Column(Boolean, default=False)
+    menor_melhor = Column(Boolean, default=False)   # desafio de tempo: menor valor vence
     treino = relationship("Treino", back_populates="desafio")
     pontuacoes = relationship("Pontuacao", back_populates="desafio", cascade="all, delete-orphan", order_by="Pontuacao.ordem")
 

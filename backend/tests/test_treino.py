@@ -35,7 +35,7 @@ def test_editar_treino_mantem_pontuacoes_chamada_e_reacoes(client, admin, treino
 
     d = client.get("/api/desafio/hoje").json()
     assert d["nome"] == "Max burpees (editado)"
-    assert [p["aluno_nome"] for p in d["pontuacoes"]] == [nome]      # pontuação mantida
+    assert any(p["aluno_nome"] == nome and p["valor"] == "42" for p in d["pontuacoes"])   # pontuação mantida
     assert nome in client.get("/api/treino/hoje/presencas").json()["nomes"]
     reacoes = client.get(f"/api/reacao?linha_ids={igual['id']},{muda['id']}", headers=aluno).json()
     assert reacoes[str(igual["id"])]["meu_emoji"] == "💪"            # exercício igual: reação fica

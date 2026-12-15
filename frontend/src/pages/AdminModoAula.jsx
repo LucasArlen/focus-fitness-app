@@ -192,8 +192,8 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
                           className="modoaula-score-input"
                           value={valorEdit}
                           onChange={e => setValorEdit(e.target.value)}
-                          placeholder="reps"
-                          inputMode="numeric"
+                          placeholder={desafio.menor_melhor ? "3:45" : "reps"}
+                          inputMode={desafio.menor_melhor ? "text" : "numeric"}
                           autoFocus
                           onKeyDown={e => {
                             if (e.key === "Enter")  salvarScore(a);
