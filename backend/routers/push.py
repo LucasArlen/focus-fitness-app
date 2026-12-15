@@ -50,11 +50,20 @@ def get_vapid_keys(db: Session):
     if priv_row and pub_row:
         return priv_row.value, pub_row.value
 
-    private_pem, public_b64 = _generate_vapid_keys()
-    db.add(AppConfig(key="vapid_private", value=private_pem))
-    db.add(AppConfig(key="vapid_public",  value=public_b64))
+    novas = trocar_chaves_push(db)
     db.commit()
-    return private_pem, public_b64
+    return novas
+
+
+def trocar_chaves_push(db: Session):
+    privada, publica = _generate_vapid_keys()
+    for chave, valor in (("vapid_private", privada), ("vapid_public", publica)):
+        row = db.query(AppConfig).filter_by(key=chave).first()
+        if row:
+            row.value = valor
+        else:
+            db.add(AppConfig(key=chave, value=valor))
+    return privada, publica
 
 
 # ── Endpoints ────────────────────────────────────────────────────────────────

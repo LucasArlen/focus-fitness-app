@@ -68,12 +68,6 @@ const IconAjustes = () => (
   </svg>
 );
 
-const IconPerfil = () => (
-  <svg className="nav-icon" viewBox="0 0 24 24" fill="currentColor">
-    <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
-  </svg>
-);
-
 function useTema() {
   const [claro, setClaro] = useState(() => localStorage.getItem("tema") === "claro");
   useEffect(() => {
@@ -107,6 +101,7 @@ export default function App() {
     if (tela && !(admin && tela === "treino")) return tela;   // admin não tem aba Treino
     return admin ? "admin" : "inicio";
   });
+  const [lancamento, setLancamento] = useState(null);
   const [adminView, setAdminView] = useState("dashboard");
   const [role, setRole]           = useState(() => localStorage.getItem("role") || "guest");
   const { nome, apelido, foto, alunoId, salvar, salvarApelido, salvarFoto, limpar } = useAluno();
@@ -157,7 +152,19 @@ export default function App() {
     return () => window.removeEventListener(ADMIN_SESSAO_EXPIRADA, adminExpirou);
   }, []);
 
+  function onLiberado(resultado) {
+    limpar();
+    localStorage.removeItem("invite_code");
+    localStorage.removeItem("token");
+    localStorage.removeItem("role");
+    setLancamento(resultado);
+    setRole("guest");
+    setView("admin");
+    setAdminView("dashboard");
+  }
+
   function onLogin(newRole) {
+    setLancamento(null);
     setRole(newRole);
     setView("admin");
     setAdminView("dashboard");
@@ -226,7 +233,7 @@ export default function App() {
       {view === "treino"    && (
         <Hoje nomeAluno={nome} onLogoStart={logoStart} onLogoEnd={logoEnd} onVerDesafio={() => setView("desafio")} />
       )}
-      {view === "admin"     && !isAdmin && <Login onLogin={onLogin} />}
+      {view === "admin"     && !isAdmin && <Login onLogin={onLogin} lancamento={lancamento} />}
       {view === "admin"     && isAdmin  && adminView === "dashboard" && (
         <AdminDashboard
           onEditarTreino={() => setAdminView("editor")}
@@ -254,7 +261,7 @@ export default function App() {
         />
       )}
       {view === "alunos-admin" && isAdmin && <AdminAlunosAba />}
-      {view === "ajustes"      && isAdmin && <AdminAjustes onLogout={onLogout} />}
+      {view === "ajustes"      && isAdmin && <AdminAjustes onLogout={onLogout} onLiberado={onLiberado} />}
       {view === "avisos"    && <Avisos isAdmin={isAdmin} alunoId={isAdmin ? null : alunoId} nomeAluno={nome} onLogoStart={logoStart} onLogoEnd={logoEnd} />}
       {view === "desafio"   && <AdminDesafio isAdmin={isAdmin} alunoId={isAdmin ? null : alunoId} nomeAluno={nome} freqMes={frequencia?.mes} onLogoStart={logoStart} onLogoEnd={logoEnd} />}
       {view === "historico" && <Historico alunoId={alunoId} onLogoStart={logoStart} onLogoEnd={logoEnd} />}

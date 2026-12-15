@@ -4049,3 +4049,14 @@ button.aviso-seguranca { cursor: pointer; }
 .btn-contorno:disabled { opacity: 0.45; cursor: not-allowed; }
 .backup-recolhido { gap: 0; }
 .backup-recolhido .backup-cabecalho { border-bottom: none; }
+
+/* ── Liberar o app (components/LancamentoCard.jsx) ────────────────────── */
+.lancamento-card { border-color: color-mix(in srgb, var(--danger) 35%, var(--border)); }
+.lancamento-card .dash-card-icon { color: var(--danger); }
+.lancamento-lista { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px;
+                    font-size: 13px; line-height: 1.45; color: var(--text-2); }
+.lancamento-card label { display: block; font-size: 14px; }
+.lancamento-card label input { margin-top: 6px; }
+.lancamento-card .cred-input { font-size: 16px; }
+.lancamento-alerta { margin: 0; color: var(--danger); font-size: 14px; line-height: 1.45; font-weight: 600; }
+.lancamento-card .perfil-danger-btn:disabled { opacity: 0.45; cursor: not-allowed; }

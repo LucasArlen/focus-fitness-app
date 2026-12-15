@@ -30,7 +30,10 @@ def test_copia_antes_de_apagar_dados(client, admin, novo_aluno):
     novo_aluno()
     antes = conta_alunos(backup.DB_PATH)
     assert antes > 0
-    assert client.post("/api/admin/reset", headers=admin).status_code == 200
+    from conftest import SENHA_ADMIN
+    assert client.post("/api/admin/reset", headers=admin).status_code == 422
+    assert client.post("/api/admin/reset", headers=admin,
+                       json={"senha": SENHA_ADMIN, "confirmacao": "LIBERAR"}).status_code == 200
     assert conta_alunos(backup.DB_PATH) == 0
     copia = next(b for b in backup.listar() if b["nome"].endswith("-antes-de-apagar.db"))
     assert conta_alunos(f"{backup.PASTA}/{copia['nome']}") == antes

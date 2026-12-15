@@ -30,7 +30,7 @@ INTERVALO_S = 24 * 3600
 
 def fazer_backup(motivo: str = "auto") -> str:
     os.makedirs(PASTA, exist_ok=True)
-    nome = f"quadro-{agora():%Y%m%d-%H%M%S}-{motivo}.db"
+    nome = f"quadro-{agora():%Y%m%d-%H%M%S-%f}-{motivo}.db"
     destino = os.path.join(PASTA, nome)
     origem = sqlite3.connect(DB_PATH)
     copia = sqlite3.connect(destino)
@@ -58,7 +58,10 @@ def listar() -> list[dict]:
 def _rotacionar():
     for item in listar()[MANTER:]:
         try:
-            os.remove(os.path.join(PASTA, item["nome"]))
+            caminho = os.path.join(PASTA, item["nome"])
+            os.remove(caminho)
+            if caminho.endswith("-antes-do-lancamento.db"):
+                os.remove(caminho + ".fotos.zip")
         except OSError:
             pass
 
@@ -80,6 +83,19 @@ def _laco():
 
 def iniciar_agendador():
     threading.Thread(target=_laco, name="backup-diario", daemon=True).start()
+
+
+def copiar_fotos_lancamento(copia):
+    """Guarda fotos ao lado do .db. Para restaurar, extraia o ZIP na pasta do banco."""
+    import fotos
+    if not os.path.isdir(fotos.PASTA):
+        return []
+    nomes = [n for n in os.listdir(fotos.PASTA) if fotos.caminho(n)]
+    if nomes:
+        with zipfile.ZipFile(copia + ".fotos.zip", "x") as z:
+            for nome in nomes:
+                z.write(fotos.caminho(nome), f"fotos/{nome}")
+    return nomes
 
 
 def pacote_download() -> str:

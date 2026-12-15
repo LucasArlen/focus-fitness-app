@@ -1,3 +1,4 @@
+import hmac
 import os
 import secrets
 from datetime import datetime, timedelta, timezone
@@ -6,39 +7,38 @@ from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 ALGORITHM = "HS256"
-_secret_key = None
 
 
 def _get_secret_key() -> str:
-    """Chave de assinatura dos tokens.
-
-    Usa a variável de ambiente SECRET_KEY se existir; senão gera uma chave
-    aleatória no primeiro uso e guarda no banco (volume /data no Railway),
-    para sobreviver aos deploys.
-    """
-    global _secret_key
-    if _secret_key:
-        return _secret_key
-
-    env_key = os.getenv("SECRET_KEY")
-    if env_key:
-        _secret_key = env_key
-        return _secret_key
-
+    """Lê a chave vigente em cada processo, inclusive após uma rotação."""
     from database import SessionLocal
     from models import AppConfig
 
-    db = SessionLocal()
-    try:
-        row = db.query(AppConfig).filter(AppConfig.key == "jwt_secret").first()
+    env = os.getenv("SECRET_KEY")
+    with SessionLocal() as db:
+        row = db.query(AppConfig).filter_by(key="jwt_secret").first()
+        # Antes do primeiro lançamento, respeita tokens emitidos com SECRET_KEY.
+        if env:
+            if row and row.value.startswith("v2."):
+                return hmac.digest(env.encode(), row.value.encode(), "sha256").hex()
+            return env
         if not row:
             row = AppConfig(key="jwt_secret", value=secrets.token_urlsafe(48))
             db.add(row)
             db.commit()
-        _secret_key = row.value
-    finally:
-        db.close()
-    return _secret_key
+        return row.value
+
+
+def trocar_chave_logins(db):
+    """Renova o segredo na mesma transação da limpeza, inclusive com SECRET_KEY."""
+    from models import AppConfig
+    row = db.query(AppConfig).filter_by(key="jwt_secret").first()
+    if not row:
+        row = AppConfig(key="jwt_secret")
+        db.add(row)
+    row.value = "v2." + secrets.token_urlsafe(48)
+
+
 bearer = HTTPBearer(auto_error=False)
 
 

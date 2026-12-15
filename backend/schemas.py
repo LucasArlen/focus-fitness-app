@@ -122,6 +122,11 @@ class SenhaIn(BaseModel):
     senha: str
 
 
+class LancamentoIn(BaseModel):
+    senha: str
+    confirmacao: str          # precisa ser "LIBERAR"
+
+
 class CredenciaisIn(BaseModel):
     senha_atual: str
     username: str

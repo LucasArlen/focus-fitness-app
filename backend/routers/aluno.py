@@ -6,6 +6,7 @@ import shutil
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -15,10 +16,12 @@ import fotos
 from tempo import hoje as hoje_academia
 from nomes import aluno_por_id, achar_aluno, chave_nome, limpar_nome
 import backup
-from auth import create_token, require_admin, require_any
+from auth import bearer, create_token, require_admin, require_any, trocar_chave_logins
+from routers.push import trocar_chaves_push
+from convite import gerar_codigo as gerar_convite
 from database import get_db
-from models import Aluno, AppConfig, Bloco, Confirmacao, Desafio, Linha, Pontuacao, Presenca, PushSubscription, Reacao, Treino
-from schemas import SenhaIn, AdminLoginIn, AlunoIn, ApelidoIn, CredenciaisIn, Token, PerfilOut, PerfilIn
+from models import AcademiaStatus, Aluno, AppConfig, Aviso, Bloco, Confirmacao, Desafio, Linha, Pontuacao, Presenca, PushSubscription, Reacao, Treino
+from schemas import LancamentoIn, SenhaIn, AdminLoginIn, AlunoIn, ApelidoIn, CredenciaisIn, Token, PerfilOut, PerfilIn
 
 router = APIRouter()
 
@@ -303,8 +306,9 @@ def apelido_por_id(aluno_id: int, body: ApelidoIn, db: Session = Depends(get_db)
 
 
 @router.post("/admin/reset")
-def reset_dados(db: Session = Depends(get_db), _=Depends(require_admin)):
+def reset_dados(body: LancamentoIn, request: Request, db: Session = Depends(get_db), _=Depends(require_admin)):
     """Admin: apaga todos os dados gerados (treinos, alunos, presenças, push). Mantém config."""
+    _confirmar_limpeza(db, request, body)
     backup.fazer_backup("antes-de-apagar")   # dá para voltar atrás
     for model in [Confirmacao, Presenca, PushSubscription, Pontuacao, Desafio, Reacao, Linha, Bloco, Treino, Aluno]:
         db.query(model).delete(synchronize_session=False)
@@ -314,7 +318,7 @@ def reset_dados(db: Session = Depends(get_db), _=Depends(require_admin)):
 
 @router.post("/admin/seed")
 def seed_alunos(db: Session = Depends(get_db), _=Depends(require_admin)):
-    """Cria 100 alunos fictícios para testes (idempotente)."""
+    """Cria alunos fictícios para testes (idempotente)."""
     nomes = [
         "Ana Silva", "Bruno Costa", "Carla Santos", "Diego Mendes", "Eva Rodrigues",
         "Felipe Lima", "Gabriela Rocha", "Henrique Alves", "Isabela Ferreira", "João Pereira",
@@ -353,6 +357,71 @@ def listar_backups(_=Depends(require_admin)):
     return {"backups": backup.listar(), "manter": backup.MANTER}
 
 
+def _confere_senha_admin(db: Session, request: Request, senha: str):
+    """Ação sensível: pede a senha do admin de novo (com o mesmo bloqueio de tentativas do login)."""
+    ip = admin_auth.ip_do_request(request)
+    espera = admin_auth.bloqueado_por(ip)
+    if espera:
+        raise HTTPException(429, f"Muitas tentativas erradas. Tente de novo em {-(-espera // 60)} min.")
+    _u, hash_ = admin_auth.credenciais(db)
+    if not admin_auth.confere_senha(senha, hash_ or ""):
+        admin_auth.registrar_falha(ip)
+        raise HTTPException(403, "Senha incorreta")
+    admin_auth.limpar_falhas(ip)
+
+
+def _confirmar_limpeza(db, request, body):
+    _confere_senha_admin(db, request, body.senha)
+    if body.confirmacao.strip() != "LIBERAR":
+        raise HTTPException(400, 'Digite LIBERAR para confirmar')
+
+
+@router.post("/admin/preparar-lancamento")
+def preparar_lancamento(body: LancamentoIn, request: Request, db: Session = Depends(get_db),
+                        credenciais=Depends(bearer), _=Depends(require_admin)):
+    """Salva o estado anterior e renova os acessos junto com a limpeza."""
+    _confirmar_limpeza(db, request, body)
+    # Serializa envios simultâneos. Uma segunda solicitação com o mesmo
+    # login já não será válida depois que a primeira terminar.
+    db.execute(text("BEGIN IMMEDIATE"))
+    require_admin(credenciais)
+    copia = backup.fazer_backup("antes-do-lancamento")
+    arquivos = backup.copiar_fotos_lancamento(copia)
+    apagados = {
+        "alunos": db.query(Aluno).count(),
+        "treinos": db.query(Treino).count(),
+        "avisos": db.query(Aviso).count(),
+        "pontuacoes": db.query(Pontuacao).count(),
+        "presencas": db.query(Presenca).count(),
+        "celulares_inscritos": db.query(PushSubscription).count(),
+    }
+    tabelas = [Confirmacao, Presenca, PushSubscription, Pontuacao, Desafio, Reacao, Linha, Bloco, Treino, Aviso, Aluno]
+    for model in tabelas:
+        db.query(model).delete(synchronize_session=False)
+
+    status = db.get(AcademiaStatus, 1)
+    if status:
+        status.ativo, status.status = False, "fechado"
+
+    convite = gerar_convite()
+    cfg = db.query(AppConfig).filter(AppConfig.key == "invite_code").first()
+    if cfg:
+        while confere_convite(convite, cfg.value):
+            convite = gerar_convite()
+        cfg.value = convite
+    else:
+        db.add(AppConfig(key="invite_code", value=convite))
+    trocar_chaves_push(db)
+    trocar_chave_logins(db)
+    db.commit()
+
+    for nome in arquivos:
+        fotos.apagar(fotos.PREFIXO_URL + nome)
+    pendentes = sum(bool(fotos.caminho(nome)) for nome in arquivos)
+    return {"ok": True, "backup": os.path.basename(copia), "apagados": apagados,
+            "convite": convite, "chave_logins_trocada": True, "fotos_pendentes": pendentes}
+
+
 @router.post("/admin/backup/baixar")
 def baixar_backup(body: SenhaIn, request: Request, db: Session = Depends(get_db), _=Depends(require_admin)):
     """Admin: .zip com uma cópia do banco agora e as fotos (guardar fora do Railway).
@@ -360,15 +429,7 @@ def baixar_backup(body: SenhaIn, request: Request, db: Session = Depends(get_db)
     Exige a senha do admin de novo: o arquivo tem todos os dados, e um celular
     desbloqueado com o admin aberto não basta para levá-los.
     """
-    ip = admin_auth.ip_do_request(request)
-    espera = admin_auth.bloqueado_por(ip)
-    if espera:
-        raise HTTPException(429, f"Muitas tentativas erradas. Tente de novo em {-(-espera // 60)} min.")
-    _u, hash_ = admin_auth.credenciais(db)
-    if not admin_auth.confere_senha(body.senha, hash_ or ""):
-        admin_auth.registrar_falha(ip)
-        raise HTTPException(403, "Senha incorreta")
-    admin_auth.limpar_falhas(ip)
+    _confere_senha_admin(db, request, body.senha)
     caminho = backup.pacote_download()
     return FileResponse(caminho, media_type="application/zip", filename=os.path.basename(caminho),
                         background=BackgroundTask(shutil.rmtree, os.path.dirname(caminho), True))

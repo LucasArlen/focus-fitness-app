@@ -3,15 +3,16 @@ import { FlaskConical, LogOut, ShieldAlert, Users } from "lucide-react";
 import { getSeguranca } from "../api/auth";
 import BackupCard from "../components/BackupCard";
 import NotificacoesCard from "../components/NotificacoesCard";
+import LancamentoCard from "../components/LancamentoCard";
 import { apiFetch } from "../api/client";
 import PageHeader from "../components/PageHeader";
 import CredenciaisCard from "../components/CredenciaisCard";
 
-// "Popular alunos de teste" cria 100 alunos falsos no banco: só aparece rodando no computador.
+// "Popular alunos de teste" cria alunos fictícios no banco: só aparece rodando no computador.
 const AMBIENTE_LOCAL = ["localhost", "127.0.0.1"].includes(window.location.hostname);
 
 /** Aba "Ajustes" do admin: login do admin, sair e ferramentas de teste. */
-export default function AdminAjustes({ onLogout }) {
+export default function AdminAjustes({ onLogout, onLiberado }) {
   const [seedando,   setSeedando]   = useState(false);
   const [seedStatus, setSeedStatus] = useState(null);
   const [seg,        setSeg]        = useState(null);   // { usuario, senha_padrao, senha_min }
@@ -67,14 +68,15 @@ export default function AdminAjustes({ onLogout }) {
               <span className="dash-badge aberto">Só local</span>
             </div>
             <div className="ajustes-corpo">
-              <p className="ajustes-sub">Aparece só rodando no computador. Cria 100 alunos fictícios no banco local.</p>
+              <p className="ajustes-sub">Aparece só rodando no computador. Cria alunos fictícios no banco local.</p>
               <button className="dash-seed-btn" onClick={popular} disabled={seedando}>
-                {seedando ? "Criando..." : <><Users size={14} aria-hidden="true" /> Popular 100 alunos de teste</>}
+                {seedando ? "Criando..." : <><Users size={14} aria-hidden="true" /> Criar alunos de teste</>}
               </button>
               {seedStatus && <p className="dash-seed-status">{seedStatus}</p>}
             </div>
           </div>
         )}
+        <LancamentoCard onLiberado={onLiberado} />
       </main>
     </div>
   );
