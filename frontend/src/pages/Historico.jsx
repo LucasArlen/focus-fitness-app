@@ -101,7 +101,7 @@ export default function Historico({ nomeAluno, onLogoStart, onLogoEnd }) {
                     {item.total_blocos} bloco{item.total_blocos !== 1 ? "s" : ""} · {item.total_exercicios} exercício{item.total_exercicios !== 1 ? "s" : ""}
                   </p>
                 </div>
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
+                <div className="hist-lado">
                   {item.desafio_nome && (
                     <span className="hist-desafio"><Trophy size={11} aria-hidden="true" /> {item.desafio_nome}</span>
                   )}

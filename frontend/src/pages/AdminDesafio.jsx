@@ -389,7 +389,7 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
                     </div>
 
                     {ranking.length > 3 && (
-                      <ol className="ranking-list ranking-rest" style={{ padding: "0 12px 12px", maxHeight: 340, overflowY: "auto" }}>
+                      <ol className="ranking-list ranking-rest" style={{ paddingTop: 0, paddingBottom: 12, maxHeight: 340 }}>
                         {ranking.slice(3).map((p, i) => (
                           <li key={p.id}
                             className={`ranking-item ${euSou(p.aluno_nome, nomeAluno) ? "minha-linha" : ""}`}>
@@ -488,7 +488,7 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
                   <div className="bloco-accent" />
                   <span className="bloco-nome"><Medal size={14} aria-hidden="true" /> Melhores de {nomePassado}</span>
                 </div>
-                <ol className="ranking-list ranking-rest" style={{ padding: "8px 12px 12px" }}>
+                <ol className="ranking-list ranking-rest" style={{ paddingTop: 8, paddingBottom: 12 }}>
                   {rankingPassado.slice(0, 3).map((a, i) => (
                     <li key={a.nome} className={`ranking-item pos-${i + 1} ${euSou(a.nome, nomeAluno) ? "minha-linha" : ""}`}>
                       <span className="medalha"><Medalha pos={i} /></span>
@@ -528,7 +528,7 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
                   <div className="bloco-accent" />
                   <span className="bloco-nome"><Trophy size={14} aria-hidden="true" /> {capitalizar(nomeAtual)}</span>
                 </div>
-                <ol className="ranking-list ranking-rest" style={{ padding: "12px", maxHeight: 400, overflowY: "auto" }}>
+                <ol className="ranking-list ranking-rest" style={{ paddingTop: 12, paddingBottom: 12, maxHeight: 400 }}>
                   {anual.map((a, i) => (
                     <li key={a.nome}
                       className={`ranking-item pos-${i + 1} ${euSou(a.nome, nomeAluno) ? "minha-linha" : ""}`}
