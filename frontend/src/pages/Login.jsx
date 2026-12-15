@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { adminLogin } from "../api/auth";
 import { Eye, EyeOff } from "lucide-react";
+import PageHeader from "../components/PageHeader";
 
 export default function Login({ onLogin }) {
   const [username, setUsername] = useState("");
@@ -27,13 +28,10 @@ export default function Login({ onLogin }) {
 
   return (
     <div className="page">
-      <header className="app-header">
-        <span className="logo">Focus Fitness</span>
-      </header>
+      <PageHeader titulo="Acesso admin" />
 
       <main className="feed">
         <div className="bloco-card login-card">
-          <h2 className="bloco-nome">Acesso Admin</h2>
           <form className="login-form" onSubmit={entrar}>
             <input
               className="input-exercicio"

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { comprimirImagem } from "../utils/imagem";
 import { getAvisos, criarAviso, deletarAviso, confirmarAviso } from "../api/aviso";
 import { Megaphone, CalendarDays, PartyPopper, Camera, Users, Inbox } from "lucide-react";
+import PageHeader from "../components/PageHeader";
 
 const CAT_ICON = { aviso: Megaphone, evento: CalendarDays, feriado: PartyPopper };
 
@@ -271,19 +272,7 @@ export default function Avisos({ isAdmin, nomeAluno, onLogoStart, onLogoEnd }) {
 
   return (
     <div className="page">
-      <header className="app-header">
-        <span
-            className="logo"
-            onMouseDown={onLogoStart}
-            onMouseUp={onLogoEnd}
-            onMouseLeave={onLogoEnd}
-            onTouchStart={onLogoStart}
-            onTouchEnd={onLogoEnd}
-            onTouchCancel={onLogoEnd}
-            onContextMenu={e => e.preventDefault()}
-          >Focus Fitness</span>
-        {isAdmin && <span className="admin-badge">Admin</span>}
-      </header>
+      <PageHeader titulo="Avisos" acoes={isAdmin ? <span className="admin-badge">Admin</span> : null} onLogoStart={onLogoStart} onLogoEnd={onLogoEnd} />
 
       <main className="feed">
         {isAdmin && <AdminForm onCriado={handleCriado} />}

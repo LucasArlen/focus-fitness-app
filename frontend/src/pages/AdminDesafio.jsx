@@ -5,6 +5,7 @@ import { getChamada } from "../api/presenca";
 import { Trophy, Share2, Medal, User, CircleCheck, Flag, CalendarDays, ChartColumn } from "lucide-react";
 import { capitalizar } from "../utils/texto";
 import Medalha from "../components/Medalha";
+import PageHeader from "../components/PageHeader";
 
 const numVal = v => parseFloat(v) || 0;
 
@@ -251,22 +252,7 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
 
   return (
     <div className="page">
-      <header className="app-header">
-        <span
-            className="logo"
-            onMouseDown={onLogoStart}
-            onMouseUp={onLogoEnd}
-            onMouseLeave={onLogoEnd}
-            onTouchStart={onLogoStart}
-            onTouchEnd={onLogoEnd}
-            onTouchCancel={onLogoEnd}
-            onContextMenu={e => e.preventDefault()}
-          >Focus Fitness</span>
-        {isAdmin
-          ? <span className="admin-badge">Desafio</span>
-          : nomeAluno && <span className="aluno-chip"><User size={12} aria-hidden="true" /> {nomeAluno}</span>
-        }
-      </header>
+      <PageHeader titulo="Desafio" acoes={isAdmin ? <span className="admin-badge">Admin</span> : null} onLogoStart={onLogoStart} onLogoEnd={onLogoEnd} />
 
       {/* Abas */}
       <div className="tabs-bar">

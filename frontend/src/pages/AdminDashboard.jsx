@@ -9,6 +9,7 @@ import { getInvite, regenerarConvite } from "../api/invite";
 import { capitalizar } from "../utils/texto";
 import Icone from "../components/Icone";
 import { STATUS_ICONE } from "../utils/icones";
+import PageHeader from "../components/PageHeader";
 
 const STATUS_OPCOES = [
   { val: "vazio",     label: "Vago" },
@@ -139,18 +140,16 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
 
   return (
     <div className="page">
-      <header className="app-header">
-        <span className="logo">Focus Fitness</span>
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+      <PageHeader
+        titulo="Painel"
+        sub={hoje}
+        acoes={<>
           <span className="admin-badge">Admin</span>
           <button className="btn-logout" onClick={onLogout}>Sair</button>
-        </div>
-      </header>
+        </>}
+      />
 
       <main className="feed">
-        <p className="data-header" style={{ paddingTop: 4 }}>
-          {hoje}
-        </p>
 
         {/* ── SEMANA ── */}
         {semana.length > 0 && (
@@ -182,8 +181,8 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
         {/* ── TREINO ── */}
         <div className="dash-card">
           <div className="dash-card-header">
-            <span className="dash-card-icon"><ClipboardList size={17} /></span>
-            <span className="dash-card-titulo">Treino de Hoje</span>
+            <span className="dash-card-icon"><ClipboardList size={18} /></span>
+            <span className="dash-card-titulo">Treino de hoje</span>
             <span className={`dash-badge ${treino ? "ok" : "vazio"}`} style={{ marginLeft: "auto" }}>
               {treino ? "Publicado" : "Não publicado"}
             </span>
@@ -227,7 +226,7 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
         {/* ── CHAMADA ── */}
         <div className="dash-card">
           <div className="dash-card-header">
-            <span className="dash-card-icon"><Users size={17} /></span>
+            <span className="dash-card-icon"><Users size={18} /></span>
             <span className="dash-card-titulo">Aula de hoje</span>
             <span className="dash-badge ok" style={{ marginLeft: "auto" }}>
               {totalPresentes}/{chamada.length}
@@ -268,7 +267,7 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
         <div className="dash-row">
           <div className="dash-card dash-half">
             <div className="dash-card-header">
-              <span className="dash-card-icon"><Trophy size={17} /></span>
+              <span className="dash-card-icon"><Trophy size={18} /></span>
               <span className="dash-card-titulo">Desafio</span>
             </div>
             {desafio ? (
@@ -286,7 +285,7 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
 
           <div className="dash-card dash-half">
             <div className="dash-card-header">
-              <span className="dash-card-icon"><MapPin size={17} /></span>
+              <span className="dash-card-icon"><MapPin size={18} /></span>
               <span className="dash-card-titulo">Status</span>
               <label className="status-toggle-wrap" style={{ marginLeft: "auto" }}>
                 <input type="checkbox" className="status-toggle-input"
@@ -324,7 +323,7 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
               className="dash-card-header dash-card-header-toggle"
               onClick={() => setQrColapsado(v => !v)}
             >
-              <span className="dash-card-icon"><Link2 size={17} /></span>
+              <span className="dash-card-icon"><Link2 size={18} /></span>
               <span className="dash-card-titulo">Acesso de novos alunos</span>
               <span className="dash-badge ok" style={{ marginLeft: "auto" }}>Ativo</span>
               <span className="dash-collapse-chevron" style={{ transform: qrColapsado ? "" : "rotate(180deg)" }}>▾</span>
@@ -378,7 +377,7 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
             className="dash-card-header dash-card-header-toggle"
             onClick={() => { setCredAberto(v => !v); setCredStatus(null); }}
           >
-            <span className="dash-card-icon"><KeyRound size={17} /></span>
+            <span className="dash-card-icon"><KeyRound size={18} /></span>
             <span className="dash-card-titulo">Login do admin</span>
             <span className="dash-collapse-chevron" style={{ marginLeft: "auto", transform: credAberto ? "rotate(180deg)" : "" }}>▾</span>
           </div>

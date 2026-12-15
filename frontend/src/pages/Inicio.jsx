@@ -9,6 +9,7 @@ import { capitalizar } from "../utils/texto";
 import Icone from "../components/Icone";
 import Medalha from "../components/Medalha";
 import { STATUS_ICONE, AVISO_ICONE } from "../utils/icones";
+import PageHeader from "../components/PageHeader";
 
 const STATUS_CFG = {
   vazio:     { label: "bem vazia", cor: "#64b5f6" },
@@ -82,18 +83,7 @@ export default function Inicio({ nome, apelido, foto, onVerTreino, onVerAvisos, 
 
   return (
     <div className="page">
-      <header className="app-header">
-        <span
-            className="logo"
-            onMouseDown={onLogoStart}
-            onMouseUp={onLogoEnd}
-            onMouseLeave={onLogoEnd}
-            onTouchStart={onLogoStart}
-            onTouchEnd={onLogoEnd}
-            onTouchCancel={onLogoEnd}
-            onContextMenu={e => e.preventDefault()}
-          >Focus Fitness</span>
-      </header>
+      <PageHeader titulo="Início" onLogoStart={onLogoStart} onLogoEnd={onLogoEnd} />
 
       <main className="feed">
 

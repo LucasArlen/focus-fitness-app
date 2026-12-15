@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { getHistorico, getTreino } from "../api/ranking";
 import { capitalizar } from "../utils/texto";
-import { User, WifiOff, CalendarDays, Trophy } from "lucide-react";
+import { WifiOff, CalendarDays, Trophy } from "lucide-react";
 import Medalha from "../components/Medalha";
+import PageHeader from "../components/PageHeader";
 
 function fmt(data) {
   const [a, m, d] = data.split("-");
@@ -37,19 +38,7 @@ export default function Historico({ nomeAluno, onLogoStart, onLogoEnd }) {
 
   return (
     <div className="page">
-      <header className="app-header">
-        <span
-            className="logo"
-            onMouseDown={onLogoStart}
-            onMouseUp={onLogoEnd}
-            onMouseLeave={onLogoEnd}
-            onTouchStart={onLogoStart}
-            onTouchEnd={onLogoEnd}
-            onTouchCancel={onLogoEnd}
-            onContextMenu={e => e.preventDefault()}
-          >Focus Fitness</span>
-        {nomeAluno && <span className="aluno-chip"><User size={12} aria-hidden="true" /> {nomeAluno}</span>}
-      </header>
+      <PageHeader titulo="Histórico" onLogoStart={onLogoStart} onLogoEnd={onLogoEnd} />
 
       <main className="feed">
         {estado === "carregando" && (

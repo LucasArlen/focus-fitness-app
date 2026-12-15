@@ -4,6 +4,7 @@ import { getHistorico, getTreino } from "../api/ranking";
 import { getBanco } from "../api/banco";
 import { capitalizar } from "../utils/texto";
 import { Trophy, Clapperboard } from "lucide-react";
+import PageHeader from "../components/PageHeader";
 
 function fmtData(data) {
   const [a, m, d] = data.split("-");
@@ -124,15 +125,15 @@ export default function Admin({ onLogout, onVoltar }) {
 
   return (
     <div className="page">
-      <header className="app-header">
-        <span className="logo">Focus Fitness</span>
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          {onVoltar && (
-            <button className="btn-logout" onClick={onVoltar}>← Voltar</button>
-          )}
-          <button className="btn-logout" onClick={onLogout}>Sair</button>
-        </div>
-      </header>
+      <PageHeader
+        titulo="Editar treino"
+        onVoltar={onVoltar}
+        voltarLabel="Painel"
+        acoes={<>
+          <span className="admin-badge">Admin</span>
+          {!onVoltar && <button className="btn-logout" onClick={onLogout}>Sair</button>}
+        </>}
+      />
 
       <main className="feed">
         <div className="admin-toolbar">

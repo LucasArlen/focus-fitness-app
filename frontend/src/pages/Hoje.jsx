@@ -9,6 +9,7 @@ import { Bell, Users, Hourglass, Coffee, CalendarDays, Trophy } from "lucide-rea
 import { capitalizar } from "../utils/texto";
 import Icone from "../components/Icone";
 import { STATUS_ICONE } from "../utils/icones";
+import PageHeader from "../components/PageHeader";
 
 const STATUS_CFG = {
   fechado:   { label: "Academia fechada", cor: "#ff5252",  bg: "rgba(255,82,82,0.07)",    borda: "rgba(255,82,82,0.22)" },
@@ -157,19 +158,11 @@ export default function Hoje({ nomeAluno, onLogoStart, onLogoEnd, onVerDesafio }
 
   return (
     <div className="page">
-      <header className="app-header">
-        <span
-          className="logo"
-          onMouseDown={onLogoStart}
-          onMouseUp={onLogoEnd}
-          onMouseLeave={onLogoEnd}
-          onTouchStart={onLogoStart}
-          onTouchEnd={onLogoEnd}
-          onTouchCancel={onLogoEnd}
-          onContextMenu={e => e.preventDefault()}
-        >Focus Fitness</span>
-        {treino && treinoRelativo === "hoje" && <span className="data-header">{formatarData(treino.data)}</span>}
-      </header>
+      <PageHeader
+        titulo="Treino"
+        sub={treino && treinoRelativo === "hoje" ? formatarData(treino.data) : undefined}
+        onLogoStart={onLogoStart} onLogoEnd={onLogoEnd}
+      />
 
       <main className="feed">
         {cfg && (

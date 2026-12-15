@@ -3,6 +3,7 @@ import { apiFetch } from "../api/client";
 import { getChamada, marcarPresenca, desmarcarPresenca } from "../api/presenca";
 import { gerarCodigoAcessoAdmin } from "../api/aluno";
 import { KeyRound } from "lucide-react";
+import PageHeader from "../components/PageHeader";
 
 const PER_PAGE = 20;
 
@@ -91,11 +92,13 @@ export default function AdminAlunos({ onVoltar }) {
 
   return (
     <div className="page">
-      <header className="app-header">
-        <button className="btn-voltar" onClick={onVoltar}>← Voltar</button>
-        <span className="logo" style={{ fontSize: 16 }}>Chamada</span>
-        <span className="dash-badge ok">{totalPresentes}/{chamada.length}</span>
-      </header>
+      <PageHeader
+        titulo="Chamada"
+        onVoltar={onVoltar}
+        voltarLabel="Painel"
+        acoes={<span className="admin-badge">Admin</span>}
+        extra={<span className="dash-badge ok">{totalPresentes}/{chamada.length}</span>}
+      />
 
       <main className="feed">
         {carregando ? (

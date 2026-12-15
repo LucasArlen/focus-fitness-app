@@ -207,6 +207,7 @@ export default function App() {
           onSalvarApelido={salvarApelido}
           onSalvarFoto={salvarFoto}
           onTrocarNome={limpar}
+          onVoltar={() => setView("inicio")}
           onLogoStart={logoStart}
           onLogoEnd={logoEnd}
         />

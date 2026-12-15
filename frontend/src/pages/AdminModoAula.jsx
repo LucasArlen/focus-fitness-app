@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { getChamada, marcarPresenca, desmarcarPresenca } from "../api/presenca";
 import { getDesafioHoje, postPontuacao, deletePontuacao, fecharDesafio } from "../api/desafio";
 import { Users, Trophy, Flag } from "lucide-react";
+import PageHeader from "../components/PageHeader";
 
 export default function AdminModoAula({ onVoltar, onVerAlunos }) {
   const [chamada,   setChamada]   = useState([]);
@@ -101,16 +102,18 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
 
   return (
     <div className="page">
-      <header className="app-header">
-        <button className="btn-voltar" onClick={onVoltar}>← Voltar</button>
-        <span className="logo" style={{ fontSize: 16 }}>Modo Aula</span>
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+      <PageHeader
+        titulo="Modo Aula"
+        onVoltar={onVoltar}
+        voltarLabel="Painel"
+        acoes={<span className="admin-badge">Admin</span>}
+        extra={<>
           <span className="dash-badge ok">{presentes.length}/{chamada.length}</span>
           {onVerAlunos && (
             <button className="btn-logout" onClick={onVerAlunos} title="Ver todos os alunos"><Users size={16} aria-hidden="true" /></button>
           )}
-        </div>
-      </header>
+        </>}
+      />
 
       <main className="feed">
 

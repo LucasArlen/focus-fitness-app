@@ -20,6 +20,7 @@ function useInstallPrompt() {
 import { freqMes, calcStreak } from "../hooks/useAluno";
 import { getVapidKey, subscribePush, urlBase64ToUint8Array } from "../api/push";
 import { getEvolucaoAluno } from "../api/ranking";
+import PageHeader from "../components/PageHeader";
 
 const NOTIF_SUPPORTED =
   typeof window !== "undefined" &&
@@ -56,7 +57,7 @@ function comprimirFoto(file) {
   });
 }
 
-export default function Perfil({ nome, apelido, onSalvarApelido, onSalvarFoto, onTrocarNome, onLogoStart, onLogoEnd }) {
+export default function Perfil({ nome, apelido, onSalvarApelido, onSalvarFoto, onTrocarNome, onVoltar, onLogoStart, onLogoEnd }) {
   const [apelidoServidor, setApelidoServidor] = useState(apelido || null);
   const [foto,      setFoto]      = useState(null);
   const [carregando,setCarregando]= useState(true);
@@ -155,18 +156,7 @@ export default function Perfil({ nome, apelido, onSalvarApelido, onSalvarFoto, o
 
   return (
     <div className="page">
-      <header className="app-header">
-        <span
-            className="logo"
-            onMouseDown={onLogoStart}
-            onMouseUp={onLogoEnd}
-            onMouseLeave={onLogoEnd}
-            onTouchStart={onLogoStart}
-            onTouchEnd={onLogoEnd}
-            onTouchCancel={onLogoEnd}
-            onContextMenu={e => e.preventDefault()}
-          >Focus Fitness</span>
-      </header>
+      <PageHeader titulo="Perfil" onVoltar={onVoltar} voltarLabel="Início" onLogoStart={onLogoStart} onLogoEnd={onLogoEnd} />
 
       <main className="feed">
         {/* ── Avatar + nome ── */}
@@ -264,7 +254,7 @@ export default function Perfil({ nome, apelido, onSalvarApelido, onSalvarFoto, o
         {/* ── Evolução nos desafios ── */}
         {evolucao.length > 0 && (
           <div className="perfil-section">
-            <p className="perfil-section-titulo"><Trophy size={15} style={{ display:"inline", verticalAlign:"middle", marginRight:4 }} /> Meus desafios</p>
+            <p className="perfil-section-titulo"><Trophy size={18} aria-hidden="true" /> Meus desafios</p>
             <div className="perfil-evolucao-lista">
               {(() => {
                 // PR por tipo de desafio (nome do desafio como chave)
@@ -329,7 +319,7 @@ export default function Perfil({ nome, apelido, onSalvarApelido, onSalvarFoto, o
         {/* ── Entrar em outro celular ── */}
         <div className="perfil-section perfil-acesso">
           <p className="perfil-section-titulo">
-            <KeyRound size={15} style={{ display:"inline", verticalAlign:"middle", marginRight:4 }} /> Entrar em outro celular
+            <KeyRound size={18} aria-hidden="true" /> Entrar em outro celular
           </p>
           {codigo ? (
             <div className="perfil-acesso-codigo-wrap">
