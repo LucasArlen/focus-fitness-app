@@ -6,7 +6,8 @@ import App from './App.jsx'
 // Registra Service Worker para push notifications
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    // updateViaCache: 'none' → o navegador sempre confere se há sw.js novo
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {});
   });
 }
 

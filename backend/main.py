@@ -87,11 +87,30 @@ app.include_router(api)
 
 STATIC = "static"
 if os.path.exists(STATIC):
-    app.mount("/assets", StaticFiles(directory=f"{STATIC}/assets"), name="assets")
+    STATIC_DIR = os.path.realpath(STATIC)
+
+    # Cache: index.html, sw.js e manifest.json sempre revalidam, para os apps
+    # instalados pegarem a versão nova logo após o deploy. Os arquivos de
+    # /assets têm hash no nome (mudam a cada build) e podem ficar em cache de vez.
+    SEM_CACHE = {"Cache-Control": "no-cache"}
+    IMUTAVEL  = "public, max-age=31536000, immutable"
+    UM_DIA    = {"Cache-Control": "public, max-age=86400"}
+
+    class AssetsComCache(StaticFiles):
+        async def get_response(self, path, scope):
+            resp = await super().get_response(path, scope)
+            if resp.status_code == 200:
+                resp.headers["Cache-Control"] = IMUTAVEL
+            return resp
+
+    app.mount("/assets", AssetsComCache(directory=f"{STATIC}/assets"), name="assets")
 
     @app.get("/{full_path:path}", include_in_schema=False)
     async def spa(full_path: str):
-        arquivo = f"{STATIC}/{full_path}"
-        if full_path and os.path.isfile(arquivo):
-            return FileResponse(arquivo)
-        return FileResponse(f"{STATIC}/index.html")
+        # Só entrega arquivos de dentro de static/: sem isso, "/../" na URL
+        # alcançava o banco (/data/quadro.db) e o código do backend.
+        alvo = os.path.realpath(os.path.join(STATIC_DIR, full_path))
+        if full_path and alvo.startswith(STATIC_DIR + os.sep) and os.path.isfile(alvo):
+            nome = os.path.basename(alvo)
+            return FileResponse(alvo, headers=SEM_CACHE if nome in ("sw.js", "manifest.json", "index.html") else UM_DIA)
+        return FileResponse(os.path.join(STATIC_DIR, "index.html"), headers=SEM_CACHE)
