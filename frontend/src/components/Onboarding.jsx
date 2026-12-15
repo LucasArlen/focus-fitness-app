@@ -32,14 +32,18 @@ export default function Onboarding({ onConfirm, onAdmin }) {
 
   const handleScan = useCallback((texto) => {
     setQrAberto(false);
+    let code = "";
     try {
-      const url  = new URL(texto);
-      const code = url.searchParams.get("c");
-      if (code) {
-        localStorage.setItem("invite_code", code);
-        setInviteCode(code);
-      }
-    } catch { /* não era URL válida */ }
+      code = new URL(texto).searchParams.get("c") || "";
+    } catch {
+      // QR só com o código (sem link)
+      if (/^[\w-]{4,32}$/.test(texto.trim())) code = texto.trim();
+    }
+    if (code) {
+      localStorage.setItem("invite_code", code);
+      setInviteCode(code);
+      setErro("");
+    }
   }, []);
 
   function logoStart(e) {
@@ -73,7 +77,12 @@ export default function Onboarding({ onConfirm, onAdmin }) {
         setErro("Código incorreto ou expirado. Confira os números ou gere um novo.");
         setCodigoAcesso("");
       } else if (msg.includes("convite") || msg.includes("QR")) {
-        setErro("Código inválido. Peça o link ou código ao instrutor.");
+        // O convite salvo/digitado não vale mais (ex.: o instrutor gerou um novo).
+        // Descarta para não repetir o erro e pede o convite atual.
+        localStorage.removeItem("invite_code");
+        setInviteCode("");
+        setCodigoDig("");
+        setErro("Esse convite não vale mais. Escaneie o QR code atual da academia ou digite o código novo (peça ao instrutor).");
       } else {
         setErro("Algo deu errado. Tente novamente.");
       }
@@ -120,7 +129,7 @@ export default function Onboarding({ onConfirm, onAdmin }) {
             {/* Código de acesso */}
             {inviteCode ? (
               <div className="onboarding-codigo-ok">
-                <span><CircleCheck size={15} aria-hidden="true" /> Convite da academia confirmado</span>
+                <span><CircleCheck size={15} aria-hidden="true" /> Convite da academia salvo</span>
                 <button type="button" className="onboarding-trocar-codigo"
                   onClick={() => { setInviteCode(""); localStorage.removeItem("invite_code"); }}>
                   Trocar

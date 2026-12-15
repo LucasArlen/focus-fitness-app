@@ -177,19 +177,28 @@ def update_perfil(body: PerfilIn, db: Session = Depends(get_db), user=Depends(re
 
 
 @router.get("/alunos")
-def listar_alunos(page: int = 1, db: Session = Depends(get_db), _=Depends(require_admin)):
-    """Admin: lista paginada de todos os alunos."""
+def listar_alunos(page: int = 1, q: str = "", db: Session = Depends(get_db), _=Depends(require_admin)):
+    """Admin: lista paginada de todos os alunos, com busca por nome ou apelido."""
     per_page = 20
-    total = db.query(Aluno).count()
+    consulta = db.query(Aluno)
+    if q.strip():
+        termo = f"%{q.strip()}%"
+        consulta = consulta.filter(Aluno.nome.ilike(termo) | Aluno.apelido.ilike(termo))
+    total = consulta.count()
     alunos = (
-        db.query(Aluno)
+        consulta
         .order_by(Aluno.nome)
-        .offset((page - 1) * per_page)
+        .offset((max(page, 1) - 1) * per_page)
         .limit(per_page)
         .all()
     )
     return {
-        "alunos": [{"nome": a.nome, "apelido": a.apelido, "criado_em": a.criado_em.strftime("%d/%m/%Y")} for a in alunos],
+        "alunos": [{
+            "nome": a.nome,
+            "apelido": a.apelido,
+            "criado_em": a.criado_em.strftime("%d/%m/%Y") if a.criado_em else None,
+            "tem_celular": bool(a.reivindicado),   # já entrou por um celular (outro precisa de código)
+        } for a in alunos],
         "total": total,
         "page": page,
         "pages": max(1, -(-total // per_page)),

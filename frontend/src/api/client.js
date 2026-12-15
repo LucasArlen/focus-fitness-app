@@ -22,6 +22,8 @@ function reloginSilencioso() {
     body: JSON.stringify({ nome, invite_code: convite }),
   })
     .then(async res => {
+      // convite salvo não vale mais: descarta para a tela de entrada pedir o atual
+      if (res.status === 403) localStorage.removeItem("invite_code");
       if (!res.ok) return false;
       const { access_token } = await res.json();
       localStorage.setItem("aluno_token", access_token);

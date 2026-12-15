@@ -3866,3 +3866,17 @@ svg.lucide { vertical-align: -0.15em; flex-shrink: 0; }
 .page-voltar:active { opacity: 0.6; }
 /* selo solto num card do painel: do tamanho do texto, não da largura do card */
 .dash-card > .dash-badge { align-self: flex-start; margin: 0 var(--card-pad) 14px; }
+
+/* ── Abas Alunos e Ajustes do admin ───────────────────────────────────── */
+.ajustes-corpo,
+.alunos-aba-corpo { display: flex; flex-direction: column; gap: 10px; padding: 0 var(--card-pad) 16px; }
+.ajustes-sub { margin: 0; font-size: 13px; color: var(--text-2); line-height: 1.45; }
+.alunos-aba-lista { display: flex; flex-direction: column; gap: 4px; }
+.aluno-aba-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--surface2);
+  border-radius: var(--radius-sm);
+}

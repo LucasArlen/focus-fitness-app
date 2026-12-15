@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
-import { apiFetch } from "../api/client";
-import { ClipboardList, Users, Trophy, MapPin, Link2, KeyRound, Eye, EyeOff, RefreshCw, Pencil, Plus, Target, Share2, TriangleAlert } from "lucide-react";
+import { ClipboardList, Users, Trophy, MapPin, Eye, RefreshCw, Pencil, Plus, Target } from "lucide-react";
 import { getTreinoHoje, getSemana } from "../api/treino";
 import { getDesafioHoje } from "../api/desafio";
 import { getChamada, marcarPresenca } from "../api/presenca";
 import { getStatus, putStatus } from "../api/academia";
-import { getInvite, regenerarConvite } from "../api/invite";
 import { capitalizar } from "../utils/texto";
 import Icone from "../components/Icone";
 import { STATUS_ICONE } from "../utils/icones";
@@ -19,29 +17,16 @@ const STATUS_OPCOES = [
   { val: "fechado",   label: "Fechado" },
 ];
 
-export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula, onLogout, onVerComoAluno }) {
+export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula, onVerComoAluno }) {
   const [treino,        setTreino]        = useState(null);
   const [desafio,       setDesafio]       = useState(null);
   const [chamada,       setChamada]       = useState([]);
   const [status,        setStatus]        = useState({ ativo: false, status: "tranquilo" });
   const [salvandoStatus,setSalvandoStatus]= useState(false);
   const [carregando,    setCarregando]    = useState(true);
-  const [inviteCode,    setInviteCode]    = useState("");
-  const [regenerando,   setRegenerando]   = useState(false);
-  const [qrExpandido,   setQrExpandido]   = useState(false);
-  const [confirmarRegen,setConfirmarRegen]= useState(false);
-  const [qrColapsado,   setQrColapsado]  = useState(true);
-  const [linkCopiado,   setLinkCopiado]   = useState(false);
   const [buscaChamada,  setBuscaChamada]  = useState("");
-  const [credAberto,    setCredAberto]    = useState(false);
-  const [credUser,      setCredUser]      = useState("");
-  const [credPass,      setCredPass]      = useState("");
-  const [credStatus,    setCredStatus]    = useState(null); // "ok" | "erro" | null
-  const [verSenha,      setVerSenha]      = useState(false);
   const [marcando,      setMarcando]      = useState(null);
   const [semana,        setSemana]        = useState([]);
-  const [seedando,      setSeedando]      = useState(false);
-  const [seedStatus,    setSeedStatus]    = useState(null);
 
   function carregar() {
     setCarregando(true);
@@ -54,51 +39,11 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
       getDesafioHoje().then(setDesafio).catch(() => setDesafio(null)),
       getChamada().then(setChamada).catch(() => setChamada([])),
       getStatus().then(setStatus).catch(() => {}),
-      getInvite().then(r => setInviteCode(r.code)).catch(() => {}),
       getSemana((() => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}-${String(n.getDate()).padStart(2,"0")}`; })()).then(setSemana).catch(() => {}),
     ]).finally(() => setCarregando(false));
   }
 
   useEffect(() => { carregar(); }, []);
-
-  async function handleRegenar() {
-    setRegenerando(true);
-    try {
-      const r = await regenerarConvite();
-      setInviteCode(r.code);
-    } catch { /* silencioso */ }
-    finally { setRegenerando(false); setConfirmarRegen(false); }
-  }
-
-  const inviteUrl   = inviteCode ? `${window.location.origin}/?c=${inviteCode}` : "";
-  const qrImageUrl  = inviteUrl
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=20&color=e8ff47&bgcolor=141414&data=${encodeURIComponent(inviteUrl)}`
-    : "";
-
-  async function compartilharLink() {
-    try {
-      await navigator.share({ title: "Focus Fitness", url: inviteUrl });
-    } catch {
-      try {
-        await navigator.clipboard.writeText(inviteUrl);
-        setLinkCopiado(true);
-        setTimeout(() => setLinkCopiado(false), 2500);
-      } catch { /* silencioso */ }
-    }
-  }
-
-  async function compartilharQR() {
-    try {
-      const blob = await fetch(qrImageUrl).then(r => r.blob());
-      const file = new File([blob], "qr-academia.png", { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ title: "QR Code — Focus Fitness", files: [file] });
-        return;
-      }
-    } catch { /* silencioso */ }
-    await compartilharLink();
-  }
-
 
   async function selecionarAluno(nome) {
     setBuscaChamada("");
@@ -143,10 +88,7 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
       <PageHeader
         titulo="Painel"
         sub={hoje}
-        acoes={<>
-          <span className="admin-badge">Admin</span>
-          <button className="btn-logout" onClick={onLogout}>Sair</button>
-        </>}
+        acoes={<span className="admin-badge">Admin</span>}
       />
 
       <main className="feed">
@@ -315,131 +257,6 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
             )}
           </div>
         </div>
-
-        {/* ── CONVITE ── */}
-        {inviteCode && (
-          <div className="dash-card">
-            <div
-              className="dash-card-header dash-card-header-toggle"
-              onClick={() => setQrColapsado(v => !v)}
-            >
-              <span className="dash-card-icon"><Link2 size={18} /></span>
-              <span className="dash-card-titulo">Acesso de novos alunos</span>
-              <span className="dash-badge ok" style={{ marginLeft: "auto" }}>Ativo</span>
-              <span className="dash-collapse-chevron" style={{ transform: qrColapsado ? "" : "rotate(180deg)" }}>▾</span>
-            </div>
-
-            {!qrColapsado && (
-              <>
-                <div className="dash-qr-wrap">
-                  <img className="dash-qr-img" src={qrImageUrl} alt="QR Code de convite" />
-                </div>
-
-                <div className="dash-invite-code">
-                  <span className="dash-invite-label">Código</span>
-                  <code className="dash-invite-valor">{inviteCode}</code>
-                </div>
-
-                <div className="invite-qr-actions">
-                  <button className="invite-qr-btn" onClick={compartilharLink}>
-                    {linkCopiado ? "✓ Copiado" : <><Share2 size={14} aria-hidden="true" /> Compartilhar link</>}
-                  </button>
-                  <button className="invite-qr-btn" onClick={compartilharQR}>
-                    ⬆️ Salvar QR
-                  </button>
-                </div>
-
-                {!confirmarRegen ? (
-                  <button className="invite-toggle-qr" onClick={() => setConfirmarRegen(true)}>
-                    ↺ Gerar novo código
-                  </button>
-                ) : (
-                  <div className="invite-regen-confirm">
-                    <span className="invite-regen-aviso"><TriangleAlert size={14} aria-hidden="true" /> O link atual vai parar de funcionar.</span>
-                    <div className="invite-regen-acoes">
-                      <button className="invite-qr-btn danger" onClick={handleRegenar} disabled={regenerando}>
-                        {regenerando ? "..." : "Confirmar"}
-                      </button>
-                      <button className="invite-cancelar" onClick={() => setConfirmarRegen(false)}>
-                        Cancelar
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        )}
-
-        {/* ── CREDENCIAIS ── */}
-        <div className="dash-card">
-          <div
-            className="dash-card-header dash-card-header-toggle"
-            onClick={() => { setCredAberto(v => !v); setCredStatus(null); }}
-          >
-            <span className="dash-card-icon"><KeyRound size={18} /></span>
-            <span className="dash-card-titulo">Login do admin</span>
-            <span className="dash-collapse-chevron" style={{ marginLeft: "auto", transform: credAberto ? "rotate(180deg)" : "" }}>▾</span>
-          </div>
-
-          {credAberto && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 10, paddingTop: 4 }}>
-              <input
-                className="cred-input"
-                type="text"
-                placeholder="Novo usuário"
-                value={credUser}
-                onChange={e => setCredUser(e.target.value)}
-                autoComplete="off"
-              />
-              <div className="input-senha-wrap">
-                <input
-                  className="cred-input"
-                  type={verSenha ? "text" : "password"}
-                  placeholder="Nova senha"
-                  value={credPass}
-                  onChange={e => setCredPass(e.target.value)}
-                  autoComplete="new-password"
-                />
-                <button type="button" className="btn-ver-senha" onClick={() => setVerSenha(v => !v)}>
-                  {verSenha ? <EyeOff size={15} /> : <Eye size={15} />}
-                </button>
-              </div>
-              {credStatus === "ok"   && <p className="cred-feedback ok">✓ Salvo! Use as novas credenciais no próximo login.</p>}
-              {credStatus === "erro" && <p className="cred-feedback erro">✗ Erro ao salvar. Tente novamente.</p>}
-              <button
-                className="dash-action-btn"
-                disabled={!credUser.trim() || !credPass.trim()}
-                onClick={async () => {
-                  try {
-                    await apiFetch("/admin/credenciais", { method: "PUT", body: JSON.stringify({ username: credUser, password: credPass }) });
-                    setCredStatus("ok");
-                    setCredUser(""); setCredPass("");
-                  } catch { setCredStatus("erro"); }
-                }}
-              >
-                Salvar credenciais
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* ── DADOS DE TESTE ── */}
-        <button
-          className="dash-seed-btn"
-          onClick={async () => {
-            setSeedando(true); setSeedStatus(null);
-            try {
-              const r = await apiFetch("/admin/seed", { method: "POST" });
-              setSeedStatus(r.criados > 0 ? `✓ ${r.criados} alunos criados` : "Alunos já existem");
-            } catch { setSeedStatus("Erro ao criar alunos"); }
-            finally { setSeedando(false); }
-          }}
-          disabled={seedando}
-        >
-          {seedando ? "Criando..." : <><Users size={14} aria-hidden="true" /> Popular 100 alunos de teste</>}
-        </button>
-        {seedStatus && <p className="dash-seed-status">{seedStatus}</p>}
 
         {/* ── VER COMO ALUNO ── */}
         <button className="dash-preview-btn" onClick={onVerComoAluno}>

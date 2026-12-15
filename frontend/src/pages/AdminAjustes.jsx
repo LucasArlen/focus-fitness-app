@@ -1,0 +1,61 @@
+import { useState } from "react";
+import { FlaskConical, LogOut, Users } from "lucide-react";
+import { apiFetch } from "../api/client";
+import PageHeader from "../components/PageHeader";
+import CredenciaisCard from "../components/CredenciaisCard";
+
+// "Popular alunos de teste" cria 100 alunos falsos no banco: só aparece rodando no computador.
+const AMBIENTE_LOCAL = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+
+/** Aba "Ajustes" do admin: login do admin, sair e ferramentas de teste. */
+export default function AdminAjustes({ onLogout }) {
+  const [seedando,   setSeedando]   = useState(false);
+  const [seedStatus, setSeedStatus] = useState(null);
+
+  async function popular() {
+    setSeedando(true); setSeedStatus(null);
+    try {
+      const r = await apiFetch("/admin/seed", { method: "POST" });
+      setSeedStatus(r.criados > 0 ? `✓ ${r.criados} alunos criados` : "Alunos já existem");
+    } catch { setSeedStatus("Erro ao criar alunos"); }
+    finally { setSeedando(false); }
+  }
+
+  return (
+    <div className="page">
+      <PageHeader titulo="Ajustes" acoes={<span className="admin-badge">Admin</span>} />
+
+      <main className="feed">
+        <CredenciaisCard />
+
+        <div className="dash-card">
+          <div className="dash-card-header">
+            <span className="dash-card-icon"><LogOut size={18} /></span>
+            <span className="dash-card-titulo">Sessão</span>
+          </div>
+          <div className="ajustes-corpo">
+            <p className="ajustes-sub">Sai do admin neste celular. Para voltar, segure o logo e entre com usuário e senha.</p>
+            <button className="perfil-danger-btn" onClick={onLogout}>Sair do admin</button>
+          </div>
+        </div>
+
+        {AMBIENTE_LOCAL && (
+          <div className="dash-card">
+            <div className="dash-card-header">
+              <span className="dash-card-icon"><FlaskConical size={18} /></span>
+              <span className="dash-card-titulo">Ferramentas de teste</span>
+              <span className="dash-badge aberto">Só local</span>
+            </div>
+            <div className="ajustes-corpo">
+              <p className="ajustes-sub">Aparece só rodando no computador. Cria 100 alunos fictícios no banco local.</p>
+              <button className="dash-seed-btn" onClick={popular} disabled={seedando}>
+                {seedando ? "Criando..." : <><Users size={14} aria-hidden="true" /> Popular 100 alunos de teste</>}
+              </button>
+              {seedStatus && <p className="dash-seed-status">{seedStatus}</p>}
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
