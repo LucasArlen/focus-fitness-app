@@ -49,7 +49,8 @@ class Pontuacao(Base):
     __tablename__ = "pontuacoes"
     id = Column(Integer, primary_key=True, index=True)
     desafio_id = Column(Integer, ForeignKey("desafios.id"))
-    aluno_nome = Column(Text)
+    aluno_id = Column(Integer, ForeignKey("alunos.id"), nullable=True, index=True)  # None = visitante sem cadastro
+    aluno_nome = Column(Text)   # nome para exibir (do cadastro, ou digitado no caso de visitante)
     valor = Column(Text)
     ordem = Column(Integer, default=0)
     desafio = relationship("Desafio", back_populates="pontuacoes")
@@ -59,6 +60,7 @@ class Aluno(Base):
     __tablename__ = "alunos"
     id = Column(Integer, primary_key=True, index=True)
     nome = Column(Text, unique=True)
+    nome_chave = Column(Text)  # nomes.chave_nome(nome): sem acento/maiúscula
     pin_hash = Column(Text, nullable=True)  # legado — não utilizado
     apelido = Column(Text, nullable=True)
     foto    = Column(Text, nullable=True)   # base64 JPEG compressed
@@ -91,6 +93,7 @@ class Presenca(Base):
     __tablename__ = "presencas"
     id         = Column(Integer, primary_key=True, index=True)
     treino_id  = Column(Integer, ForeignKey("treinos.id"))
+    aluno_id   = Column(Integer, ForeignKey("alunos.id"), nullable=True, index=True)
     aluno_nome = Column(Text)
     criado_em  = Column(DateTime, default=datetime.datetime.utcnow)
 
@@ -135,5 +138,6 @@ class Confirmacao(Base):
     __tablename__ = "confirmacoes"
     id        = Column(Integer, primary_key=True, index=True)
     aviso_id  = Column(Integer, ForeignKey("avisos.id"))
+    aluno_id  = Column(Integer, ForeignKey("alunos.id"), nullable=True, index=True)
     aluno_nome = Column(Text)
     aviso     = relationship("Aviso", back_populates="confirmacoes")

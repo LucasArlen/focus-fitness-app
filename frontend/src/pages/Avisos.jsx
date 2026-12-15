@@ -27,9 +27,9 @@ function resumoConfs(confs) {
   return `${nomes[0]}, ${nomes[1]} e mais ${nomes.length - 2}`;
 }
 
-function AvisoCard({ aviso, isAdmin, nomeAluno, onDeletar, onConfirmar }) {
+function AvisoCard({ aviso, isAdmin, alunoId, onDeletar, onConfirmar }) {
   const cfg = CAT_CFG[aviso.categoria] || CAT_CFG.aviso;
-  const jaConfirmou = aviso.confirmacoes?.some(c => c.aluno_nome === nomeAluno);
+  const jaConfirmou = aviso.confirmacoes?.some(c => alunoId && c.aluno_id === alunoId);
   const total = aviso.confirmacoes?.length ?? 0;
   const [expandirConfs, setExpandirConfs] = useState(false);
 
@@ -79,7 +79,7 @@ function AvisoCard({ aviso, isAdmin, nomeAluno, onDeletar, onConfirmar }) {
           {expandirConfs && (
             <div className="aviso-confs-lista">
               {aviso.confirmacoes.map(c => (
-                <span key={c.aluno_nome} className="aviso-conf-pill">{c.aluno_nome.split(" ")[0]}</span>
+                <span key={c.aluno_id ?? c.aluno_nome} className="aviso-conf-pill">{c.aluno_nome.split(" ")[0]}</span>
               ))}
             </div>
           )}
@@ -237,7 +237,7 @@ function AdminForm({ onCriado }) {
 
 // ── Página principal ─────────────────────────────────────────────────────────
 
-export default function Avisos({ isAdmin, nomeAluno, onLogoStart, onLogoEnd }) {
+export default function Avisos({ isAdmin, alunoId, nomeAluno, onLogoStart, onLogoEnd }) {
   const [avisos,     setAvisos]     = useState([]);
   const [carregando, setCarregando] = useState(true);
 
@@ -261,8 +261,8 @@ export default function Avisos({ isAdmin, nomeAluno, onLogoStart, onLogoEnd }) {
       setAvisos(prev => prev.map(a => {
         if (a.id !== id) return a;
         const confs = confirmado
-          ? [...(a.confirmacoes || []), { aluno_nome: nomeAluno }]
-          : (a.confirmacoes || []).filter(c => c.aluno_nome !== nomeAluno);
+          ? [...(a.confirmacoes || []), { aluno_id: alunoId, aluno_nome: nomeAluno }]
+          : (a.confirmacoes || []).filter(c => c.aluno_id !== alunoId);
         return { ...a, confirmacoes: confs };
       }));
     } catch { /* silencioso */ }
@@ -299,7 +299,7 @@ export default function Avisos({ isAdmin, nomeAluno, onLogoStart, onLogoEnd }) {
             key={a.id}
             aviso={a}
             isAdmin={isAdmin}
-            nomeAluno={nomeAluno}
+            alunoId={alunoId}
             onDeletar={handleDeletar}
             onConfirmar={handleConfirmar}
           />

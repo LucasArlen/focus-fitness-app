@@ -2,17 +2,30 @@ import datetime
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from auth import require_admin
+from auth import require_admin, require_any
 from tempo import hoje as hoje_academia
 from database import get_db
 from models import Bloco, Desafio, ExercicioBanco, Linha, Presenca, Reacao, Treino
 from schemas import TreinoIn, TreinoOut, TreinoResumoOut
+from nomes import achar_aluno, chave_nome
 
 router = APIRouter()
 
 
 @router.get("/treino/historico", response_model=list[TreinoResumoOut])
 def get_historico(limite: int = 30, aluno: str = "", db: Session = Depends(get_db)):
+    cadastro = achar_aluno(db, aluno) if aluno else None
+    return _historico(db, limite, cadastro, aluno)
+
+
+@router.get("/aluno/historico", response_model=list[TreinoResumoOut])
+def meu_historico(limite: int = 30, db: Session = Depends(get_db), user=Depends(require_any)):
+    from routers.aluno import _aluno_do_token
+    cadastro = _aluno_do_token(user, db)
+    return _historico(db, limite, cadastro, cadastro.nome)
+
+
+def _historico(db, limite, cadastro, aluno):
     treinos = (
         db.query(Treino)
         .filter(Treino.publicado == True)
@@ -20,26 +33,26 @@ def get_historico(limite: int = 30, aluno: str = "", db: Session = Depends(get_d
         .limit(limite)
         .all()
     )
+    chave = chave_nome(aluno)
+
+    def eh_meu(p):
+        if cadastro:
+            return p.aluno_id == cadastro.id
+        return p.aluno_id is None and chave_nome(p.aluno_nome) == chave
+
     result = []
     for t in treinos:
         total_ex = sum(len(b.linhas) for b in t.blocos)
         meu_resultado = None
         presente = None
         if aluno:
-            aluno_norm = aluno.strip().lower()
             if t.desafio:
-                pontuacao = next(
-                    (p for p in t.desafio.pontuacoes
-                     if p.aluno_nome.strip().lower() == aluno_norm),
-                    None
-                )
+                pontuacao = next((p for p in t.desafio.pontuacoes if eh_meu(p)), None)
                 if pontuacao:
                     meu_resultado = pontuacao.valor
-            p = db.query(Presenca).filter(
-                Presenca.treino_id == t.id,
-                Presenca.aluno_nome.ilike(aluno)
-            ).first()
-            presente = p is not None
+            presente = bool(cadastro) and db.query(Presenca).filter(
+                Presenca.treino_id == t.id, Presenca.aluno_id == cadastro.id
+            ).first() is not None
         result.append(TreinoResumoOut(
             id=t.id,
             data=t.data,

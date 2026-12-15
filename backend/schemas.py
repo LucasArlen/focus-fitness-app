@@ -31,6 +31,7 @@ class BlocoOut(BaseModel):
 
 
 class PontuacaoOut(BaseModel):
+    aluno_id: Optional[int] = None
     id: int
     aluno_nome: str
     valor: str
@@ -78,6 +79,7 @@ class ApelidoIn(BaseModel):
 
 
 class RankingMensalItem(BaseModel):
+    aluno_id: Optional[int] = None
     nome: str
     apelido: Optional[str] = None
     participacoes: int
@@ -97,7 +99,8 @@ class StatusIn(BaseModel):
 
 
 class PontuacaoIn(BaseModel):
-    aluno_nome: str
+    aluno_id: Optional[int] = None
+    aluno_nome: str = ""
     valor: str
 
 
@@ -119,9 +122,11 @@ class CredenciaisIn(BaseModel):
 
 
 class Token(BaseModel):
+    aluno_id: Optional[int] = None
     access_token: str
     token_type: str = "bearer"
     role: str
+    nome: Optional[str] = None   # aluno: nome como está no cadastro
 
 
 class ExercicioOut(BaseModel):
@@ -131,6 +136,7 @@ class ExercicioOut(BaseModel):
 
 
 class RankingAnualItem(BaseModel):
+    aluno_id: Optional[int] = None
     nome: str
     apelido: Optional[str] = None
     participacoes: int
@@ -166,6 +172,7 @@ class AvisoIn(BaseModel):
 
 
 class ConfirmacaoOut(BaseModel):
+    aluno_id: Optional[int] = None
     aluno_nome: str
     model_config = {"from_attributes": True}
 

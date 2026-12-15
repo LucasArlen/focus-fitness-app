@@ -3,7 +3,6 @@ import { getTreinoHoje, getTreinoUltimo } from "../api/treino";
 import { getRankingMensal } from "../api/ranking";
 import { getAvisos } from "../api/aviso";
 import { getStatus } from "../api/academia";
-import { freqMes, calcStreak } from "../hooks/useAluno";
 import { Dumbbell, Megaphone, Trophy, Calendar, Flame, ChevronRight } from "lucide-react";
 import { capitalizar } from "../utils/texto";
 import Icone from "../components/Icone";
@@ -30,7 +29,7 @@ function fmt(dataStr) {
     .toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" }));
 }
 
-export default function Inicio({ nome, apelido, foto, onVerTreino, onVerAvisos, onVerPerfil, onLogoStart, onLogoEnd }) {
+export default function Inicio({ frequencia, nome, apelido, foto, onVerTreino, onVerAvisos, onVerPerfil, onLogoStart, onLogoEnd }) {
   const [treino,        setTreino]       = useState(null);
   const [treinoEstado,  setTreinoEstado] = useState("carregando");
   const [treinoRelativo,setTreinoRelativo]= useState("hoje"); // "hoje" | "proximo" | "ultimo"
@@ -38,8 +37,8 @@ export default function Inicio({ nome, apelido, foto, onVerTreino, onVerAvisos, 
   const [avisos,        setAvisos]       = useState([]);
   const [acadStatus,    setAcadStatus]   = useState(null);
 
-  const streak      = calcStreak();
-  const presencasMes = freqMes();
+  const streak      = frequencia?.treinos_seguidos;
+  const presencasMes = frequencia?.mes ?? "—";
 
   function dataHoje() {
     const d = new Date();
@@ -100,7 +99,7 @@ export default function Inicio({ nome, apelido, foto, onVerTreino, onVerAvisos, 
             {apelido && <span className="apelido-sub">{apelido}</span>}
             <div className="inicio-perfil-stats">
               {streak > 0 && (
-                <span className="inicio-stat-pill streak"><Flame size={12} /> {streak} {streak === 1 ? "dia" : "dias"}</span>
+                <span className="inicio-stat-pill streak"><Flame size={12} /> {streak} {streak === 1 ? "treino seguido" : "treinos seguidos"}</span>
               )}
               <span className="inicio-stat-pill"><Calendar size={12} /> {presencasMes} este mês</span>
             </div>

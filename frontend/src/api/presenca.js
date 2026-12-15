@@ -7,5 +7,5 @@ export const getPresencas = () => apiFetch("/treino/hoje/presencas");
 export const getChamada = () => apiFetch("/treino/hoje/chamada");
 
 // Admin — marcar / desmarcar aluno específico
-export const marcarPresenca   = (nome) => apiFetch(`/treino/hoje/presenca/${encodeURIComponent(nome)}`, { method: "POST" });
-export const desmarcarPresenca = (nome) => apiFetch(`/treino/hoje/presenca/${encodeURIComponent(nome)}`, { method: "DELETE" });
+export const marcarPresenca   = (id) => apiFetch(`/treino/hoje/presenca/id/${id}`, { method: "POST" });
+export const desmarcarPresenca = (id) => apiFetch(`/treino/hoje/presenca/id/${id}`, { method: "DELETE" });

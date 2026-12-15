@@ -13,7 +13,7 @@ import Avisos from "./pages/Avisos";
 import Inicio from "./pages/Inicio";
 import AdminAlunosAba from "./pages/AdminAlunosAba";
 import AdminAjustes from "./pages/AdminAjustes";
-import { useAluno, freqMes } from "./hooks/useAluno";
+import { useAluno, useFrequencia } from "./hooks/useAluno";
 import { cadastrarAluno, renovarToken } from "./api/aluno";
 import { ADMIN_SESSAO_EXPIRADA, SESSAO_EXPIRADA } from "./api/client";
 import { Sun, Moon } from "lucide-react";
@@ -93,11 +93,13 @@ export default function App() {
   );
   const [adminView, setAdminView] = useState("dashboard");
   const [role, setRole]           = useState(() => localStorage.getItem("role") || "guest");
-  const { nome, apelido, foto, displayNome, salvar, salvarApelido, salvarFoto, limpar } = useAluno();
+  const { nome, apelido, foto, alunoId, salvar, salvarApelido, salvarFoto, limpar } = useAluno();
   const { claro, toggle: toggleTema } = useTema();
   const pressTimer                = useRef(null);
 
   const isAdmin = role === "admin";
+
+  const frequencia = useFrequencia(isAdmin ? null : alunoId, view);
 
   // Sessão do aluno: renova o token a cada abertura (validade deslizante de 90 dias)
   // e volta ao onboarding se a sessão não puder ser recuperada.
@@ -107,10 +109,12 @@ export default function App() {
     const pedido = localStorage.getItem("aluno_token")
       ? renovarToken()
       : convite ? cadastrarAluno(nome, convite) : Promise.reject();
+    let ativo = true;
     pedido
-      .then(r => localStorage.setItem("aluno_token", r.access_token))
+      .then(r => { if (ativo) salvar(r); })
       .catch(() => {});
-  }, [isAdmin, nome]);
+    return () => { ativo = false; };
+  }, [isAdmin, nome, salvar]);
 
   useEffect(() => {
     const expirou = () => limpar();
@@ -160,7 +164,7 @@ export default function App() {
   if (!isAdmin && !nome && view !== "admin") {
     return (
       <Onboarding
-        onConfirm={(n, token) => salvar(n, token)}
+        onConfirm={salvar}
         onAdmin={() => setView("admin")}
       />
     );
@@ -187,6 +191,7 @@ export default function App() {
     <>
       {view === "inicio" && !isAdmin && (
         <Inicio
+          frequencia={frequencia}
           nome={nome}
           apelido={apelido}
           foto={foto}
@@ -229,11 +234,13 @@ export default function App() {
       )}
       {view === "alunos-admin" && isAdmin && <AdminAlunosAba />}
       {view === "ajustes"      && isAdmin && <AdminAjustes onLogout={onLogout} />}
-      {view === "avisos"    && <Avisos isAdmin={isAdmin} nomeAluno={nome} onLogoStart={logoStart} onLogoEnd={logoEnd} />}
-      {view === "desafio"   && <AdminDesafio isAdmin={isAdmin} nomeAluno={nome} freqMes={freqMes()} onLogoStart={logoStart} onLogoEnd={logoEnd} />}
-      {view === "historico" && <Historico nomeAluno={nome} onLogoStart={logoStart} onLogoEnd={logoEnd} />}
+      {view === "avisos"    && <Avisos isAdmin={isAdmin} alunoId={isAdmin ? null : alunoId} nomeAluno={nome} onLogoStart={logoStart} onLogoEnd={logoEnd} />}
+      {view === "desafio"   && <AdminDesafio isAdmin={isAdmin} alunoId={isAdmin ? null : alunoId} nomeAluno={nome} freqMes={frequencia?.mes} onLogoStart={logoStart} onLogoEnd={logoEnd} />}
+      {view === "historico" && <Historico alunoId={alunoId} onLogoStart={logoStart} onLogoEnd={logoEnd} />}
       {view === "perfil" && !isAdmin && (
         <Perfil
+          alunoId={alunoId}
+          frequencia={frequencia}
           nome={nome}
           apelido={apelido}
           onSalvarApelido={salvarApelido}

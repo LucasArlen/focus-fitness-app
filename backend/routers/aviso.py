@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from auth import require_admin, require_any
 from tempo import hoje as hoje_academia
 from database import get_db
-from models import Aviso, Confirmacao
+from models import Aluno, Aviso, Confirmacao
 from schemas import AvisoIn, AvisoOut
 from routers.push import send_push_to_all
 
@@ -69,15 +69,17 @@ def confirmar(aviso_id: int, db: Session = Depends(get_db), user=Depends(require
     aviso = db.get(Aviso, aviso_id)
     if not aviso or aviso.categoria != "evento":
         raise HTTPException(404, "Evento não encontrado")
-    nome = user.get("nome")
+    aluno = db.get(Aluno, int(user["sub"]))
+    if not aluno:
+        raise HTTPException(401, "Aluno não encontrado")
     existente = db.query(Confirmacao).filter(
         Confirmacao.aviso_id == aviso_id,
-        Confirmacao.aluno_nome == nome,
+        Confirmacao.aluno_id == aluno.id,
     ).first()
     if existente:
         db.delete(existente)
         db.commit()
         return {"confirmado": False}
-    db.add(Confirmacao(aviso_id=aviso_id, aluno_nome=nome))
+    db.add(Confirmacao(aviso_id=aviso_id, aluno_id=aluno.id, aluno_nome=aluno.nome))
     db.commit()
     return {"confirmado": True}

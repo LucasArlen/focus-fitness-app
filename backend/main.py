@@ -44,6 +44,10 @@ def _auto_migrate():
 
 _auto_migrate()
 
+from migracoes import migrar_aluno_id  # noqa: E402
+import backup  # noqa: E402
+migrar_aluno_id(engine, backup.fazer_backup)
+
 def _ensure_invite_code():
     """Gera código de convite na primeira vez que o servidor sobe."""
     db = SessionLocal()
@@ -72,7 +76,6 @@ def _preparar_admin():
 
 _preparar_admin()
 
-import backup  # noqa: E402
 if os.getenv("BACKUP_AUTOMATICO", "1") != "0":   # os testes desligam
     backup.iniciar_agendador()
 

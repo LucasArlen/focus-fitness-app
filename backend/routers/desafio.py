@@ -7,6 +7,7 @@ from tempo import hoje as hoje_academia
 from database import get_db
 from models import Desafio, Pontuacao, Treino
 from schemas import DesafioOut, PontuacaoIn, PontuacaoOut
+from nomes import aluno_por_id, achar_aluno, chave_nome, limpar_nome
 from routers.push import send_push_to_all
 
 router = APIRouter()
@@ -30,20 +31,34 @@ def add_pontuacao(desafio_id: int, body: PontuacaoIn, db: Session = Depends(get_
     if not desafio:
         raise HTTPException(404, "Desafio não encontrado")
 
-    existente = next((p for p in desafio.pontuacoes if p.aluno_nome == body.aluno_nome), None)
+    # Liga ao cadastro pelo nome (sem acento/maiúscula); sem cadastro = visitante
+    aluno = aluno_por_id(db, body.aluno_id) if body.aluno_id is not None else achar_aluno(db, body.aluno_nome)
+    nome = aluno.nome if aluno else limpar_nome(body.aluno_nome)
+    if not nome:
+        raise HTTPException(400, "Informe o nome do aluno")
+    chave = chave_nome(nome)
+
+    existente = next(
+        (p for p in desafio.pontuacoes
+         if (aluno and p.aluno_id == aluno.id) or (not aluno and not p.aluno_id and chave_nome(p.aluno_nome) == chave)),
+        None,
+    )
     if existente:
         existente.valor = body.valor
+        existente.aluno_id = aluno.id if aluno else None
+        existente.aluno_nome = nome
         db.commit()
         db.refresh(existente)
         try:
-            send_push_to_all(db, "🎯 Pontuação atualizada!", f"{body.aluno_nome}: {body.valor} — {desafio.nome}", tag="pontuacao")
+            send_push_to_all(db, "🎯 Pontuação atualizada!", f"{nome}: {body.valor} — {desafio.nome}", tag="pontuacao")
         except Exception:
             pass
         return existente
 
     p = Pontuacao(
         desafio_id=desafio_id,
-        aluno_nome=body.aluno_nome,
+        aluno_id=aluno.id if aluno else None,
+        aluno_nome=nome,
         valor=body.valor,
         ordem=len(desafio.pontuacoes) + 1,
     )
@@ -51,7 +66,7 @@ def add_pontuacao(desafio_id: int, body: PontuacaoIn, db: Session = Depends(get_
     db.commit()
     db.refresh(p)
     try:
-        send_push_to_all(db, "🎯 Nova pontuação registrada!", f"{body.aluno_nome}: {body.valor} — {desafio.nome}", tag="pontuacao")
+        send_push_to_all(db, "🎯 Nova pontuação registrada!", f"{nome}: {body.valor} — {desafio.nome}", tag="pontuacao")
     except Exception:
         pass
     return p

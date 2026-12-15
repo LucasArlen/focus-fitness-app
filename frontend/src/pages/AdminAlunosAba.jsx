@@ -31,21 +31,21 @@ export default function AdminAlunosAba() {
     return () => clearTimeout(t);
   }, [busca, page]);
 
-  async function salvarApelido(nome) {
+  async function salvarApelido(aluno_id) {
     try {
-      await apiFetch(`/admin/alunos/${encodeURIComponent(nome)}/apelido`, {
+      await apiFetch(`/admin/alunos/id/${aluno_id}/apelido`, {
         method: "PUT",
         body: JSON.stringify({ apelido: apelidoTmp.trim() || null }),
       });
-      setDados(d => ({ ...d, alunos: d.alunos.map(a => a.nome === nome ? { ...a, apelido: apelidoTmp.trim() || null } : a) }));
+      setDados(d => ({ ...d, alunos: d.alunos.map(a => a.aluno_id === aluno_id ? { ...a, apelido: apelidoTmp.trim() || null } : a) }));
       setEditando(null);
     } catch { /* silencioso */ }
   }
 
-  async function gerarCodigo(nome) {
+  async function gerarCodigo(nome, aluno_id) {
     if (!window.confirm(`Gerar código de acesso para ${nome}?\n\nCom ele, ${nome} entra em um celular novo. Vale 15 min, uma vez.`)) return;
     try {
-      const r = await gerarCodigoAcessoAdmin(nome);
+      const r = await gerarCodigoAcessoAdmin(aluno_id);
       setCodigos(c => ({ ...c, [nome]: r.codigo }));
     } catch {
       setCodigos(c => ({ ...c, [nome]: "erro" }));
@@ -82,7 +82,7 @@ export default function AdminAlunosAba() {
             )}
 
             <div className="alunos-aba-lista">
-              {dados.alunos.map(({ nome, apelido, criado_em, tem_celular }) => (
+              {dados.alunos.map(({ aluno_id, nome, apelido, criado_em, tem_celular }) => (
                 <div key={nome} className="aluno-aba-item">
                   <div className="chamada-info">
                     <span className="chamada-nome">{nome}</span>
@@ -96,11 +96,11 @@ export default function AdminAlunosAba() {
                           maxLength={30}
                           autoFocus
                           onKeyDown={e => {
-                            if (e.key === "Enter") salvarApelido(nome);
+                            if (e.key === "Enter") salvarApelido(aluno_id);
                             if (e.key === "Escape") setEditando(null);
                           }}
                         />
-                        <button className="chamada-apelido-ok" onClick={() => salvarApelido(nome)}>✓</button>
+                        <button className="chamada-apelido-ok" onClick={() => salvarApelido(aluno_id)}>✓</button>
                         <button className="chamada-apelido-cancel" onClick={() => setEditando(null)}>✕</button>
                       </div>
                     ) : (
@@ -122,7 +122,7 @@ export default function AdminAlunosAba() {
                       <Pencil size={14} />
                     </button>
                     <button className="chamada-edit-apelido" title="Gerar código de acesso (celular novo)"
-                      onClick={() => gerarCodigo(nome)}>
+                      onClick={() => gerarCodigo(nome, aluno_id)}>
                       <KeyRound size={14} />
                     </button>
                   </div>

@@ -4,14 +4,17 @@ import secrets
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from convite import confere as confere_convite
 import admin_auth
+from tempo import hoje as hoje_academia
+from nomes import aluno_por_id, achar_aluno, chave_nome, limpar_nome
 import backup
 from auth import create_token, require_admin, require_any
 from database import get_db
-from models import Aluno, AppConfig, Bloco, Desafio, Linha, Pontuacao, Presenca, PushSubscription, Reacao, Treino
+from models import Aluno, AppConfig, Bloco, Confirmacao, Desafio, Linha, Pontuacao, Presenca, PushSubscription, Reacao, Treino
 from schemas import AdminLoginIn, AlunoIn, ApelidoIn, CredenciaisIn, Token, PerfilOut, PerfilIn
 
 router = APIRouter()
@@ -76,6 +79,8 @@ def _token_aluno(aluno: Aluno) -> Token:
             days=ALUNO_TOKEN_DIAS,
         ),
         role="aluno",
+        nome=aluno.nome,
+        aluno_id=aluno.id,
     )
 
 
@@ -121,15 +126,22 @@ def cadastrar_aluno(body: AlunoIn, db: Session = Depends(get_db)):
     if cfg and not confere_convite(body.invite_code, cfg.value):
         raise HTTPException(403, "Código de convite inválido. Escaneie o QR code da academia.")
 
-    nome = body.nome.strip()
-    if len(nome) < 2:
+    nome = limpar_nome(body.nome)
+    if len(nome) < 2 or not chave_nome(nome):
         raise HTTPException(400, "Nome muito curto")
 
-    aluno = db.query(Aluno).filter(Aluno.nome == nome).first()
+    # "ana silva" e "Ána Silva" são o mesmo cadastro que "Ana Silva"
+    aluno = achar_aluno(db, body.nome)
     if not aluno:
-        aluno = Aluno(nome=nome, pin_hash=None, reivindicado=True)
+        aluno = Aluno(nome=nome, nome_chave=chave_nome(nome), pin_hash=None, reivindicado=True)
         db.add(aluno)
-        db.commit()
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            if achar_aluno(db, nome):
+                raise HTTPException(409, "Esse nome já está cadastrado. Digite o código de acesso.")
+            raise
         db.refresh(aluno)
         return _token_aluno(aluno)
 
@@ -154,6 +166,38 @@ def _aluno_do_token(user: dict, db: Session) -> Aluno:
     return aluno
 
 
+@router.get("/aluno/frequencia")
+def frequencia(db: Session = Depends(get_db), user=Depends(require_any)):
+    """Frequência do aluno pela presença real (marcada no Modo Aula), não por abrir o app.
+
+    treinos_seguidos: treinos publicados em sequência, do mais recente para trás,
+    em que o aluno esteve presente. O treino de hoje ainda sem presença não quebra
+    a sequência (a aula pode não ter acontecido ainda).
+    """
+    aluno = _aluno_do_token(user, db)
+    hoje = hoje_academia()
+    presentes = {d for (d,) in db.query(Treino.data)
+                 .join(Presenca, Presenca.treino_id == Treino.id)
+                 .filter(Presenca.aluno_id == aluno.id, Treino.publicado.is_(True), Treino.data <= hoje).all()}
+    publicados = [d for (d,) in db.query(Treino.data)
+                  .filter(Treino.publicado == True, Treino.data <= hoje)  # noqa: E712
+                  .order_by(Treino.data.desc()).all()]
+    seguidos = 0
+    for i, d in enumerate(publicados):
+        if d in presentes:
+            seguidos += 1
+        elif i == 0 and d == hoje:
+            continue
+        else:
+            break
+    return {
+        "mes": sum(1 for d in presentes if (d.year, d.month) == (hoje.year, hoje.month)),
+        "ano": sum(1 for d in presentes if d.year == hoje.year),
+        "total": len(presentes),
+        "treinos_seguidos": seguidos,
+    }
+
+
 @router.post("/aluno/renovar", response_model=Token)
 def renovar_token(db: Session = Depends(get_db), user=Depends(require_any)):
     """Troca um token válido por um novo (validade deslizante)."""
@@ -166,10 +210,15 @@ def gerar_codigo_aluno(db: Session = Depends(get_db), user=Depends(require_any))
     return _gerar_codigo(_aluno_do_token(user, db), db)
 
 
+@router.post("/admin/alunos/id/{aluno_id}/codigo")
+def codigo_por_id(aluno_id: int, db: Session = Depends(get_db), _=Depends(require_admin)):
+    return _gerar_codigo(aluno_por_id(db, aluno_id), db)
+
+
 @router.post("/admin/alunos/{nome}/codigo")
 def gerar_codigo_admin(nome: str, db: Session = Depends(get_db), _=Depends(require_admin)):
     """Admin gera um código de acesso para um aluno (ex.: trocou de celular)."""
-    aluno = db.query(Aluno).filter(Aluno.nome == nome).first()
+    aluno = achar_aluno(db, nome)
     if not aluno:
         raise HTTPException(404, "Aluno não encontrado")
     return _gerar_codigo(aluno, db)
@@ -218,6 +267,7 @@ def listar_alunos(page: int = 1, q: str = "", db: Session = Depends(get_db), _=D
     )
     return {
         "alunos": [{
+            "aluno_id": a.id,
             "nome": a.nome,
             "apelido": a.apelido,
             "criado_em": a.criado_em.strftime("%d/%m/%Y") if a.criado_em else None,
@@ -232,9 +282,15 @@ def listar_alunos(page: int = 1, q: str = "", db: Session = Depends(get_db), _=D
 @router.put("/admin/alunos/{nome}/apelido")
 def set_apelido_aluno(nome: str, body: ApelidoIn, db: Session = Depends(get_db), _=Depends(require_admin)):
     """Admin: define ou remove o apelido de um aluno."""
-    aluno = db.query(Aluno).filter(Aluno.nome == nome).first()
+    aluno = achar_aluno(db, nome)
     if not aluno:
         raise HTTPException(404, "Aluno não encontrado")
+    return apelido_por_id(aluno.id, body, db)
+
+
+@router.put("/admin/alunos/id/{aluno_id}/apelido")
+def apelido_por_id(aluno_id: int, body: ApelidoIn, db: Session = Depends(get_db), _=Depends(require_admin)):
+    aluno = aluno_por_id(db, aluno_id)
     aluno.apelido = body.apelido.strip() if body.apelido else None
     db.commit()
     return {"ok": True, "apelido": aluno.apelido}
@@ -244,7 +300,7 @@ def set_apelido_aluno(nome: str, body: ApelidoIn, db: Session = Depends(get_db),
 def reset_dados(db: Session = Depends(get_db), _=Depends(require_admin)):
     """Admin: apaga todos os dados gerados (treinos, alunos, presenças, push). Mantém config."""
     backup.fazer_backup("antes-de-apagar")   # dá para voltar atrás
-    for model in [Presenca, PushSubscription, Pontuacao, Desafio, Reacao, Linha, Bloco, Treino, Aluno]:
+    for model in [Confirmacao, Presenca, PushSubscription, Pontuacao, Desafio, Reacao, Linha, Bloco, Treino, Aluno]:
         db.query(model).delete(synchronize_session=False)
     db.commit()
     return {"ok": True}
@@ -278,8 +334,8 @@ def seed_alunos(db: Session = Depends(get_db), _=Depends(require_admin)):
     ]
     criados = []
     for nome in nomes:
-        if not db.query(Aluno).filter(Aluno.nome == nome).first():
-            db.add(Aluno(nome=nome, pin_hash=None))
+        if not achar_aluno(db, nome):
+            db.add(Aluno(nome=nome, nome_chave=chave_nome(nome), pin_hash=None))
             criados.append(nome)
     db.commit()
     return {"criados": len(criados), "nomes": criados}

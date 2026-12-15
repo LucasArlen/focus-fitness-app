@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getHistorico, getTreino } from "../api/ranking";
+import { getMeuHistorico, getTreino } from "../api/ranking";
 import { capitalizar } from "../utils/texto";
 import { WifiOff, CalendarDays, Trophy } from "lucide-react";
 import Medalha from "../components/Medalha";
@@ -11,7 +11,7 @@ function fmt(data) {
     .toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" }));
 }
 
-export default function Historico({ nomeAluno, onLogoStart, onLogoEnd }) {
+export default function Historico({ alunoId, onLogoStart, onLogoEnd }) {
   const [lista, setLista]             = useState([]);
   const [estado, setEstado]           = useState("carregando");
   const [expandido, setExpandido]     = useState(null);
@@ -19,10 +19,10 @@ export default function Historico({ nomeAluno, onLogoStart, onLogoEnd }) {
   const [carregandoId, setCarregandoId] = useState(null);
 
   useEffect(() => {
-    getHistorico(nomeAluno ?? "")
+    getMeuHistorico()
       .then(h => { setLista(h); setEstado("ok"); })
       .catch(() => setEstado("erro"));
-  }, [nomeAluno]);
+  }, [alunoId]);
 
   async function toggle(id) {
     if (expandido === id) { setExpandido(null); return; }
@@ -70,7 +70,7 @@ export default function Historico({ nomeAluno, onLogoStart, onLogoEnd }) {
           const carregando = carregandoId === item.id;
 
           const meuResultado = treino?.desafio?.pontuacoes?.find(
-            p => p.aluno_nome.trim().toLowerCase() === (nomeAluno ?? "").trim().toLowerCase()
+            p => alunoId && p.aluno_id === alunoId
           );
 
           // presente: null = sem info (aluno não logado), true/false = presença confirmada
@@ -118,7 +118,7 @@ export default function Historico({ nomeAluno, onLogoStart, onLogoEnd }) {
                                 const sorted = [...treino.desafio.pontuacoes]
                                   .sort((a, b) => (parseFloat(b.valor)||0) - (parseFloat(a.valor)||0));
                                 const pos = sorted.findIndex(
-                                  p => p.aluno_nome.trim().toLowerCase() === (nomeAluno ?? "").trim().toLowerCase()
+                                  p => alunoId && p.aluno_id === alunoId
                                 );
                                 const medalha = pos >= 0 && pos < 3 ? <Medalha pos={pos} /> : null;
                                 return (

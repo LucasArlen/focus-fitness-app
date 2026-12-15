@@ -1,54 +1,51 @@
-import { useState, useEffect } from "react";
-import { dataLocal, mesLocal } from "../utils/data";
+import { useCallback, useState, useEffect } from "react";
+import { getFrequencia } from "../api/aluno";
 
-const FREQ_KEY     = "aluno_freq";
+const ID_KEY = "aluno_id";
 const NOME_KEY     = "aluno_nome";
 const TOKEN_KEY    = "aluno_token";
 const APELIDO_KEY  = "aluno_apelido";
 const FOTO_KEY     = "aluno_foto";
 
-function registrarVisita() {
-  const hoje = dataLocal();
-  const freq = JSON.parse(localStorage.getItem(FREQ_KEY) || "[]");
-  if (!freq.includes(hoje)) {
-    freq.push(hoje);
-    localStorage.setItem(FREQ_KEY, JSON.stringify(freq));
-  }
-}
-
-export function freqMes() {
-  const freq = JSON.parse(localStorage.getItem(FREQ_KEY) || "[]");
-  const mes  = mesLocal();
-  return freq.filter(d => d.startsWith(mes)).length;
-}
-
-export function calcStreak() {
-  const freq = JSON.parse(localStorage.getItem(FREQ_KEY) || "[]");
-  if (freq.length === 0) return 0;
-  const sorted = [...new Set(freq)].sort().reverse();
-  let streak = 1;
-  for (let i = 0; i < sorted.length - 1; i++) {
-    const curr = new Date(sorted[i]   + "T12:00:00");
-    const prev = new Date(sorted[i+1] + "T12:00:00");
-    if ((curr - prev) / 86400000 === 1) streak++;
-    else break;
-  }
-  return streak;
+export function useFrequencia(alunoId, view) {
+  const [dados, setDados] = useState(null);
+  useEffect(() => {
+    if (!alunoId || !["inicio", "perfil", "desafio"].includes(view)) return;
+    let pedido = 0;
+    function atualizar() {
+      if (document.hidden) return;
+      const atual = ++pedido;
+      getFrequencia()
+        .then(freq => { if (atual === pedido) setDados({ alunoId, freq }); })
+        .catch(() => { if (atual === pedido) setDados(null); });
+    }
+    atualizar();
+    document.addEventListener("visibilitychange", atualizar);
+    window.addEventListener("online", atualizar);
+    const timer = window.setInterval(atualizar, 60000);
+    return () => {
+      pedido++;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", atualizar);
+      window.removeEventListener("online", atualizar);
+    };
+  }, [alunoId, view]);
+  return alunoId && dados?.alunoId === alunoId ? dados.freq : null;
 }
 
 export function useAluno() {
+  const [alunoId, setAlunoId] = useState(() => Number(localStorage.getItem(ID_KEY)) || null);
   const [nome,    setNome]    = useState(() => localStorage.getItem(NOME_KEY)    || "");
   const [apelido, setApelido] = useState(() => localStorage.getItem(APELIDO_KEY) || "");
   const [foto,    setFotoState] = useState(() => localStorage.getItem(FOTO_KEY)  || "");
 
-  useEffect(() => { if (nome) registrarVisita(); }, [nome]);
-
-  function salvar(novoNome, token) {
-    localStorage.setItem(NOME_KEY, novoNome);
-    if (token) localStorage.setItem(TOKEN_KEY, token);
-    setNome(novoNome);
-    registrarVisita();
-  }
+  const salvar = useCallback(({ nome, access_token, aluno_id }) => {
+    localStorage.setItem(NOME_KEY, nome);
+    localStorage.setItem(TOKEN_KEY, access_token);
+    localStorage.setItem(ID_KEY, aluno_id);
+    setAlunoId(aluno_id);
+    setNome(nome);
+  }, []);
 
   function salvarApelido(novoApelido) {
     if (novoApelido) localStorage.setItem(APELIDO_KEY, novoApelido);
@@ -67,6 +64,8 @@ export function useAluno() {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(APELIDO_KEY);
     localStorage.removeItem(FOTO_KEY);
+    localStorage.removeItem(ID_KEY);
+    setAlunoId(null);
     setNome("");
     setApelido("");
     setFotoState("");
@@ -75,5 +74,5 @@ export function useAluno() {
   // displayNome: apelido if set, else nome
   const displayNome = apelido || nome;
 
-  return { nome, apelido, foto, displayNome, salvar, salvarApelido, salvarFoto, limpar };
+  return { alunoId, nome, apelido, foto, displayNome, salvar, salvarApelido, salvarFoto, limpar };
 }

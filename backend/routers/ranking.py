@@ -1,5 +1,4 @@
 import datetime
-from collections import defaultdict
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy import func
@@ -8,6 +7,7 @@ from tempo import hoje as hoje_academia
 from database import get_db
 from models import Aluno, Desafio, Pontuacao, Treino
 from schemas import RankingAnualItem, RankingMensalItem, EvolucaoItem
+from nomes import aluno_por_id, achar_aluno, chave_nome, limpar_nome
 
 router = APIRouter()
 
@@ -18,57 +18,47 @@ def _num(valor: str) -> float:
     return float(digits) if digits else 0.0
 
 
-@router.get("/ranking/anual", response_model=list[RankingAnualItem])
-def get_ranking_anual(db: Session = Depends(get_db)):
-    ano = hoje_academia().year
-    pontuacoes = (
+def _agrupar(pontuacoes, db: Session) -> list[dict]:
+    """Soma por aluno do cadastro (aluno_id); visitantes sem cadastro agrupam pelo nome."""
+    ids = {p.aluno_id for p in pontuacoes if p.aluno_id}
+    alunos = {a.id: a for a in db.query(Aluno).filter(Aluno.id.in_(ids)).all()} if ids else {}
+    grupos: dict = {}
+    for p in pontuacoes:
+        chave = ("id", p.aluno_id) if p.aluno_id else ("nome", chave_nome(p.aluno_nome))
+        g = grupos.get(chave)
+        if g is None:
+            aluno = alunos.get(p.aluno_id)
+            g = grupos[chave] = {
+                "aluno_id": p.aluno_id,
+                "nome": aluno.nome if aluno else limpar_nome(p.aluno_nome),
+                "apelido": aluno.apelido if aluno else None,
+                "participacoes": 0, "total": 0.0, "melhor": 0.0,
+            }
+        val = _num(p.valor)
+        g["participacoes"] += 1
+        g["total"] += val
+        g["melhor"] = max(g["melhor"], val)
+    return sorted(grupos.values(), key=lambda g: g["total"], reverse=True)
+
+
+def _pontuacoes_do_periodo(db: Session, formato: str, periodo: str):
+    return (
         db.query(Pontuacao)
         .join(Desafio, Pontuacao.desafio_id == Desafio.id)
         .join(Treino, Desafio.treino_id == Treino.id)
-        .filter(func.strftime("%Y", Treino.data) == str(ano))
+        .filter(func.strftime(formato, Treino.data) == periodo)
         .all()
     )
 
-    alunos: dict = defaultdict(lambda: {"participacoes": 0, "total": 0.0, "melhor": 0.0})
-    for p in pontuacoes:
-        val = _num(p.valor)
-        alunos[p.aluno_nome]["participacoes"] += 1
-        alunos[p.aluno_nome]["total"] += val
-        alunos[p.aluno_nome]["melhor"] = max(alunos[p.aluno_nome]["melhor"], val)
 
-    nomes = list(alunos.keys())
-    apelido_map = {a.nome: a.apelido for a in db.query(Aluno).filter(Aluno.nome.in_(nomes)).all()} if nomes else {}
-
-    return sorted(
-        [RankingAnualItem(nome=k, apelido=apelido_map.get(k), **v) for k, v in alunos.items()],
-        key=lambda x: x.total,
-        reverse=True,
-    )
+@router.get("/ranking/anual", response_model=list[RankingAnualItem])
+def get_ranking_anual(db: Session = Depends(get_db)):
+    ano = str(hoje_academia().year)
+    return [RankingAnualItem(**g) for g in _agrupar(_pontuacoes_do_periodo(db, "%Y", ano), db)]
 
 
 def _ranking_por_mes(mes: str, db: Session) -> list[RankingMensalItem]:
-    pontuacoes = (
-        db.query(Pontuacao)
-        .join(Desafio, Pontuacao.desafio_id == Desafio.id)
-        .join(Treino, Desafio.treino_id == Treino.id)
-        .filter(func.strftime("%Y-%m", Treino.data) == mes)
-        .all()
-    )
-    alunos: dict = defaultdict(lambda: {"participacoes": 0, "total": 0.0, "melhor": 0.0})
-    for p in pontuacoes:
-        val = _num(p.valor)
-        alunos[p.aluno_nome]["participacoes"] += 1
-        alunos[p.aluno_nome]["total"] += val
-        alunos[p.aluno_nome]["melhor"] = max(alunos[p.aluno_nome]["melhor"], val)
-
-    nomes = list(alunos.keys())
-    apelido_map = {a.nome: a.apelido for a in db.query(Aluno).filter(Aluno.nome.in_(nomes)).all()} if nomes else {}
-
-    return sorted(
-        [RankingMensalItem(nome=k, apelido=apelido_map.get(k), **v) for k, v in alunos.items()],
-        key=lambda x: x.total,
-        reverse=True,
-    )
+    return [RankingMensalItem(**g) for g in _agrupar(_pontuacoes_do_periodo(db, "%Y-%m", mes), db)]
 
 
 @router.get("/ranking/mensal", response_model=list[RankingMensalItem])
@@ -80,15 +70,26 @@ def get_ranking_mensal(mes: str = "", db: Session = Depends(get_db)):
 
 @router.get("/ranking/aluno/{nome}", response_model=list[EvolucaoItem])
 def get_evolucao_aluno(nome: str, db: Session = Depends(get_db)):
+    aluno = achar_aluno(db, nome)
+    return _evolucao(db, aluno.id if aluno else None, chave_nome(nome))
+
+
+@router.get("/ranking/id/{aluno_id}", response_model=list[EvolucaoItem])
+def evolucao_por_id(aluno_id: int, db: Session = Depends(get_db)):
+    return _evolucao(db, aluno_por_id(db, aluno_id).id)
+
+
+def _evolucao(db, aluno_id, chave=None):
     rows = (
         db.query(Pontuacao, Desafio.nome, Treino.data)
         .join(Desafio, Pontuacao.desafio_id == Desafio.id)
         .join(Treino, Desafio.treino_id == Treino.id)
-        .filter(Pontuacao.aluno_nome == nome)
+        .filter(Pontuacao.aluno_id == aluno_id)
         .order_by(Treino.data.asc())
         .all()
     )
     return [
         EvolucaoItem(data=str(data), desafio=desafio_nome, valor=p.valor)
         for p, desafio_nome, data in rows
+        if aluno_id is not None or chave_nome(p.aluno_nome) == chave
     ]

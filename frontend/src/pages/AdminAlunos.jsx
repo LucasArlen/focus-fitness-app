@@ -22,10 +22,10 @@ export default function AdminAlunos({ onVoltar }) {
   // Código de acesso (aluno trocou de celular)
   const [codigos, setCodigos] = useState({});   // { nome: "123456" | "erro" }
 
-  async function gerarCodigo(nome) {
+  async function gerarCodigo(nome, aluno_id) {
     if (!window.confirm(`Gerar código de acesso para ${nome}?\n\nCom ele, ${nome} entra em um celular novo. Vale 15 min, uma vez.`)) return;
     try {
-      const r = await gerarCodigoAcessoAdmin(nome);
+      const r = await gerarCodigoAcessoAdmin(aluno_id);
       setCodigos(prev => ({ ...prev, [nome]: r.codigo }));
     } catch {
       setCodigos(prev => ({ ...prev, [nome]: "erro" }));
@@ -40,12 +40,12 @@ export default function AdminAlunos({ onVoltar }) {
       .finally(() => setCarregando(false));
   }, []);
 
-  async function togglePresenca(nome, presente) {
+  async function togglePresenca(nome, presente, aluno_id) {
     setToggling(prev => new Set(prev).add(nome));
     try {
-      presente ? await desmarcarPresenca(nome) : await marcarPresenca(nome);
+      presente ? await desmarcarPresenca(aluno_id) : await marcarPresenca(aluno_id);
       setChamada(prev => prev.map(a =>
-        a.nome === nome ? { ...a, presente: !presente } : a
+        a.aluno_id === aluno_id ? { ...a, presente: !presente } : a
       ));
     } catch { /* silencioso */ }
     finally {
@@ -53,15 +53,15 @@ export default function AdminAlunos({ onVoltar }) {
     }
   }
 
-  async function salvarApelido(nome) {
+  async function salvarApelido(aluno_id) {
     setSalvandoApelido(true);
     try {
-      await apiFetch(`/admin/alunos/${encodeURIComponent(nome)}/apelido`, {
+      await apiFetch(`/admin/alunos/id/${aluno_id}/apelido`, {
         method: "PUT",
         body: JSON.stringify({ apelido: apelidoTemp.trim() || null }),
       });
       setChamada(prev => prev.map(a =>
-        a.nome === nome ? { ...a, apelido: apelidoTemp.trim() || null } : a
+        a.aluno_id === aluno_id ? { ...a, apelido: apelidoTemp.trim() || null } : a
       ));
       setEditandoNome(null);
     } catch { /* silencioso */ }
@@ -123,13 +123,13 @@ export default function AdminAlunos({ onVoltar }) {
               </p>
             ) : (
               <div className="chamada-lista">
-                {visiveis.map(({ nome, apelido, presente, ordem_chegada }) => {
+                {visiveis.map(({ aluno_id, nome, apelido, presente, ordem_chegada }) => {
                   const editando = editandoNome === nome;
                   return (
                     <div
                       key={nome}
                       className={`chamada-item ${presente ? "presente" : ""}`}
-                      onClick={() => { if (!editando && !toggling.has(nome)) togglePresenca(nome, presente); }}
+                      onClick={() => { if (!editando && !toggling.has(nome)) togglePresenca(nome, presente, aluno_id); }}
                     >
                       <span className="chamada-check">
                         {toggling.has(nome) ? "…" : presente ? "✓" : ""}
@@ -157,13 +157,13 @@ export default function AdminAlunos({ onVoltar }) {
                               maxLength={30}
                               autoFocus
                               onKeyDown={e => {
-                                if (e.key === "Enter") salvarApelido(nome);
+                                if (e.key === "Enter") salvarApelido(aluno_id);
                                 if (e.key === "Escape") setEditandoNome(null);
                               }}
                             />
                             <button
                               className="chamada-apelido-ok"
-                              onClick={() => salvarApelido(nome)}
+                              onClick={() => salvarApelido(aluno_id)}
                               disabled={salvandoApelido}
                             >✓</button>
                             <button
@@ -184,7 +184,7 @@ export default function AdminAlunos({ onVoltar }) {
                         <button
                           className="chamada-edit-apelido"
                           title="Gerar código de acesso (celular novo)"
-                          onClick={() => gerarCodigo(nome)}
+                          onClick={() => gerarCodigo(nome, aluno_id)}
                         ><KeyRound size={14} /></button>
                       </div>
                     </div>

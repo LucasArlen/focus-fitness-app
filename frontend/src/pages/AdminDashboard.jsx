@@ -49,11 +49,11 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
 
   useEffect(() => { carregar(); }, []);
 
-  async function selecionarAluno(nome) {
+  async function selecionarAluno({ nome, aluno_id }) {
     setBuscaChamada("");
     setMarcando(nome);
     try {
-      await marcarPresenca(nome);
+      await marcarPresenca(aluno_id);
       // re-fetch para pegar ordem_chegada correta do servidor
       const nova = await getChamada();
       setChamada(nova);

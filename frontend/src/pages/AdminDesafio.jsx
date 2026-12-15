@@ -41,11 +41,7 @@ function fmt(data) {
   return `${d}/${m}`;
 }
 
-function euSou(nome, ref) {
-  return ref && nome.trim().toLowerCase() === ref.trim().toLowerCase();
-}
-
-export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart, onLogoEnd }) {
+export default function AdminDesafio({ isAdmin, alunoId, nomeAluno, freqMes, onLogoStart, onLogoEnd }) {
   const [aba, setAba]               = useState("hoje");
   const [desafio, setDesafio]       = useState(null);
   const [estadoHoje, setEstadoHoje] = useState("carregando");
@@ -83,10 +79,10 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
     if (isAdmin) getChamada().then(setChamada).catch(() => {});
   }, [isAdmin]);
 
-  async function verEvolucao(nome) {
+  async function verEvolucao({ nome, aluno_id }) {
     setAlunoSelecionado(nome);
     try {
-      const data = await getEvolucaoAluno(nome);
+      const data = await getEvolucaoAluno(nome, aluno_id);
       setEvolucao(data);
     } catch { setEvolucao([]); }
   }
@@ -96,11 +92,11 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
     : [];
 
   // Alunos presentes divididos entre: já pontuados / ainda não pontuados
-  const nomesJaScorados = new Set(
-    (desafio?.pontuacoes ?? []).map(p => p.aluno_nome.trim().toLowerCase())
+  const idsPontuados = new Set(
+    (desafio?.pontuacoes ?? []).map(p => p.aluno_id)
   );
   const presentesSemScore = chamada
-    .filter(a => a.presente && !nomesJaScorados.has(a.nome.trim().toLowerCase()))
+    .filter(a => a.presente && !idsPontuados.has(a.aluno_id))
     .sort((a, b) => a.ordem_chegada - b.ordem_chegada);
 
   function selecionarAluno(nome) {
@@ -113,7 +109,8 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
     if (!novoNome.trim() || !novoValor.trim()) return;
     setSalvando(true);
     try {
-      await postPontuacao(desafio.id, novoNome.trim(), novoValor.trim());
+      const aluno = chamada.find(a => a.nome === novoNome);
+      await postPontuacao(desafio.id, novoNome.trim(), novoValor.trim(), aluno?.aluno_id);
       setNovoNome(""); setNovoValor("");
       carregarHoje(); carregarAnual();
       nomeRef.current?.focus();
@@ -197,7 +194,7 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
       ctx.fillText(nome, top3 ? 70 : 66, y + 26);
 
       // apelido
-      const apelido = apelidoMap[p.aluno_nome];
+      const apelido = apelidoMap[p.aluno_id];
       if (apelido) {
         ctx.font = "12px system-ui,sans-serif";
         ctx.fillStyle = "#888888";
@@ -246,10 +243,10 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
   const dupPassado = dupsSet(rankingPassado.map(a => a.nome));
 
   // Dados pessoais do aluno no ranking anual
-  const meuIdx    = anual.findIndex(a => euSou(a.nome, nomeAluno));
+  const meuIdx    = anual.findIndex(a => alunoId && a.aluno_id === alunoId);
   const meuDado   = meuIdx >= 0 ? anual[meuIdx] : null;
   // Apelido map a partir da chamada (aba Hoje)
-  const apelidoMap = Object.fromEntries(chamada.filter(a => a.apelido).map(a => [a.nome, a.apelido]));
+  const apelidoMap = Object.fromEntries(chamada.filter(a => a.apelido).map(a => [a.aluno_id, a.apelido]));
 
   return (
     <div className="page">
@@ -317,7 +314,7 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
                         <div className="desafio-presentes-chips">
                           {presentesSemScore.map(a => (
                             <button
-                              key={a.nome}
+                              key={a.aluno_id ?? a.nome}
                               className={`desafio-chip ${novoNome === a.nome ? "ativo" : ""}`}
                               onClick={() => selecionarAluno(a.nome)}
                             >
@@ -362,10 +359,10 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
                     <div className="podio">
                       {ranking.slice(0, 3).map((p, i) => (
                         <div key={p.id}
-                          className={`podio-item pos-${i + 1} ${euSou(p.aluno_nome, nomeAluno) ? "meu-podio" : ""}`}>
+                          className={`podio-item pos-${i + 1} ${alunoId && p.aluno_id === alunoId ? "meu-podio" : ""}`}>
                           <span className="podio-medalha"><Medalha pos={i} /></span>
                           <span className="podio-nome">{exibir(p.aluno_nome, dupHoje)}</span>
-                          {apelidoMap[p.aluno_nome] && <span className="apelido-sub" style={{ fontSize: 10, textAlign: "center" }}>{apelidoMap[p.aluno_nome]}</span>}
+                          {apelidoMap[p.aluno_id] && <span className="apelido-sub" style={{ fontSize: 10, textAlign: "center" }}>{apelidoMap[p.aluno_id]}</span>}
                           <span className="podio-valor">{p.valor}</span>
                           {isAdmin && !desafio.fechado && (
                             <button className="btn-icon danger podio-del"
@@ -379,11 +376,11 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
                       <ol className="ranking-list ranking-rest" style={{ paddingTop: 0, paddingBottom: 12, maxHeight: 340 }}>
                         {ranking.slice(3).map((p, i) => (
                           <li key={p.id}
-                            className={`ranking-item ${euSou(p.aluno_nome, nomeAluno) ? "minha-linha" : ""}`}>
+                            className={`ranking-item ${alunoId && p.aluno_id === alunoId ? "minha-linha" : ""}`}>
                             <span className="medalha" style={{ fontSize: 13, color: "var(--text-3)" }}>{i + 4}º</span>
                             <div style={{ flex: 1 }}>
                               <span className="ranking-nome">{exibir(p.aluno_nome, dupHoje)}</span>
-                              {apelidoMap[p.aluno_nome] && <span className="apelido-sub">{apelidoMap[p.aluno_nome]}</span>}
+                              {apelidoMap[p.aluno_id] && <span className="apelido-sub">{apelidoMap[p.aluno_id]}</span>}
                             </div>
                             <span className="ranking-valor">{p.valor}</span>
                             {isAdmin && !desafio.fechado && (
@@ -432,9 +429,9 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
               <div className="meu-desempenho-card">
                 <div className="meu-desempenho-header">
                   <span className="meu-desempenho-nome"><User size={14} aria-hidden="true" /> {nomeAluno}</span>
-                  {freqMes > 0 && (
+                  {freqMes != null && (
                     <span className="meu-desempenho-freq">
-                      <CalendarDays size={12} aria-hidden="true" /> {freqMes} {freqMes === 1 ? "dia" : "dias"} em {nomeAtual}
+                      <CalendarDays size={12} aria-hidden="true" /> {freqMes} {freqMes === 1 ? "treino" : "treinos"} neste mês
                     </span>
                   )}
                 </div>
@@ -477,7 +474,7 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
                 </div>
                 <ol className="ranking-list ranking-rest" style={{ paddingTop: 8, paddingBottom: 12 }}>
                   {rankingPassado.slice(0, 3).map((a, i) => (
-                    <li key={a.nome} className={`ranking-item pos-${i + 1} ${euSou(a.nome, nomeAluno) ? "minha-linha" : ""}`}>
+                    <li key={a.aluno_id ?? a.nome} className={`ranking-item pos-${i + 1} ${alunoId && a.aluno_id === alunoId ? "minha-linha" : ""}`}>
                       <span className="medalha"><Medalha pos={i} /></span>
                       <div style={{ flex: 1 }}>
                         <span className="ranking-nome">{exibir(a.nome, dupPassado)}</span>
@@ -517,10 +514,10 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
                 </div>
                 <ol className="ranking-list ranking-rest" style={{ paddingTop: 12, paddingBottom: 12, maxHeight: 400 }}>
                   {anual.map((a, i) => (
-                    <li key={a.nome}
-                      className={`ranking-item pos-${i + 1} ${euSou(a.nome, nomeAluno) ? "minha-linha" : ""}`}
+                    <li key={a.aluno_id ?? a.nome}
+                      className={`ranking-item pos-${i + 1} ${alunoId && a.aluno_id === alunoId ? "minha-linha" : ""}`}
                       style={{ cursor: "pointer" }}
-                      onClick={() => verEvolucao(a.nome)}>
+                      onClick={() => verEvolucao(a)}>
                       <span className="medalha">{i < 3 ? <Medalha pos={i} /> : `${i + 1}º`}</span>
                       <div style={{ flex: 1 }}>
                         <p className="ranking-nome">{exibir(a.nome, dupAnual)}</p>

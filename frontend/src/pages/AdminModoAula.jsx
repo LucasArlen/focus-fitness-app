@@ -37,21 +37,21 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
     ? chamada.filter(a => !a.presente && a.nome.toLowerCase().includes(buscaNorm)).slice(0, 5)
     : [];
 
-  async function marcarAluno(nome) {
+  async function marcarAluno({ nome, aluno_id }) {
     setBusca("");
     setMarcando(nome);
     try {
-      await marcarPresenca(nome);
+      await marcarPresenca(aluno_id);
       const nova = await getChamada();
       setChamada(nova);
     } catch { /* silencioso */ }
     finally { setMarcando(null); inputRef.current?.focus(); }
   }
 
-  async function desmarcarAluno(nome) {
+  async function desmarcarAluno({ nome, aluno_id }) {
     setMarcando(nome);
     try {
-      await desmarcarPresenca(nome);
+      await desmarcarPresenca(aluno_id);
       const nova = await getChamada();
       setChamada(nova);
     } catch { /* silencioso */ }
@@ -61,7 +61,7 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
   // ── Score ─────────────────────────────────────────────────────
   const scoreMap = {};
   (desafio?.pontuacoes ?? []).forEach(p => {
-    scoreMap[p.aluno_nome.trim().toLowerCase()] = p;
+    if (p.aluno_id) scoreMap[p.aluno_id] = p;
   });
 
   function abrirEdicao(nome, valorAtual = "") {
@@ -69,11 +69,11 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
     setValorEdit(valorAtual);
   }
 
-  async function salvarScore(nome) {
+  async function salvarScore({ nome, aluno_id }) {
     if (!valorEdit.trim() || !desafio) return;
     setSalvando(nome);
     try {
-      await postPontuacao(desafio.id, nome, valorEdit.trim());
+      await postPontuacao(desafio.id, nome, valorEdit.trim(), aluno_id);
       const d = await getDesafioHoje();
       setDesafio(d);
       setEditando(null);
@@ -134,7 +134,7 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
                   key={a.nome}
                   className="dash-chamada-sug"
                   disabled={marcando === a.nome}
-                  onClick={() => marcarAluno(a.nome)}
+                  onClick={() => marcarAluno(a)}
                 >
                   {marcando === a.nome ? "…" : "✓"} {a.nome}
                 </button>
@@ -165,8 +165,7 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
         ) : (
           <div className="modoaula-lista">
             {presentes.map(a => {
-              const chave  = a.nome.trim().toLowerCase();
-              const score  = scoreMap[chave];
+              const score = scoreMap[a.aluno_id];
               const editando_ = editando === a.nome;
 
               return (
@@ -174,7 +173,7 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
                   <button
                     className="modoaula-desmarcar"
                     disabled={marcando === a.nome}
-                    onClick={() => desmarcarAluno(a.nome)}
+                    onClick={() => desmarcarAluno(a)}
                     title="Desmarcar presença"
                   >✕</button>
                   <span className="modoaula-ordem">{a.ordem_chegada}º</span>
@@ -197,14 +196,14 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
                           inputMode="numeric"
                           autoFocus
                           onKeyDown={e => {
-                            if (e.key === "Enter")  salvarScore(a.nome);
+                            if (e.key === "Enter")  salvarScore(a);
                             if (e.key === "Escape") { setEditando(null); setValorEdit(""); }
                           }}
                         />
                         <button
                           className="modoaula-ok"
                           disabled={salvando === a.nome || !valorEdit.trim()}
-                          onClick={() => salvarScore(a.nome)}
+                          onClick={() => salvarScore(a)}
                         >
                           {salvando === a.nome ? "…" : "✓"}
                         </button>

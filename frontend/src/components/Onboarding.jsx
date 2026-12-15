@@ -68,7 +68,7 @@ export default function Onboarding({ onConfirm, onAdmin }) {
     try {
       const res = await cadastrarAluno(nome.trim(), codigoEfetivo, precisaCodigo ? codigoAcesso : undefined);
       localStorage.setItem("invite_code", codigoEfetivo);
-      onConfirm(nome.trim(), res.access_token);
+      onConfirm(res);
     } catch (err) {
       const msg = err.message;
       if (err.status === 409) {

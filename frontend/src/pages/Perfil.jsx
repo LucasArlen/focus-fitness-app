@@ -17,7 +17,6 @@ function useInstallPrompt() {
   }, []);
   return [prompt, () => setPrompt(null)];
 }
-import { freqMes, calcStreak } from "../hooks/useAluno";
 import { getVapidKey, subscribePush, urlBase64ToUint8Array } from "../api/push";
 import { getEvolucaoAluno } from "../api/ranking";
 import PageHeader from "../components/PageHeader";
@@ -57,7 +56,7 @@ function comprimirFoto(file) {
   });
 }
 
-export default function Perfil({ nome, apelido, onSalvarApelido, onSalvarFoto, onTrocarNome, onVoltar, onLogoStart, onLogoEnd }) {
+export default function Perfil({ alunoId, frequencia, nome, apelido, onSalvarApelido, onSalvarFoto, onTrocarNome, onVoltar, onLogoStart, onLogoEnd }) {
   const [apelidoServidor, setApelidoServidor] = useState(apelido || null);
   const [foto,      setFoto]      = useState(null);
   const [carregando,setCarregando]= useState(true);
@@ -95,9 +94,9 @@ export default function Perfil({ nome, apelido, onSalvarApelido, onSalvarFoto, o
       .catch(() => {})
       .finally(() => setCarregando(false));
     if (nome) {
-      getEvolucaoAluno(nome).then(setEvolucao).catch(() => {});
+      getEvolucaoAluno(nome, alunoId).then(setEvolucao).catch(() => {});
     }
-  }, [nome]);
+  }, [nome, alunoId]);
 
   async function escolherFoto(e) {
     const file = e.target.files?.[0];
@@ -150,9 +149,8 @@ export default function Perfil({ nome, apelido, onSalvarApelido, onSalvarFoto, o
 
   const [installPrompt, clearPrompt] = useInstallPrompt();
   const inicial = (nome || "?")[0].toUpperCase();
-  const freq    = freqMes();
-  const streak  = calcStreak();
-  const mesNome = new Date().toLocaleString("pt-BR", { month: "long" });
+  const freq    = frequencia?.mes ?? "—";
+  const streak  = frequencia?.treinos_seguidos;
 
   return (
     <div className="page">
@@ -207,20 +205,16 @@ export default function Perfil({ nome, apelido, onSalvarApelido, onSalvarFoto, o
           <div className="perfil-stat-grid">
             <div className="perfil-stat">
               <span className="perfil-stat-val">{freq}</span>
-              <span className="perfil-stat-label">dias em {mesNome}</span>
+              <span className="perfil-stat-label">{freq === 1 ? "Treino no mês" : "Treinos no mês"}</span>
             </div>
             <div className="perfil-stat">
-              <span className="perfil-stat-val">{(() => {
-                const freq2 = JSON.parse(localStorage.getItem("aluno_freq") || "[]");
-                const ano   = new Date().getFullYear().toString();
-                return freq2.filter(d => d.startsWith(ano)).length;
-              })()}</span>
-              <span className="perfil-stat-label">dias em {new Date().getFullYear()}</span>
+              <span className="perfil-stat-val">{frequencia?.ano ?? "—"}</span>
+              <span className="perfil-stat-label">{frequencia?.ano === 1 ? "Treino no ano" : "Treinos no ano"}</span>
             </div>
             {streak > 0 && (
               <div className="perfil-stat perfil-stat-streak">
                 <span className="perfil-stat-val"><Flame size={18} style={{ display:"inline", verticalAlign:"middle" }} /> {streak}</span>
-                <span className="perfil-stat-label">{streak === 1 ? "dia seguido" : "dias seguidos"}</span>
+                <span className="perfil-stat-label">{streak === 1 ? "treino seguido" : "treinos seguidos"}</span>
               </div>
             )}
           </div>
