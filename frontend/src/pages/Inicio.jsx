@@ -11,16 +11,16 @@ import { STATUS_ICONE, AVISO_ICONE } from "../utils/icones";
 import PageHeader from "../components/PageHeader";
 
 const STATUS_CFG = {
-  vazio:     { label: "bem vazia", cor: "#64b5f6" },
-  tranquilo: { label: "tranquila", cor: "#4cd964" },
-  cheio:     { label: "cheia", cor: "#ff9800" },
-  lotado:    { label: "lotada", cor: "#ff5252" },
+  vazio:     { label: "bem vazia", cor: "var(--info)" },
+  tranquilo: { label: "tranquila", cor: "var(--success)" },
+  cheio:     { label: "cheia", cor: "var(--warning)" },
+  lotado:    { label: "lotada", cor: "var(--danger)" },
 };
 
 const CAT_CFG = {
-  aviso:   { cor: "#64b5f6" },
+  aviso:   { cor: "var(--info)" },
   evento:  { cor: "var(--accent)" },
-  feriado: { cor: "#ff9800" },
+  feriado: { cor: "var(--warning)" },
 };
 
 function fmt(dataStr) {
@@ -109,7 +109,7 @@ export default function Inicio({ frequencia, nome, apelido, foto, onVerTreino, o
 
         {/* ── STATUS DA ACADEMIA ── */}
         {acadStatus && STATUS_CFG[acadStatus] && (
-          <div className="inicio-status-pill" style={{ color: STATUS_CFG[acadStatus].cor, borderColor: STATUS_CFG[acadStatus].cor + "44" }}>
+          <div className="inicio-status-pill" style={{ color: STATUS_CFG[acadStatus].cor, borderColor: `color-mix(in srgb, ${STATUS_CFG[acadStatus].cor} 27%, transparent)` }}>
             <Icone de={STATUS_ICONE[acadStatus]} />
             <span>Academia {STATUS_CFG[acadStatus].label} agora</span>
           </div>

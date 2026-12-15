@@ -1,14 +1,17 @@
 import datetime
 import os
 import secrets
+import shutil
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
+from starlette.background import BackgroundTask
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from convite import confere as confere_convite
 import admin_auth
+import fotos
 from tempo import hoje as hoje_academia
 from nomes import aluno_por_id, achar_aluno, chave_nome, limpar_nome
 import backup
@@ -244,9 +247,12 @@ def update_perfil(body: PerfilIn, db: Session = Depends(get_db), user=Depends(re
     if body.apelido is not None:
         aluno.apelido = body.apelido.strip() or None
     if body.foto is not None:
-        aluno.foto = body.foto or None
+        nova = fotos.salvar(body.foto)          # data URL → arquivo; devolve o endereço
+        if nova != aluno.foto:
+            fotos.apagar(aluno.foto)
+        aluno.foto = nova
     db.commit()
-    return {"ok": True}
+    return {"ok": True, "foto": aluno.foto}
 
 
 @router.get("/alunos")
@@ -349,7 +355,7 @@ def listar_backups(_=Depends(require_admin)):
 
 @router.get("/admin/backup/baixar")
 def baixar_backup(_=Depends(require_admin)):
-    """Admin: faz uma cópia agora e entrega para download (guardar fora do Railway)."""
-    caminho = backup.fazer_backup("manual")
-    return FileResponse(caminho, media_type="application/octet-stream",
-                        filename=os.path.basename(caminho))
+    """Admin: .zip com uma cópia do banco agora e as fotos (guardar fora do Railway)."""
+    caminho = backup.pacote_download()
+    return FileResponse(caminho, media_type="application/zip", filename=os.path.basename(caminho),
+                        background=BackgroundTask(shutil.rmtree, os.path.dirname(caminho), True))

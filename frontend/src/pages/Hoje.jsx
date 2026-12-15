@@ -12,11 +12,11 @@ import { STATUS_ICONE } from "../utils/icones";
 import PageHeader from "../components/PageHeader";
 
 const STATUS_CFG = {
-  fechado:   { label: "Academia fechada", cor: "#ff5252",  bg: "rgba(255,82,82,0.07)",    borda: "rgba(255,82,82,0.22)" },
-  vazio:     { label: "Bem vazio", cor: "#64b5f6",  bg: "rgba(100,181,246,0.07)",  borda: "rgba(100,181,246,0.22)" },
-  tranquilo: { label: "Tranquilo", cor: "#4cd964",  bg: "rgba(76,217,100,0.07)",   borda: "rgba(76,217,100,0.22)" },
-  cheio:     { label: "Cheio", cor: "#ff9800",  bg: "rgba(255,152,0,0.07)",    borda: "rgba(255,152,0,0.22)" },
-  lotado:    { label: "Lotado", cor: "#ff5252",  bg: "rgba(255,82,82,0.07)",    borda: "rgba(255,82,82,0.22)" },
+  fechado:   { label: "Academia fechada", cor: "var(--danger)",  bg: "color-mix(in srgb, var(--danger) 7%, transparent)",  borda: "color-mix(in srgb, var(--danger) 25%, transparent)" },
+  vazio:     { label: "Bem vazio", cor: "var(--info)",  bg: "color-mix(in srgb, var(--info) 7%, transparent)",  borda: "color-mix(in srgb, var(--info) 25%, transparent)" },
+  tranquilo: { label: "Tranquilo", cor: "var(--success)",  bg: "color-mix(in srgb, var(--success) 7%, transparent)",  borda: "color-mix(in srgb, var(--success) 25%, transparent)" },
+  cheio:     { label: "Cheio", cor: "var(--warning)",  bg: "color-mix(in srgb, var(--warning) 7%, transparent)",  borda: "color-mix(in srgb, var(--warning) 25%, transparent)" },
+  lotado:    { label: "Lotado", cor: "var(--danger)",  bg: "color-mix(in srgb, var(--danger) 7%, transparent)",  borda: "color-mix(in srgb, var(--danger) 25%, transparent)" },
 };
 
 // ── Notificações ────────────────────────────────────────────────────────────

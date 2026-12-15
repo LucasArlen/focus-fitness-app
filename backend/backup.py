@@ -10,9 +10,13 @@ acidental, mas NÃO contra perder o volume inteiro: para isso, baixe uma cópia
 pelo admin (Ajustes → Backup) e guarde fora do Railway.
 
 Para restaurar: pare o serviço, substitua /data/quadro.db pela cópia e suba de novo.
+O download do admin é um .zip com o banco (quadro.db) e as fotos (pasta fotos/):
+descompacte em /data (o quadro.db e a pasta fotos ficam lado a lado).
 """
 import os
 import sqlite3
+import tempfile
+import zipfile
 import threading
 import time
 
@@ -76,3 +80,17 @@ def _laco():
 
 def iniciar_agendador():
     threading.Thread(target=_laco, name="backup-diario", daemon=True).start()
+
+
+def pacote_download() -> str:
+    """Zip para baixar: cópia do banco agora + todas as fotos. Devolve o caminho (temporário)."""
+    copia = fazer_backup("manual")
+    nome = os.path.basename(copia).replace(".db", ".zip")
+    destino = os.path.join(tempfile.mkdtemp(prefix="quadro-download-"), nome)
+    pasta_fotos = os.path.join(DB_DIR, "fotos")
+    with zipfile.ZipFile(destino, "w", zipfile.ZIP_DEFLATED) as z:
+        z.write(copia, "quadro.db")
+        if os.path.isdir(pasta_fotos):
+            for arq in sorted(os.listdir(pasta_fotos)):
+                z.write(os.path.join(pasta_fotos, arq), f"fotos/{arq}", compress_type=zipfile.ZIP_STORED)
+    return destino

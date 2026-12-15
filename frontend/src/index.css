@@ -30,6 +30,8 @@
   --danger-dim:  rgba(255,82,82,0.08);
   --success:     #4cd964;
   --success-dim: rgba(76,217,100,0.08);
+  --info:        #64b5f6;   /* azul de status (vazio, aviso) */
+  --warning:     #ff9800;   /* laranja de status (cheio, feriado, sequência) */
 
   --radius:      16px;
   --card-pad:    16px;   /* recuo interno de todo card: conteúdo a 16px da borda */
@@ -61,6 +63,11 @@ html.tema-claro {
 
   --danger-dim:  rgba(255,82,82,0.10);
   --success-dim: rgba(76,217,100,0.10);
+  /* cores de status mais escuras no fundo claro (contraste >= 4,5:1) */
+  --success:     #1e7d34;
+  --danger:      #c62828;
+  --info:        #1565c0;
+  --warning:     #b45309;
 
   --shadow-sm:  0 2px 8px rgba(0,0,0,0.10);
   --shadow:     0 4px 16px rgba(0,0,0,0.12);
@@ -1210,7 +1217,7 @@ html.tema-claro .bottom-nav {
 .onboarding-qr-btn.tem-codigo {
   border-style: solid;
   border-color: rgba(76,217,100,0.4);
-  color: #4cd964;
+  color: var(--success);
   background: rgba(76,217,100,0.06);
 }
 
@@ -1230,7 +1237,7 @@ html.tema-claro .bottom-nav {
   border-radius: var(--radius);
   padding: 12px 14px;
   font-size: 14px;
-  color: #4cd964;
+  color: var(--success);
   font-weight: 600;
 }
 
@@ -1506,7 +1513,7 @@ html.tema-claro .bottom-nav {
 .dash-badge.ok     { background: var(--success-dim); border: 1px solid rgba(76,217,100,0.3); color: var(--success); }
 .dash-badge.vazio  { background: var(--danger-dim);  border: 1px solid rgba(255,82,82,0.2);  color: var(--danger); }
 .dash-badge.aberto  { background: var(--accent-dim);  border: 1px solid rgba(232,255,71,0.2); color: var(--accent); }
-.dash-badge.proximo { background: rgba(100,181,246,0.12); border: 1px solid rgba(100,181,246,0.3); color: #64b5f6; }
+.dash-badge.proximo { background: rgba(100,181,246,0.12); border: 1px solid rgba(100,181,246,0.3); color: var(--info); }
 
 .dash-treino-stats { display: flex; gap: 6px; padding: 0 14px; }
 
@@ -1644,8 +1651,8 @@ html.tema-claro .bottom-nav {
 }
 .cred-input:focus { border-color: var(--accent); }
 .cred-feedback { font-size: 12px; padding: 2px 0; }
-.cred-feedback.ok   { color: #4cd964; }
-.cred-feedback.erro { color: #ff5252; }
+.cred-feedback.ok   { color: var(--success); }
+.cred-feedback.erro { color: var(--danger); }
 
 /* ── QR Code de convite ── */
 .dash-invite-body {
@@ -1983,7 +1990,7 @@ html.tema-claro .bottom-nav {
   border-radius: 20px;
   background: rgba(76,217,100,0.1);
   border: 1px solid rgba(76,217,100,0.25);
-  color: #4cd964;
+  color: var(--success);
   font-size: 13px;
   font-weight: 500;
 }
@@ -2052,7 +2059,7 @@ html.tema-claro .bottom-nav {
 
 .chamada-item.presente .chamada-check {
   background: #4cd964;
-  border-color: #4cd964;
+  border-color: var(--success);
   color: #000;
 }
 
@@ -2063,7 +2070,7 @@ html.tema-claro .bottom-nav {
 }
 
 .chamada-item.presente .chamada-nome {
-  color: #4cd964;
+  color: var(--success);
 }
 
 .chamada-ordem {
@@ -2141,7 +2148,7 @@ html.tema-claro .bottom-nav {
   border-radius: 6px;
   line-height: 1;
 }
-.chamada-apelido-ok     { color: #4cd964; }
+.chamada-apelido-ok     { color: var(--success); }
 .chamada-apelido-cancel { color: var(--danger); }
 
 /* ─────────────────────────────────────────────────────────────
@@ -2974,7 +2981,7 @@ html.tema-claro .bottom-nav {
   padding: 2px 10px;
 }
 
-.inicio-stat-pill.streak { color: #ff9800; border-color: rgba(255,152,0,.3); }
+.inicio-stat-pill.streak { color: var(--warning); border-color: rgba(255,152,0,.3); }
 
 .inicio-perfil-chevron {
   font-size: 22px;
@@ -3103,7 +3110,7 @@ html.tema-claro .bottom-nav {
 
 .date-sel-badge {
   font-size: 12px;
-  color: #4cd964;
+  color: var(--success);
   font-weight: 600;
   align-self: center;
 }
@@ -3401,7 +3408,7 @@ html.tema-claro .bottom-nav {
 }
 
 .perfil-stat-streak .perfil-stat-val {
-  color: #ff9500;
+  color: var(--warning);
 }
 
 .perfil-danger-btn {
@@ -3410,7 +3417,7 @@ html.tema-claro .bottom-nav {
   background: transparent;
   border: 1px solid rgba(255,82,82,0.3);
   border-radius: var(--radius);
-  color: #ff5252;
+  color: var(--danger);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -3469,9 +3476,9 @@ html.tema-claro .bottom-nav {
   gap: 10px;
 }
 
-.aviso-cat-aviso   { border-left: 3px solid #64b5f6; }
-.aviso-cat-evento  { border-left: 3px solid #e8ff47; }
-.aviso-cat-feriado { border-left: 3px solid #ff9800; }
+.aviso-cat-aviso   { border-left: 3px solid var(--info); }
+.aviso-cat-evento  { border-left: 3px solid var(--accent); }
+.aviso-cat-feriado { border-left: 3px solid var(--warning); }
 
 .aviso-card-top {
   display: flex;
@@ -3557,7 +3564,7 @@ html.tema-claro .bottom-nav {
 .aviso-conf-label {
   font-size: 14px;
   font-weight: 600;
-  color: #4cd964;
+  color: var(--success);
 }
 .aviso-conf-cancelar {
   background: none;
@@ -3570,7 +3577,7 @@ html.tema-claro .bottom-nav {
   line-height: 1;
   transition: color .15s;
 }
-.aviso-conf-cancelar:hover { color: #ff5252; }
+.aviso-conf-cancelar:hover { color: var(--danger); }
 
 .aviso-confs-toggle {
   display: flex;
@@ -3897,7 +3904,7 @@ svg.lucide { vertical-align: -0.15em; flex-shrink: 0; }
   line-height: 1.45;
   text-align: left;
 }
-.aviso-seguranca svg { color: #ff9800; margin-top: 1px; }
+.aviso-seguranca svg { color: var(--warning); margin-top: 1px; }
 button.aviso-seguranca { cursor: pointer; }
 
 .backup-lista { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -3971,3 +3978,36 @@ button.aviso-seguranca { cursor: pointer; }
 }
 .desafio-tempo-opcao input { margin-top: 2px; width: 16px; height: 16px; accent-color: var(--accent-fill); flex-shrink: 0; }
 .desafio-tempo-opcao strong { color: var(--text); }
+
+/* ── Área de toque mínima no admin (o ícone continua do mesmo tamanho) ───
+   Antes havia botões de 17x15 px (✕ do Modo Aula), 23x23 (apagar aviso),
+   26x24 (✎/🔑 da lista de alunos) — fáceis de errar com o dedo. */
+.modoaula-desmarcar,
+.modoaula-del,
+.aviso-del-btn,
+.btn-ver-senha,
+.chamada-edit-apelido,
+.btn-icon,
+.btn-logout,
+.tema-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+}
+.tema-toggle { width: 40px; height: 40px; }
+
+.btn-compartilhar-rank,
+.invite-qr-btn,
+.invite-toggle-qr,
+.modoaula-score-val,
+.modoaula-add-score,
+.desafio-chip,
+.aviso-confs-toggle,
+.btn-add-linha {
+  min-height: 38px;
+}
+.page-voltar { min-height: 36px; padding-right: 10px; }
+/* ✕ do pódio: área de toque grande, mas sem caixa por cima da medalha */
+.podio-item .podio-del { top: 0; right: 0; padding: 0; background: transparent; border: none; color: var(--text-3); }

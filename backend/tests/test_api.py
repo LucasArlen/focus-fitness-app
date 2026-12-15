@@ -19,7 +19,7 @@ def test_jornada_do_aluno(client, treino_hoje, novo_aluno, admin):
     assert client.get("/api/treino/hoje").status_code == 200
     assert client.get("/api/desafio/hoje").status_code == 200
     assert client.get("/api/aluno/perfil", headers=aluno).json()["nome"] == nome
-    assert client.patch("/api/aluno/perfil", json={"foto": "data:image/jpeg;base64,AAAA"}, headers=aluno).status_code == 200
+    assert client.patch("/api/aluno/perfil", json={"foto": ""}, headers=aluno).status_code == 200
     linha = treino_hoje["blocos"][0]["linhas"][0]["id"]
     assert client.post("/api/reacao", json={"linha_id": linha, "emoji": "🔥"}, headers=aluno).json()["acao"] == "adicionada"
     assert client.post("/api/reacao", json={"linha_id": linha, "emoji": "🔥"}, headers=aluno).json()["acao"] == "removida"

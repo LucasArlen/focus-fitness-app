@@ -1,7 +1,7 @@
 import datetime
 import os
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -51,6 +51,9 @@ _auto_migrate()
 from migracoes import migrar_aluno_id  # noqa: E402
 import backup  # noqa: E402
 migrar_aluno_id(engine, backup.fazer_backup)
+
+import fotos  # noqa: E402
+fotos.migrar_base64(engine)   # fotos antigas em base64 → arquivos
 
 def _ensure_invite_code():
     """Gera código de convite na primeira vez que o servidor sobe."""
@@ -107,6 +110,17 @@ api.include_router(presenca.router)
 api.include_router(push.router)
 api.include_router(invite.router)
 api.include_router(aviso.router)
+
+
+@api.get("/fotos/{nome}", include_in_schema=False)
+def servir_foto(nome: str):
+    """Fotos de perfil e de avisos. O nome é único por envio: pode ficar em cache para sempre."""
+    caminho = fotos.caminho(nome)
+    if not caminho:
+        raise HTTPException(404, "Foto não encontrada")
+    return FileResponse(caminho, headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+
 app.include_router(api)
 
 STATIC = os.getenv("STATIC_DIR", "static")

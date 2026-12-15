@@ -9,6 +9,7 @@ from database import get_db
 from models import Aluno, Aviso, Confirmacao
 from schemas import AvisoIn, AvisoOut
 from routers.push import send_push_to_all
+import fotos
 
 router = APIRouter()
 
@@ -30,7 +31,7 @@ def criar_aviso(body: AvisoIn, db: Session = Depends(get_db), _=Depends(require_
     aviso = Aviso(
         titulo=body.titulo.strip(),
         corpo=body.corpo,
-        foto=body.foto,
+        foto=fotos.salvar(body.foto),
         categoria=body.categoria,
         data_evento=body.data_evento,
         expira_em=body.expira_em,
@@ -57,6 +58,7 @@ def deletar_aviso(aviso_id: int, db: Session = Depends(get_db), _=Depends(requir
     aviso = db.get(Aviso, aviso_id)
     if not aviso:
         raise HTTPException(404, "Aviso não encontrado")
+    fotos.apagar(aviso.foto)
     db.delete(aviso)
     db.commit()
     return {"ok": True}

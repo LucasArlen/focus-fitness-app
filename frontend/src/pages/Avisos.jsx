@@ -8,9 +8,9 @@ import { dataLocal, dataDaquiA } from "../utils/data";
 const CAT_ICON = { aviso: Megaphone, evento: CalendarDays, feriado: PartyPopper };
 
 const CAT_CFG = {
-  aviso:   { label: "Aviso",   cor: "#64b5f6" },
+  aviso:   { label: "Aviso",   cor: "var(--info)" },
   evento:  { label: "Evento",  cor: "var(--accent)" },
-  feriado: { label: "Feriado", cor: "#ff9800" },
+  feriado: { label: "Feriado", cor: "var(--warning)" },
 };
 
 function formatarExpira(dataStr) {

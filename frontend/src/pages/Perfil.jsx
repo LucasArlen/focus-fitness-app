@@ -111,8 +111,10 @@ export default function Perfil({ alunoId, frequencia, nome, apelido, onSalvarApe
     setSalvando(true);
     setErroSalvar("");
     try {
-      await updatePerfil({ foto: foto || null });
-      onSalvarFoto?.(foto || null);
+      const r = await updatePerfil({ foto: foto || null });
+      const salva = r?.foto ?? null;          // endereço do arquivo no servidor
+      setFoto(salva);
+      onSalvarFoto?.(salva);
       setFotoAlterada(false);
     } catch (err) {
       setErroSalvar(err.message || "Erro ao salvar. Tente novamente.");

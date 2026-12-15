@@ -25,3 +25,6 @@ Quadro-App-Conceito.docx
 
 # Backups locais do banco
 backend/backups/
+
+# Fotos locais (em produção ficam em /data/fotos)
+backend/fotos/

@@ -72,8 +72,8 @@ self.addEventListener("fetch", e => {
     e.respondWith(redePrimeiro(req, CACHE_APP, "/"));
     return;
   }
-  // arquivos com hash no nome nunca mudam: o guardado serve
-  if (url.pathname.startsWith("/assets/")) {
+  // arquivos com hash no nome (e fotos, que têm nome único) nunca mudam: o guardado serve
+  if (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/api/fotos/")) {
     e.respondWith(caches.open(CACHE_APP).then(async cache => {
       const guardado = await cache.match(req);
       if (guardado) return guardado;
