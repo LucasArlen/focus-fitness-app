@@ -63,6 +63,12 @@ class Aluno(Base):
     apelido = Column(Text, nullable=True)
     foto    = Column(Text, nullable=True)   # base64 JPEG compressed
     criado_em = Column(DateTime, default=datetime.datetime.utcnow)
+    # Login: o primeiro celular "reivindica" o nome; outros celulares precisam
+    # de um código de acesso temporário (gerado no app do aluno ou pelo admin).
+    reivindicado      = Column(Boolean, default=False)
+    codigo_acesso     = Column(Text, nullable=True)
+    codigo_expira     = Column(DateTime, nullable=True)
+    codigo_tentativas = Column(Integer, default=0)
     reacoes = relationship("Reacao", back_populates="aluno", cascade="all, delete-orphan")
 
 

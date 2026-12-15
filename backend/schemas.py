@@ -104,6 +104,7 @@ class PontuacaoIn(BaseModel):
 class AlunoIn(BaseModel):
     nome: str
     invite_code: Optional[str] = None
+    codigo: Optional[str] = None  # código de acesso, quando o nome já tem dono
 
 
 class AdminLoginIn(BaseModel):

@@ -22,6 +22,16 @@ def _auto_migrate():
             conn.execute(text("ALTER TABLE alunos ADD COLUMN apelido TEXT"))
         if "foto" not in cols_alunos:
             conn.execute(text("ALTER TABLE alunos ADD COLUMN foto TEXT"))
+        # Alunos existentes começam não reivindicados: o próximo acesso de cada
+        # um (normalmente do próprio celular, com re-login automático) reivindica.
+        if "reivindicado" not in cols_alunos:
+            conn.execute(text("ALTER TABLE alunos ADD COLUMN reivindicado BOOLEAN DEFAULT 0"))
+        if "codigo_acesso" not in cols_alunos:
+            conn.execute(text("ALTER TABLE alunos ADD COLUMN codigo_acesso TEXT"))
+        if "codigo_expira" not in cols_alunos:
+            conn.execute(text("ALTER TABLE alunos ADD COLUMN codigo_expira DATETIME"))
+        if "codigo_tentativas" not in cols_alunos:
+            conn.execute(text("ALTER TABLE alunos ADD COLUMN codigo_tentativas INTEGER DEFAULT 0"))
         # linhas
         cols_linhas = [row[1] for row in conn.execute(text("PRAGMA table_info(linhas)")).fetchall()]
         if "video_url" not in cols_linhas:

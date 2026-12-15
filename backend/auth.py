@@ -45,8 +45,8 @@ ADMIN_PASSWORD = "quadro123"
 bearer = HTTPBearer(auto_error=False)
 
 
-def create_token(data: dict) -> str:
-    payload = {**data, "exp": datetime.now(timezone.utc) + timedelta(days=7)}
+def create_token(data: dict, days: int = 7) -> str:
+    payload = {**data, "exp": datetime.now(timezone.utc) + timedelta(days=days)}
     return jwt.encode(payload, _get_secret_key(), algorithm=ALGORITHM)
 
 

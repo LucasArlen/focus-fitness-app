@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { getPerfil, updatePerfil } from "../api/aluno";
-import { Bell, Calendar, Flame, Trophy, Smartphone } from "lucide-react";
+import { getPerfil, updatePerfil, gerarCodigoAcesso } from "../api/aluno";
+import { Bell, Calendar, Flame, KeyRound, Trophy, Smartphone } from "lucide-react";
 
 // ── Detecção de ambiente de instalação ──────────────────────────────────────
 const _standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
@@ -66,7 +66,24 @@ export default function Perfil({ nome, apelido, onSalvarApelido, onSalvarFoto, o
   const [notif,     setNotif]     = useState(getNotifEstado);
   const [notifLoad, setNotifLoad] = useState(false);
   const [evolucao,  setEvolucao]  = useState([]);
+  const [codigo,    setCodigo]    = useState(null);   // { codigo, validade_min }
+  const [gerandoCodigo, setGerandoCodigo] = useState(false);
+  const [erroCodigo, setErroCodigo] = useState("");
   const fileRef = useRef(null);
+
+  async function gerarCodigo() {
+    setGerandoCodigo(true);
+    setErroCodigo("");
+    try {
+      const r = await gerarCodigoAcesso();
+      setCodigo(r);
+      setTimeout(() => setCodigo(null), r.validade_min * 60 * 1000);
+    } catch {
+      setErroCodigo("Não foi possível gerar o código. Tente novamente.");
+    } finally {
+      setGerandoCodigo(false);
+    }
+  }
 
   useEffect(() => {
     getPerfil()
@@ -309,8 +326,37 @@ export default function Perfil({ nome, apelido, onSalvarApelido, onSalvarFoto, o
           </div>
         )}
 
+        {/* ── Entrar em outro celular ── */}
+        <div className="perfil-section perfil-acesso">
+          <p className="perfil-section-titulo">
+            <KeyRound size={15} style={{ display:"inline", verticalAlign:"middle", marginRight:4 }} /> Entrar em outro celular
+          </p>
+          {codigo ? (
+            <div className="perfil-acesso-codigo-wrap">
+              <span className="perfil-acesso-codigo">{codigo.codigo.replace(/(\d{3})(\d{3})/, "$1 $2")}</span>
+              <span className="perfil-acesso-sub">
+                Digite no outro celular. Vale por {codigo.validade_min} min e só uma vez.
+              </span>
+            </div>
+          ) : (
+            <>
+              <p className="perfil-acesso-sub">
+                Trocou de celular? Gere um código e digite no aparelho novo junto com o seu nome.
+              </p>
+              <button className="perfil-notif-btn" onClick={gerarCodigo} disabled={gerandoCodigo}>
+                {gerandoCodigo ? "..." : "Gerar código"}
+              </button>
+            </>
+          )}
+          {erroCodigo && <p className="perfil-acesso-erro">{erroCodigo}</p>}
+        </div>
+
         {/* ── Trocar conta ── */}
-        <button className="perfil-danger-btn" onClick={onTrocarNome}>
+        <button className="perfil-danger-btn" onClick={() => {
+          if (window.confirm("Sair desta conta neste celular?\n\nPara voltar depois, você vai precisar de um código de acesso (gerado em outro celular seu ou pelo instrutor).")) {
+            onTrocarNome();
+          }
+        }}>
           Trocar de conta
         </button>
 

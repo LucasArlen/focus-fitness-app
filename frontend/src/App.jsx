@@ -12,6 +12,8 @@ import Perfil from "./pages/Perfil";
 import Avisos from "./pages/Avisos";
 import Inicio from "./pages/Inicio";
 import { useAluno, freqMes } from "./hooks/useAluno";
+import { cadastrarAluno, renovarToken } from "./api/aluno";
+import { SESSAO_EXPIRADA } from "./api/client";
 
 const IconInicio = () => (
   <svg className="nav-icon" viewBox="0 0 24 24" fill="currentColor">
@@ -81,6 +83,25 @@ export default function App() {
   const pressTimer                = useRef(null);
 
   const isAdmin = role === "admin";
+
+  // Sessão do aluno: renova o token a cada abertura (validade deslizante de 90 dias)
+  // e volta ao onboarding se a sessão não puder ser recuperada.
+  useEffect(() => {
+    if (isAdmin || !nome) return;
+    const convite = localStorage.getItem("invite_code");
+    const pedido = localStorage.getItem("aluno_token")
+      ? renovarToken()
+      : convite ? cadastrarAluno(nome, convite) : Promise.reject();
+    pedido
+      .then(r => localStorage.setItem("aluno_token", r.access_token))
+      .catch(() => {});
+  }, [isAdmin, nome]);
+
+  useEffect(() => {
+    const expirou = () => limpar();
+    window.addEventListener(SESSAO_EXPIRADA, expirou);
+    return () => window.removeEventListener(SESSAO_EXPIRADA, expirou);
+  }, [limpar]);
 
   function onLogin(newRole) {
     setRole(newRole);

@@ -22,6 +22,9 @@ export default function Onboarding({ onConfirm, onAdmin }) {
   const [salvando, setSalvando]       = useState(false);
   const [qrAberto, setQrAberto]       = useState(false);
   const [inviteCode, setInviteCode]   = useState(() => lerCodigoConvite());
+  // Nome já tem dono → precisa do código de acesso gerado no outro celular ou pelo instrutor
+  const [precisaCodigo, setPrecisaCodigo] = useState(false);
+  const [codigoAcesso, setCodigoAcesso]   = useState("");
   const adminTimer = useRef(null);
 
   const codigoEfetivo = inviteCode || codigoDigitado.trim();
@@ -51,15 +54,24 @@ export default function Onboarding({ onConfirm, onAdmin }) {
       setErro("Escaneie o QR code, use o link compartilhado ou digite o código.");
       return;
     }
+    if (precisaCodigo && codigoAcesso.length !== 6) {
+      setErro("Digite os 6 números do código de acesso.");
+      return;
+    }
     setSalvando(true);
     setErro("");
     try {
-      const res = await cadastrarAluno(nome.trim(), codigoEfetivo);
+      const res = await cadastrarAluno(nome.trim(), codigoEfetivo, precisaCodigo ? codigoAcesso : undefined);
       localStorage.setItem("invite_code", codigoEfetivo);
       onConfirm(nome.trim(), res.access_token);
     } catch (err) {
       const msg = err.message;
-      if (msg.includes("convite") || msg.includes("QR") || msg.includes("inválido")) {
+      if (err.status === 409) {
+        setPrecisaCodigo(true);
+      } else if (msg.includes("acesso")) {
+        setErro("Código incorreto ou expirado. Confira os números ou gere um novo.");
+        setCodigoAcesso("");
+      } else if (msg.includes("convite") || msg.includes("QR")) {
         setErro("Código inválido. Peça o link ou código ao instrutor.");
       } else {
         setErro("Algo deu errado. Tente novamente.");
@@ -94,7 +106,10 @@ export default function Onboarding({ onConfirm, onAdmin }) {
               className="onboarding-input"
               placeholder="Seu nome completo"
               value={nome}
-              onChange={e => setNome(e.target.value)}
+              onChange={e => {
+                setNome(e.target.value);
+                if (precisaCodigo) { setPrecisaCodigo(false); setCodigoAcesso(""); setErro(""); }
+              }}
               autoFocus
               maxLength={40}
               autoComplete="off"
@@ -104,7 +119,7 @@ export default function Onboarding({ onConfirm, onAdmin }) {
             {/* Código de acesso */}
             {inviteCode ? (
               <div className="onboarding-codigo-ok">
-                <span>✅ Código de acesso confirmado</span>
+                <span>✅ Convite da academia confirmado</span>
                 <button type="button" className="onboarding-trocar-codigo"
                   onClick={() => { setInviteCode(""); localStorage.removeItem("invite_code"); }}>
                   Trocar
@@ -128,12 +143,38 @@ export default function Onboarding({ onConfirm, onAdmin }) {
               </div>
             )}
 
+            {/* Código de acesso: nome já cadastrado em outro celular */}
+            {precisaCodigo && (
+              <div className="onboarding-acesso">
+                <p className="onboarding-acesso-titulo">
+                  <strong>{nome.trim()}</strong> já tem cadastro
+                </p>
+                <p className="onboarding-acesso-sub">
+                  Para entrar neste celular, digite o código de acesso.
+                  Gere no app do seu celular antigo (Perfil → Entrar em outro celular)
+                  ou peça ao instrutor.
+                </p>
+                <input
+                  className="onboarding-input onboarding-acesso-input"
+                  placeholder="000000"
+                  value={codigoAcesso}
+                  onChange={e => setCodigoAcesso(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  autoFocus
+                />
+                <p className="onboarding-acesso-sub">
+                  Não é você? Use outro nome (ex.: com sobrenome).
+                </p>
+              </div>
+            )}
+
             {erro && <p className="onboarding-erro">{erro}</p>}
 
             <button
               className="btn-publicar onboarding-btn"
               type="submit"
-              disabled={nome.trim().length < 2 || !codigoEfetivo || salvando}
+              disabled={nome.trim().length < 2 || !codigoEfetivo || salvando || (precisaCodigo && codigoAcesso.length !== 6)}
             >
               {salvando ? "Entrando..." : "Entrar →"}
             </button>

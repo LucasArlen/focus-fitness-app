@@ -1,3 +1,6 @@
+import datetime
+import secrets
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -37,26 +40,115 @@ def alterar_credenciais(body: CredenciaisIn, db: Session = Depends(get_db), _=De
     return {"ok": True}
 
 
+ALUNO_TOKEN_DIAS = 90       # renovado a cada abertura do app (/aluno/renovar)
+CODIGO_VALIDADE_MIN = 15
+CODIGO_MAX_TENTATIVAS = 5
+
+
+def _token_aluno(aluno: Aluno) -> Token:
+    return Token(
+        access_token=create_token(
+            {"sub": str(aluno.id), "role": "aluno", "nome": aluno.nome},
+            days=ALUNO_TOKEN_DIAS,
+        ),
+        role="aluno",
+    )
+
+
+def _gerar_codigo(aluno: Aluno, db: Session) -> dict:
+    aluno.codigo_acesso = f"{secrets.randbelow(10**6):06d}"
+    aluno.codigo_expira = datetime.datetime.utcnow() + datetime.timedelta(minutes=CODIGO_VALIDADE_MIN)
+    aluno.codigo_tentativas = 0
+    db.commit()
+    return {"codigo": aluno.codigo_acesso, "validade_min": CODIGO_VALIDADE_MIN}
+
+
+def _codigo_confere(aluno: Aluno, codigo: str, db: Session) -> bool:
+    """Valida o código de acesso (uso único, expira, máx. de tentativas)."""
+    if not aluno.codigo_acesso or not aluno.codigo_expira:
+        return False
+    if aluno.codigo_expira < datetime.datetime.utcnow():
+        aluno.codigo_acesso = None
+        db.commit()
+        return False
+    if secrets.compare_digest(codigo.strip(), aluno.codigo_acesso):
+        aluno.codigo_acesso = None
+        aluno.codigo_expira = None
+        aluno.codigo_tentativas = 0
+        db.commit()
+        return True
+    aluno.codigo_tentativas = (aluno.codigo_tentativas or 0) + 1
+    if aluno.codigo_tentativas >= CODIGO_MAX_TENTATIVAS:
+        aluno.codigo_acesso = None  # invalida: precisa gerar outro
+    db.commit()
+    return False
+
+
 @router.post("/aluno/cadastro", response_model=Token)
 def cadastrar_aluno(body: AlunoIn, db: Session = Depends(get_db)):
-    """Cadastra ou re-entra com código de convite válido. Sem PIN."""
+    """Cadastro ou entrada do aluno.
+
+    - Nome novo → cria e o celular fica dono do nome.
+    - Nome existente ainda não reivindicado (alunos de antes desta regra) →
+      este celular reivindica.
+    - Nome já reivindicado → exige código de acesso (409 se não vier).
+    """
     cfg = db.query(AppConfig).filter(AppConfig.key == "invite_code").first()
-    if cfg and body.invite_code.strip().lower() != cfg.value.strip().lower():
+    if cfg and (body.invite_code or "").strip().lower() != cfg.value.strip().lower():
         raise HTTPException(403, "Código de convite inválido. Escaneie o QR code da academia.")
 
-    aluno = db.query(Aluno).filter(Aluno.nome == body.nome).first()
+    nome = body.nome.strip()
+    if len(nome) < 2:
+        raise HTTPException(400, "Nome muito curto")
+
+    aluno = db.query(Aluno).filter(Aluno.nome == nome).first()
     if not aluno:
-        # Novo cadastro
-        aluno = Aluno(nome=body.nome, pin_hash=None)
+        aluno = Aluno(nome=nome, pin_hash=None, reivindicado=True)
         db.add(aluno)
         db.commit()
         db.refresh(aluno)
+        return _token_aluno(aluno)
 
-    # Aluno existente com convite válido → re-entrada (novo device ou token expirado)
-    return Token(
-        access_token=create_token({"sub": str(aluno.id), "role": "aluno", "nome": aluno.nome}),
-        role="aluno",
-    )
+    if not aluno.reivindicado:
+        aluno.reivindicado = True
+        db.commit()
+        return _token_aluno(aluno)
+
+    if not body.codigo:
+        raise HTTPException(409, "Esse nome já está cadastrado. Digite o código de acesso.")
+    if not _codigo_confere(aluno, body.codigo, db):
+        raise HTTPException(403, "Código de acesso inválido ou expirado.")
+    return _token_aluno(aluno)
+
+
+def _aluno_do_token(user: dict, db: Session) -> Aluno:
+    if user.get("role") != "aluno":
+        raise HTTPException(403, "Apenas alunos")
+    aluno = db.get(Aluno, int(user["sub"]))
+    if not aluno:
+        raise HTTPException(401, "Aluno não encontrado")
+    return aluno
+
+
+@router.post("/aluno/renovar", response_model=Token)
+def renovar_token(db: Session = Depends(get_db), user=Depends(require_any)):
+    """Troca um token válido por um novo (validade deslizante)."""
+    return _token_aluno(_aluno_do_token(user, db))
+
+
+@router.post("/aluno/codigo")
+def gerar_codigo_aluno(db: Session = Depends(get_db), user=Depends(require_any)):
+    """Aluno gera um código para entrar com a própria conta em outro celular."""
+    return _gerar_codigo(_aluno_do_token(user, db), db)
+
+
+@router.post("/admin/alunos/{nome}/codigo")
+def gerar_codigo_admin(nome: str, db: Session = Depends(get_db), _=Depends(require_admin)):
+    """Admin gera um código de acesso para um aluno (ex.: trocou de celular)."""
+    aluno = db.query(Aluno).filter(Aluno.nome == nome).first()
+    if not aluno:
+        raise HTTPException(404, "Aluno não encontrado")
+    return _gerar_codigo(aluno, db)
 
 
 @router.get("/aluno/perfil", response_model=PerfilOut)

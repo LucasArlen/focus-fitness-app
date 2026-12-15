@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api/client";
 import { getChamada, marcarPresenca, desmarcarPresenca } from "../api/presenca";
+import { gerarCodigoAcessoAdmin } from "../api/aluno";
+import { KeyRound } from "lucide-react";
 
 const PER_PAGE = 20;
 
@@ -15,6 +17,19 @@ export default function AdminAlunos({ onVoltar }) {
   const [editandoNome,    setEditandoNome]    = useState(null);
   const [apelidoTemp,     setApelidoTemp]     = useState("");
   const [salvandoApelido, setSalvandoApelido] = useState(false);
+
+  // Código de acesso (aluno trocou de celular)
+  const [codigos, setCodigos] = useState({});   // { nome: "123456" | "erro" }
+
+  async function gerarCodigo(nome) {
+    if (!window.confirm(`Gerar código de acesso para ${nome}?\n\nCom ele, ${nome} entra em um celular novo. Vale 15 min, uma vez.`)) return;
+    try {
+      const r = await gerarCodigoAcessoAdmin(nome);
+      setCodigos(prev => ({ ...prev, [nome]: r.codigo }));
+    } catch {
+      setCodigos(prev => ({ ...prev, [nome]: "erro" }));
+    }
+  }
 
   useEffect(() => {
     setCarregando(true);
@@ -122,6 +137,13 @@ export default function AdminAlunos({ onVoltar }) {
                         {!editando && apelido && (
                           <span className="apelido-sub">{apelido}</span>
                         )}
+                        {codigos[nome] && (
+                          <span className="chamada-codigo" onClick={e => e.stopPropagation()}>
+                            {codigos[nome] === "erro"
+                              ? "Erro ao gerar código"
+                              : <>Código de acesso: <strong>{codigos[nome].replace(/(\d{3})(\d{3})/, "$1 $2")}</strong> · 15 min</>}
+                          </span>
+                        )}
                         {editando && (
                           <div className="chamada-apelido-edit" onClick={e => e.stopPropagation()}>
                             <input
@@ -156,6 +178,11 @@ export default function AdminAlunos({ onVoltar }) {
                           title="Definir apelido"
                           onClick={() => { setEditandoNome(nome); setApelidoTemp(apelido || ""); }}
                         >✎</button>
+                        <button
+                          className="chamada-edit-apelido"
+                          title="Gerar código de acesso (celular novo)"
+                          onClick={() => gerarCodigo(nome)}
+                        ><KeyRound size={14} /></button>
                       </div>
                     </div>
                   );

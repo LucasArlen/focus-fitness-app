@@ -3746,3 +3746,40 @@ html.tema-claro .bottom-nav {
   border-radius: var(--radius-sm);
   padding: 8px 12px;
 }
+
+/* ── Código de acesso (entrar em outro celular) ───────────────────────── */
+.onboarding-acesso {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border-hi);
+  border-radius: var(--radius);
+  padding: 14px;
+  text-align: center;
+}
+.onboarding-acesso-titulo { margin: 0; font-size: 15px; color: var(--text); }
+.onboarding-acesso-sub    { margin: 0; font-size: 12px; color: var(--text-3); line-height: 1.4; }
+.onboarding-acesso-input  { letter-spacing: 0.4em; font-size: 22px; font-variant-numeric: tabular-nums; }
+
+.perfil-acesso { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px 0; }
+.perfil-acesso .perfil-section-titulo { padding-bottom: 0; }
+.perfil-acesso > :not(.perfil-section-titulo) { margin-left: 16px; margin-right: 16px; }
+.perfil-acesso-sub  { margin: 0; font-size: 12px; color: var(--text-3); line-height: 1.4; }
+.perfil-acesso-erro { margin: 0; font-size: 12px; color: var(--danger); }
+.perfil-acesso-codigo-wrap { display: flex; flex-direction: column; gap: 4px; }
+.perfil-acesso-codigo {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.chamada-codigo {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.chamada-codigo strong { color: var(--accent); letter-spacing: 0.08em; font-size: 14px; }
