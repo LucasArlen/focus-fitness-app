@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { Bell } from "lucide-react";
-import { ativarPush, enviarTestePush, statusPush } from "../api/push";
+import { ativarPush, statusPush } from "../api/push";
 
 const estadoPermissao = () =>
   typeof window === "undefined" || !("Notification" in window) ? "unsupported" : Notification.permission;
 
-/** Notificações (aba Ajustes): ativar neste celular, quantos recebem e teste de envio. */
+/** Notificações (aba Ajustes): quantos celulares recebem e ativar neste celular. */
 export default function NotificacoesCard() {
   const [inscritos, setInscritos] = useState(null);
   const [permissao, setPermissao] = useState(estadoPermissao);
@@ -22,28 +22,11 @@ export default function NotificacoesCard() {
     try {
       const r = await ativarPush();
       setPermissao(estadoPermissao());
-      if (r === "denied") setMsg({ tipo: "erro", texto: "Permissão negada. Libere as notificações nas configurações do navegador." });
-      if (r === "unsupported") setMsg({ tipo: "erro", texto: "Este navegador não suporta notificações. No iPhone, instale o app na tela de início." });
+      if (r === "denied") setMsg("Permissão negada. Libere as notificações nas configurações do navegador.");
+      if (r === "unsupported") setMsg("Este navegador não suporta notificações. No iPhone, instale o app na tela de início.");
       carregar();
     } catch {
-      setMsg({ tipo: "erro", texto: "Não foi possível ativar. Tente de novo." });
-    } finally { setOcupado(false); }
-  }
-
-  async function testar() {
-    setOcupado(true); setMsg(null);
-    try {
-      const r = await enviarTestePush();
-      if (r.inscritos === 0) setMsg({ tipo: "erro", texto: "Nenhum celular inscrito ainda." });
-      else setMsg({
-        tipo: r.falhas ? "erro" : "ok",
-        texto: `Enviada para ${r.enviados} de ${r.inscritos} ${r.inscritos === 1 ? "celular" : "celulares"}`
-          + (r.falhas ? ` · ${r.falhas} com erro` : "")
-          + (r.removidos ? ` · ${r.removidos} inscrição(ões) antiga(s) removida(s)` : "") + ".",
-      });
-      carregar();
-    } catch {
-      setMsg({ tipo: "erro", texto: "Erro ao enviar o teste." });
+      setMsg("Não foi possível ativar. Tente de novo.");
     } finally { setOcupado(false); }
   }
 
@@ -60,12 +43,11 @@ export default function NotificacoesCard() {
           {" "}Neste celular: <strong>{permissao === "granted" ? "ativadas" : permissao === "denied" ? "bloqueadas" : permissao === "unsupported" ? "não suportadas" : "desativadas"}</strong>.
         </p>
         {permissao !== "granted" && permissao !== "unsupported" && (
-          <button className="dash-action-btn" onClick={ativar} disabled={ocupado}>Ativar neste celular</button>
+          <button className="dash-action-btn" onClick={ativar} disabled={ocupado}>
+            {ocupado ? "..." : "Ativar neste celular"}
+          </button>
         )}
-        <button className="dash-action-btn" onClick={testar} disabled={ocupado}>
-          {ocupado ? "..." : "Enviar notificação de teste"}
-        </button>
-        {msg && <p className={`cred-feedback ${msg.tipo}`}>{msg.texto}</p>}
+        {msg && <p className="cred-feedback erro">{msg}</p>}
       </div>
     </div>
   );

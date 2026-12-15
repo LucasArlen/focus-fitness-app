@@ -18,7 +18,7 @@ import backup
 from auth import create_token, require_admin, require_any
 from database import get_db
 from models import Aluno, AppConfig, Bloco, Confirmacao, Desafio, Linha, Pontuacao, Presenca, PushSubscription, Reacao, Treino
-from schemas import AdminLoginIn, AlunoIn, ApelidoIn, CredenciaisIn, Token, PerfilOut, PerfilIn
+from schemas import SenhaIn, AdminLoginIn, AlunoIn, ApelidoIn, CredenciaisIn, Token, PerfilOut, PerfilIn
 
 router = APIRouter()
 
@@ -353,9 +353,22 @@ def listar_backups(_=Depends(require_admin)):
     return {"backups": backup.listar(), "manter": backup.MANTER}
 
 
-@router.get("/admin/backup/baixar")
-def baixar_backup(_=Depends(require_admin)):
-    """Admin: .zip com uma cópia do banco agora e as fotos (guardar fora do Railway)."""
+@router.post("/admin/backup/baixar")
+def baixar_backup(body: SenhaIn, request: Request, db: Session = Depends(get_db), _=Depends(require_admin)):
+    """Admin: .zip com uma cópia do banco agora e as fotos (guardar fora do Railway).
+
+    Exige a senha do admin de novo: o arquivo tem todos os dados, e um celular
+    desbloqueado com o admin aberto não basta para levá-los.
+    """
+    ip = admin_auth.ip_do_request(request)
+    espera = admin_auth.bloqueado_por(ip)
+    if espera:
+        raise HTTPException(429, f"Muitas tentativas erradas. Tente de novo em {-(-espera // 60)} min.")
+    _u, hash_ = admin_auth.credenciais(db)
+    if not admin_auth.confere_senha(body.senha, hash_ or ""):
+        admin_auth.registrar_falha(ip)
+        raise HTTPException(403, "Senha incorreta")
+    admin_auth.limpar_falhas(ip)
     caminho = backup.pacote_download()
     return FileResponse(caminho, media_type="application/zip", filename=os.path.basename(caminho),
                         background=BackgroundTask(shutil.rmtree, os.path.dirname(caminho), True))

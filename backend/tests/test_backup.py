@@ -39,10 +39,16 @@ def test_copia_antes_de_apagar_dados(client, admin, novo_aluno):
 def test_download_so_para_admin(client, admin):
     import io
     import zipfile
-    r = client.get("/api/admin/backup/baixar", headers=admin)
+    from conftest import SENHA_ADMIN, ip_unico
+    baixar = lambda senha, h=admin: client.post("/api/admin/backup/baixar", json={"senha": senha},
+                                                headers={**h, "X-Forwarded-For": ip_unico()} if h else {"X-Forwarded-For": ip_unico()})
+    r = baixar(SENHA_ADMIN)
     assert r.status_code == 200
     assert "attachment" in r.headers["content-disposition"] and ".zip" in r.headers["content-disposition"]
     z = zipfile.ZipFile(io.BytesIO(r.content))
     assert z.read("quadro.db")[:15] == b"SQLite format 3"      # banco + fotos/ no mesmo pacote
-    assert client.get("/api/admin/backup/baixar").status_code == 401
+    assert baixar("senha-errada").status_code == 403           # celular aberto no admin não basta
+    assert client.post("/api/admin/backup/baixar", json={}, headers=admin).status_code == 422
+    assert baixar(SENHA_ADMIN, h=None).status_code == 401      # sem login de admin
+    assert not client.get("/api/admin/backup/baixar", headers=admin).content.startswith(b"PK")   # GET antigo não entrega o zip
     assert client.get("/api/admin/backups", headers=admin).json()["backups"]

@@ -70,6 +70,3 @@ export async function sincronizarPush() {
 
 /** Admin: { inscritos } */
 export const statusPush = () => apiFetch("/admin/push");
-
-/** Admin: envia notificação de teste. { inscritos, enviados, falhas, removidos } */
-export const enviarTestePush = () => apiFetch("/admin/push/teste", { method: "POST" });

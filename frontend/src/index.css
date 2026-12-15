@@ -4011,3 +4011,41 @@ button.aviso-seguranca { cursor: pointer; }
 .page-voltar { min-height: 36px; padding-right: 10px; }
 /* ✕ do pódio: área de toque grande, mas sem caixa por cima da medalha */
 .podio-item .podio-del { top: 0; right: 0; padding: 0; background: transparent; border: none; color: var(--text-3); }
+
+/* ── Card de backup recolhido (components/BackupCard.jsx) ─────────────── */
+.backup-cabecalho {
+  width: 100%;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.backup-cabecalho .dash-card-titulo { display: flex; flex-direction: column; gap: 2px; }
+.backup-resumo { font-size: 12px; font-weight: 500; color: var(--text-2); }
+.backup-seta { color: var(--text-3); flex-shrink: 0; transition: transform .2s; }
+.backup-seta.aberta { transform: rotate(180deg); }
+.backup-baixar { display: flex; flex-direction: column; gap: 8px; }
+
+/* botão secundário (ação rara): contorno, sem destaque amarelo */
+.btn-contorno {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 14px;
+  background: transparent;
+  border: 1px solid var(--border-hi);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-contorno:disabled { opacity: 0.45; cursor: not-allowed; }
+.backup-recolhido { gap: 0; }
+.backup-recolhido .backup-cabecalho { border-bottom: none; }

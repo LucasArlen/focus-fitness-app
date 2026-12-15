@@ -118,6 +118,10 @@ class AdminLoginIn(BaseModel):
     password: str
 
 
+class SenhaIn(BaseModel):
+    senha: str
+
+
 class CredenciaisIn(BaseModel):
     senha_atual: str
     username: str

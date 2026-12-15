@@ -85,5 +85,6 @@ def test_migra_fotos_antigas_em_base64(client, admin):
 def test_backup_baixado_leva_as_fotos(client, admin, novo_aluno):
     _, aluno = novo_aluno()
     url = client.patch("/api/aluno/perfil", json={"foto": DATA_URL}, headers=aluno).json()["foto"]
-    z = zipfile.ZipFile(io.BytesIO(client.get("/api/admin/backup/baixar", headers=admin).content))
+    from conftest import SENHA_ADMIN
+    z = zipfile.ZipFile(io.BytesIO(client.post("/api/admin/backup/baixar", json={"senha": SENHA_ADMIN}, headers=admin).content))
     assert f"fotos/{url.rsplit('/', 1)[1]}" in z.namelist()
