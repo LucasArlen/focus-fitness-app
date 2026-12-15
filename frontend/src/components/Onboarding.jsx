@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { cadastrarAluno } from "../api/aluno";
 import QrScanner from "./QrScanner";
+import { Hand, CircleCheck, Camera } from "lucide-react";
 
 /** Lê ?c= da URL e limpa o parâmetro sem recarregar a página. */
 function lerCodigoConvite() {
@@ -96,7 +97,7 @@ export default function Onboarding({ onConfirm, onAdmin }) {
         >Focus Fitness</div>
 
         <div className="onboarding-body">
-          <span className="onboarding-icon">👋</span>
+          <span className="onboarding-icon"><Hand size="1em" aria-hidden="true" /></span>
           <h1 className="onboarding-titulo">Bem-vindo!</h1>
           <p className="onboarding-sub">Como você quer ser chamado no ranking?</p>
 
@@ -119,7 +120,7 @@ export default function Onboarding({ onConfirm, onAdmin }) {
             {/* Código de acesso */}
             {inviteCode ? (
               <div className="onboarding-codigo-ok">
-                <span>✅ Convite da academia confirmado</span>
+                <span><CircleCheck size={15} aria-hidden="true" /> Convite da academia confirmado</span>
                 <button type="button" className="onboarding-trocar-codigo"
                   onClick={() => { setInviteCode(""); localStorage.removeItem("invite_code"); }}>
                   Trocar
@@ -128,7 +129,7 @@ export default function Onboarding({ onConfirm, onAdmin }) {
             ) : (
               <div className="onboarding-codigo-wrap">
                 <button type="button" className="onboarding-qr-btn" onClick={() => setQrAberto(true)}>
-                  📷  Escanear QR code
+                  <Camera size={16} aria-hidden="true" /> Escanear QR code
                 </button>
                 <div className="onboarding-ou"><span />ou<span /></div>
                 <input

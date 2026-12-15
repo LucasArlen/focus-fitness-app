@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { postTreino, getTreinoPorData } from "../api/treino";
 import { getHistorico, getTreino } from "../api/ranking";
 import { getBanco } from "../api/banco";
+import { capitalizar } from "../utils/texto";
+import { Trophy, Clapperboard } from "lucide-react";
 
 function fmtData(data) {
   const [a, m, d] = data.split("-");
-  return new Date(Number(a), Number(m) - 1, Number(d))
-    .toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" });
+  return capitalizar(new Date(Number(a), Number(m) - 1, Number(d))
+    .toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" }));
 }
 
 let nextId = 1000;
@@ -159,7 +161,7 @@ export default function Admin({ onLogout, onVoltar }) {
                       <span className="treino-picker-data">{fmtData(t.data)}</span>
                       <span className="treino-picker-info">
                         {t.total_blocos} blocos · {t.total_exercicios} ex.
-                        {t.desafio_nome ? ` · 🏆` : ""}
+                        {t.desafio_nome && <> · <Trophy size={12} aria-hidden="true" /></>}
                       </span>
                     </button>
                   ))}
@@ -216,7 +218,7 @@ export default function Admin({ onLogout, onVoltar }) {
                       className={`btn-icon video-toggle ${linha.video_url ? "tem-video" : ""}`}
                       title="Vídeo de demonstração"
                       onClick={() => updateLinha(bloco.id, linha.id, "_videoAberto", !linha._videoAberto)}
-                    >🎬</button>
+                    ><Clapperboard size="1em" aria-hidden="true" /></button>
                     <button className="btn-icon danger" onClick={() => removeLinha(bloco.id, linha.id)}>✕</button>
                   </div>
                   {linha._videoAberto && (
@@ -240,7 +242,7 @@ export default function Admin({ onLogout, onVoltar }) {
         <div className="bloco-card admin-desafio">
           <div className="bloco-header">
             <div className="bloco-accent" />
-            <span className="bloco-nome">🏆 Desafio do Dia</span>
+            <span className="bloco-nome"><Trophy size={14} aria-hidden="true" /> Desafio do Dia</span>
           </div>
           <div style={{ padding: "12px 14px" }}>
             <input list="banco" className="input-desafio" placeholder="Ex: Agachamento c/ Salto — max repetições"

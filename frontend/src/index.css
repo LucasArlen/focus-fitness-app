@@ -53,8 +53,8 @@ html.tema-claro {
   --text-2:      #555555;
   --text-3:      #999999;
 
-  --accent:      #c8d900;
-  --accent-fill: #c8d900;
+  --accent:      #5c6a00;   /* texto, ícones e bordas: contraste ≥ 4,5:1 no fundo claro */
+  --accent-fill: #c8d900;   /* fundos de botão (texto escuro por cima) */
   --accent-dim:  rgba(180,195,0,0.12);
   --accent-glow: rgba(180,195,0,0.22);
 
@@ -178,7 +178,7 @@ html.tema-claro .app-header {
 .bloco-accent {
   width: 4px;
   height: 20px;
-  background: var(--accent);
+  background: var(--accent-fill);
   border-radius: 3px;
   flex-shrink: 0;
 }
@@ -409,7 +409,7 @@ html.tema-claro .app-header {
 .video-modal-abrir-btn {
   display: inline-block;
   padding: 13px 28px;
-  background: var(--accent);
+  background: var(--accent-fill);
   color: #000;
   font-size: 15px;
   font-weight: 700;
@@ -648,7 +648,7 @@ html.tema-claro .bottom-nav {
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-fill);
   opacity: 0;
   transition: opacity 0.15s;
 }
@@ -770,7 +770,6 @@ html.tema-claro .bottom-nav {
   font-size: 13px;
   font-weight: 700;
   color: var(--text);
-  text-transform: capitalize;
 }
 
 .treino-picker-info {
@@ -867,7 +866,7 @@ html.tema-claro .bottom-nav {
   white-space: nowrap;
 }
 
-.ds-label.ativo { background: var(--accent); border-color: var(--accent); color: #000; }
+.ds-label.ativo { background: var(--accent-fill); border-color: var(--accent); color: #000; }
 
 .btn-add-linha {
   background: none;
@@ -899,7 +898,7 @@ html.tema-claro .bottom-nav {
 .btn-add-bloco:hover { background: var(--accent-glow); }
 
 .btn-publicar {
-  background: var(--accent);
+  background: var(--accent-fill);
   border: none;
   border-radius: var(--radius-sm);
   color: #000;
@@ -1703,7 +1702,7 @@ html.tema-claro .bottom-nav {
   height: 34px;
   border-radius: 8px;
   border: none;
-  background: var(--accent);
+  background: var(--accent-fill);
   color: #000;
   font-size: 16px;
   cursor: pointer;
@@ -2157,7 +2156,7 @@ html.tema-claro .bottom-nav {
 .vou-strip-chevron { font-size: 11px; color: var(--text-3); }
 
 .vou-strip-btn {
-  background: var(--accent);
+  background: var(--accent-fill);
   border: none;
   border-radius: var(--radius-xs);
   color: #000;
@@ -2240,7 +2239,7 @@ html.tema-claro .bottom-nav {
   flex-shrink: 0;
 }
 
-.status-toggle-track.on { background: var(--accent); border-color: var(--accent); }
+.status-toggle-track.on { background: var(--accent-fill); border-color: var(--accent); }
 
 .status-toggle-thumb {
   position: absolute;
@@ -2380,7 +2379,7 @@ html.tema-claro .bottom-nav {
 
 .hist-row    { display: flex; align-items: center; gap: 10px; padding: 14px 16px; }
 .hist-info   { flex: 1; display: flex; flex-direction: column; gap: 2px; }
-.hist-data   { font-size: 15px; font-weight: 600; color: var(--text); text-transform: capitalize; }
+.hist-data   { font-size: 15px; font-weight: 600; color: var(--text); }
 .hist-blocos { font-size: 12px; color: var(--text-3); }
 
 .hist-desafio {
@@ -2552,7 +2551,7 @@ html.tema-claro .bottom-nav {
    Modo Aula
 ───────────────────────────────────────────────────────────── */
 .dash-action-btn-destaque {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: #000;
   font-weight: 800;
   border-top-color: transparent;
@@ -2724,7 +2723,7 @@ html.tema-claro .bottom-nav {
   outline: none;
 }
 .modoaula-ok {
-  background: var(--accent);
+  background: var(--accent-fill);
   border: none;
   border-radius: 8px;
   color: #000;
@@ -2814,7 +2813,7 @@ html.tema-claro .bottom-nav {
 }
 
 .notif-banner-btn {
-  background: var(--accent);
+  background: var(--accent-fill);
   border: none;
   border-radius: var(--radius-xs);
   color: #000;
@@ -2868,7 +2867,7 @@ html.tema-claro .bottom-nav {
   line-height: 1.4;
 }
 .install-banner-btn {
-  background: var(--accent);
+  background: var(--accent-fill);
   color: #000;
   border: none;
   border-radius: 6px;
@@ -2911,7 +2910,7 @@ html.tema-claro .bottom-nav {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-fill);
   color: #000;
   font-size: 20px;
   font-weight: 800;
@@ -3191,7 +3190,7 @@ html.tema-claro .bottom-nav {
   position: absolute;
   bottom: 2px;
   right: 2px;
-  background: var(--accent);
+  background: var(--accent-fill);
   color: #000;
   border-radius: 50%;
   width: 22px;
@@ -3375,7 +3374,7 @@ html.tema-claro .bottom-nav {
   font-size: 9px;
   font-weight: 800;
   letter-spacing: .06em;
-  background: var(--accent);
+  background: var(--accent-fill);
   color: #000;
   border-radius: 4px;
   padding: 1px 5px;
@@ -3426,7 +3425,7 @@ html.tema-claro .bottom-nav {
 .perfil-install-btn {
   flex-shrink: 0;
   padding: 8px 16px;
-  background: var(--accent);
+  background: var(--accent-fill);
   border: none;
   border-radius: var(--radius-sm);
   color: #000;
@@ -3725,7 +3724,7 @@ html.tema-claro .bottom-nav {
 .aviso-salvar-btn {
   width: 100%;
   padding: 14px;
-  background: var(--accent);
+  background: var(--accent-fill);
   border: none;
   border-radius: var(--radius);
   color: #000;
@@ -3783,3 +3782,26 @@ html.tema-claro .bottom-nav {
   color: var(--text-2);
 }
 .chamada-codigo strong { color: var(--accent); letter-spacing: 0.08em; font-size: 14px; }
+
+/* ── Ícones lucide no lugar de emojis ─────────────────────────────────── */
+/* alinhados ao texto quando aparecem no meio de uma frase ou botão */
+svg.lucide { vertical-align: -0.15em; flex-shrink: 0; }
+
+/* selo de 1º/2º/3º lugar (substitui 🥇🥈🥉); tamanho = font-size do pai */
+.medalha-selo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.1em;
+  height: 1.1em;
+  border-radius: 50%;
+  vertical-align: middle;
+  color: #1a1a1a;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: inset 0 -0.08em 0 rgba(0,0,0,0.18);
+}
+.medalha-selo > span { font-size: 0.58em; font-variant-numeric: tabular-nums; }
+.medalha-1 { background: linear-gradient(160deg, #ffe17a, #f2b632); }
+.medalha-2 { background: linear-gradient(160deg, #eef1f5, #b9c1cc); }
+.medalha-3 { background: linear-gradient(160deg, #f0b98d, #c47a45); }

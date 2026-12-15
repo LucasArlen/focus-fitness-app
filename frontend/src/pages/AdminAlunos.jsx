@@ -129,7 +129,7 @@ export default function AdminAlunos({ onVoltar }) {
                       onClick={() => { if (!editando && !toggling.has(nome)) togglePresenca(nome, presente); }}
                     >
                       <span className="chamada-check">
-                        {toggling.has(nome) ? "⏳" : presente ? "✓" : ""}
+                        {toggling.has(nome) ? "…" : presente ? "✓" : ""}
                       </span>
 
                       <div className="chamada-info">

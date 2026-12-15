@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getPerfil, updatePerfil, gerarCodigoAcesso } from "../api/aluno";
-import { Bell, Calendar, Flame, KeyRound, Trophy, Smartphone } from "lucide-react";
+import { Bell, Calendar, Flame, KeyRound, Trophy, Smartphone, Save } from "lucide-react";
 
 // ── Detecção de ambiente de instalação ──────────────────────────────────────
 const _standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
@@ -208,7 +208,7 @@ export default function Perfil({ nome, apelido, onSalvarApelido, onSalvarFoto, o
 
         {fotoAlterada && (
           <button className="dash-action-btn dash-action-btn-destaque" onClick={salvar} disabled={salvando}>
-            {salvando ? "Salvando..." : "💾  Salvar foto"}
+            {salvando ? "Salvando..." : <><Save size={15} aria-hidden="true" /> Salvar foto</>}
           </button>
         )}
 

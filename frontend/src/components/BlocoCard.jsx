@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getReacoes, toggleReacao } from "../api/reacao";
+import { Clapperboard, SmilePlus } from "lucide-react";
 
 const EMOJIS = ["🔥", "💀", "❤️", "😅", "💪"];
 
@@ -118,7 +119,7 @@ function VideoModal({ url, titulo, onFechar }) {
           <YouTubePlayer videoId={yt.id} vertical={yt.vertical} />
         ) : (
           <div className="video-modal-externo">
-            <span className="video-modal-icon">🎬</span>
+            <span className="video-modal-icon"><Clapperboard size="1em" aria-hidden="true" /></span>
             <p className="video-modal-hint">Vídeo em link externo</p>
             <a
               className="video-modal-abrir-btn"
@@ -160,11 +161,11 @@ function LinhaItem({ linha, reacao, onToggle }) {
                 title="Ver demonstração"
                 onClick={e => { e.stopPropagation(); setVideoAberto(true); }}
               >
-                🎬
+                <Clapperboard size="1em" aria-hidden="true" />
               </button>
             )}
             {semReacoes && !linha.video_url && (
-              <span className="reacao-hint" title="Toque para reagir">😀</span>
+              <span className="reacao-hint" title="Toque para reagir"><SmilePlus size="1em" aria-hidden="true" /></span>
             )}
           </div>
         </div>

@@ -5,24 +5,28 @@ import { getAvisos } from "../api/aviso";
 import { getStatus } from "../api/academia";
 import { freqMes, calcStreak } from "../hooks/useAluno";
 import { Dumbbell, Megaphone, Trophy, Calendar, Flame, ChevronRight } from "lucide-react";
+import { capitalizar } from "../utils/texto";
+import Icone from "../components/Icone";
+import Medalha from "../components/Medalha";
+import { STATUS_ICONE, AVISO_ICONE } from "../utils/icones";
 
 const STATUS_CFG = {
-  vazio:     { label: "bem vazia",  emoji: "😌", cor: "#64b5f6" },
-  tranquilo: { label: "tranquila",  emoji: "👌", cor: "#4cd964" },
-  cheio:     { label: "cheia",      emoji: "🔥", cor: "#ff9800" },
-  lotado:    { label: "lotada",     emoji: "🚨", cor: "#ff5252" },
+  vazio:     { label: "bem vazia", cor: "#64b5f6" },
+  tranquilo: { label: "tranquila", cor: "#4cd964" },
+  cheio:     { label: "cheia", cor: "#ff9800" },
+  lotado:    { label: "lotada", cor: "#ff5252" },
 };
 
 const CAT_CFG = {
-  aviso:   { emoji: "📢", cor: "#64b5f6" },
-  evento:  { emoji: "🏃", cor: "#e8ff47" },
-  feriado: { emoji: "🎉", cor: "#ff9800" },
+  aviso:   { cor: "#64b5f6" },
+  evento:  { cor: "var(--accent)" },
+  feriado: { cor: "#ff9800" },
 };
 
 function fmt(dataStr) {
   const [a, m, d] = dataStr.split("-");
-  return new Date(Number(a), Number(m) - 1, Number(d))
-    .toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" });
+  return capitalizar(new Date(Number(a), Number(m) - 1, Number(d))
+    .toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" }));
 }
 
 export default function Inicio({ nome, apelido, foto, onVerTreino, onVerAvisos, onVerPerfil, onLogoStart, onLogoEnd }) {
@@ -117,7 +121,7 @@ export default function Inicio({ nome, apelido, foto, onVerTreino, onVerAvisos, 
         {/* ── STATUS DA ACADEMIA ── */}
         {acadStatus && STATUS_CFG[acadStatus] && (
           <div className="inicio-status-pill" style={{ color: STATUS_CFG[acadStatus].cor, borderColor: STATUS_CFG[acadStatus].cor + "44" }}>
-            <span>{STATUS_CFG[acadStatus].emoji}</span>
+            <Icone de={STATUS_ICONE[acadStatus]} />
             <span>Academia {STATUS_CFG[acadStatus].label} agora</span>
           </div>
         )}
@@ -142,7 +146,7 @@ export default function Inicio({ nome, apelido, foto, onVerTreino, onVerAvisos, 
             <>
               <p className="inicio-card-sub">
                 {fmt(treino.data)} · {treino.blocos.length} bloco{treino.blocos.length !== 1 ? "s" : ""} · {totalExercicios} exercício{totalExercicios !== 1 ? "s" : ""}
-                {treino.desafio ? " · 🏆" : ""}
+                {treino.desafio && <> · <Trophy size={12} aria-hidden="true" style={{ verticalAlign: "-1px" }} /></>}
               </p>
               <p className="inicio-card-cta">
                 {treinoRelativo === "hoje"    ? "Ver treino →"          :
@@ -169,20 +173,20 @@ export default function Inicio({ nome, apelido, foto, onVerTreino, onVerAvisos, 
               <span className="inicio-card-titulo">Campeão do mês</span>
             </div>
             <div className="inicio-campeao">
-              <span className="inicio-campeao-medal">🥇</span>
+              <span className="inicio-campeao-medal"><Medalha pos={0} /></span>
               <span className="inicio-campeao-nome">{campeao.nome.split(" ")[0]}</span>
               <span className="inicio-campeao-reps">{campeao.total.toFixed(0)} reps</span>
             </div>
             {ranking[1] && (
               <div className="inicio-campeao inicio-campeao-2">
-                <span className="inicio-campeao-medal">🥈</span>
+                <span className="inicio-campeao-medal"><Medalha pos={1} /></span>
                 <span className="inicio-campeao-nome">{ranking[1].nome.split(" ")[0]}</span>
                 <span className="inicio-campeao-reps">{ranking[1].total.toFixed(0)} reps</span>
               </div>
             )}
             {ranking[2] && (
               <div className="inicio-campeao inicio-campeao-3">
-                <span className="inicio-campeao-medal">🥉</span>
+                <span className="inicio-campeao-medal"><Medalha pos={2} /></span>
                 <span className="inicio-campeao-nome">{ranking[2].nome.split(" ")[0]}</span>
                 <span className="inicio-campeao-reps">{ranking[2].total.toFixed(0)} reps</span>
               </div>
@@ -204,7 +208,7 @@ export default function Inicio({ nome, apelido, foto, onVerTreino, onVerAvisos, 
               const cfg = CAT_CFG[a.categoria] || CAT_CFG.aviso;
               return (
                 <div key={a.id} className="inicio-aviso-item" onClick={onVerAvisos}>
-                  <span className="inicio-aviso-emoji" style={{ color: cfg.cor }}>{cfg.emoji}</span>
+                  <span className="inicio-aviso-emoji" style={{ color: cfg.cor }}><Icone de={AVISO_ICONE[a.categoria] || AVISO_ICONE.aviso} /></span>
                   <span className="inicio-aviso-titulo">{a.titulo}</span>
                 </div>
               );

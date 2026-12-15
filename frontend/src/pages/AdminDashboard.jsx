@@ -1,18 +1,21 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "../api/client";
-import { ClipboardList, Users, Trophy, MapPin, Link2, KeyRound, Eye, EyeOff, RefreshCw } from "lucide-react";
+import { ClipboardList, Users, Trophy, MapPin, Link2, KeyRound, Eye, EyeOff, RefreshCw, Pencil, Plus, Target, Share2, TriangleAlert } from "lucide-react";
 import { getTreinoHoje, getSemana } from "../api/treino";
 import { getDesafioHoje } from "../api/desafio";
 import { getChamada, marcarPresenca } from "../api/presenca";
 import { getStatus, putStatus } from "../api/academia";
 import { getInvite, regenerarConvite } from "../api/invite";
+import { capitalizar } from "../utils/texto";
+import Icone from "../components/Icone";
+import { STATUS_ICONE } from "../utils/icones";
 
 const STATUS_OPCOES = [
-  { val: "vazio",     label: "Vago",      emoji: "😌" },
-  { val: "tranquilo", label: "Tranquilo", emoji: "👌" },
-  { val: "cheio",     label: "Cheio",     emoji: "🔥" },
-  { val: "lotado",    label: "Lotado",    emoji: "🚨" },
-  { val: "fechado",   label: "Fechado",   emoji: "🔒" },
+  { val: "vazio",     label: "Vago" },
+  { val: "tranquilo", label: "Tranquilo" },
+  { val: "cheio",     label: "Cheio" },
+  { val: "lotado",    label: "Lotado" },
+  { val: "fechado",   label: "Fechado" },
 ];
 
 export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula, onLogout, onVerComoAluno }) {
@@ -117,9 +120,9 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
     finally { setSalvandoStatus(false); }
   }
 
-  const hoje = new Date().toLocaleDateString("pt-BR", {
+  const hoje = capitalizar(new Date().toLocaleDateString("pt-BR", {
     weekday: "long", day: "numeric", month: "long",
-  });
+  }));
   const totalExercicios = treino?.blocos.reduce((a, b) => a + b.linhas.length, 0) ?? 0;
   const pontuacoes      = desafio?.pontuacoes?.length ?? 0;
 
@@ -145,7 +148,7 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
       </header>
 
       <main className="feed">
-        <p className="data-header" style={{ textTransform: "capitalize", paddingTop: 4 }}>
+        <p className="data-header" style={{ paddingTop: 4 }}>
           {hoje}
         </p>
 
@@ -217,7 +220,7 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
           )}
 
           <button className="dash-action-btn" onClick={onEditarTreino}>
-            {treino ? "✏️  Editar treino" : "➕  Criar treino"}
+            {treino ? <><Pencil size={15} aria-hidden="true" /> Editar treino</> : <><Plus size={15} aria-hidden="true" /> Criar treino</>}
           </button>
         </div>
 
@@ -255,7 +258,7 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
               )}
 
               <button className="dash-action-btn dash-action-btn-destaque" onClick={onModoAula} style={{ width: "100%" }}>
-                🎯  Abrir Modo Aula
+                <Target size={16} aria-hidden="true" /> Abrir Modo Aula
               </button>
             </>
           )}
@@ -301,7 +304,7 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
                     className={`status-opcao-btn ${status.status === op.val ? "ativo" : ""}`}
                     disabled={salvandoStatus}
                     onClick={() => atualizarStatus(true, op.val)}>
-                    <span className="status-opcao-emoji">{op.emoji}</span>
+                    <span className="status-opcao-emoji"><Icone de={STATUS_ICONE[op.val]} /></span>
                     <span className="status-opcao-label">{op.label}</span>
                   </button>
                 ))}
@@ -340,7 +343,7 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
 
                 <div className="invite-qr-actions">
                   <button className="invite-qr-btn" onClick={compartilharLink}>
-                    {linkCopiado ? "✓ Copiado" : "📤 Compartilhar link"}
+                    {linkCopiado ? "✓ Copiado" : <><Share2 size={14} aria-hidden="true" /> Compartilhar link</>}
                   </button>
                   <button className="invite-qr-btn" onClick={compartilharQR}>
                     ⬆️ Salvar QR
@@ -353,7 +356,7 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
                   </button>
                 ) : (
                   <div className="invite-regen-confirm">
-                    <span className="invite-regen-aviso">⚠️ O link atual vai parar de funcionar.</span>
+                    <span className="invite-regen-aviso"><TriangleAlert size={14} aria-hidden="true" /> O link atual vai parar de funcionar.</span>
                     <div className="invite-regen-acoes">
                       <button className="invite-qr-btn danger" onClick={handleRegenar} disabled={regenerando}>
                         {regenerando ? "..." : "Confirmar"}
@@ -435,7 +438,7 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
           }}
           disabled={seedando}
         >
-          {seedando ? "Criando..." : "👥 Popular 100 alunos de teste"}
+          {seedando ? "Criando..." : <><Users size={14} aria-hidden="true" /> Popular 100 alunos de teste</>}
         </button>
         {seedStatus && <p className="dash-seed-status">{seedStatus}</p>}
 

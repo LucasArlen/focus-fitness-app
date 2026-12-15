@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Smartphone } from "lucide-react";
 
 const DISMISSED_KEY = "install_banner_dismissed";
 
@@ -47,7 +48,7 @@ export default function InstallBanner() {
   if (promptEvt) {
     return (
       <div className="install-banner">
-        <span className="install-banner-icon">📲</span>
+        <span className="install-banner-icon"><Smartphone size="1em" aria-hidden="true" /></span>
         <span className="install-banner-texto">Instale o app na tela início</span>
         <button
           className="install-banner-btn"
@@ -77,7 +78,7 @@ export default function InstallBanner() {
   if (mostrarIOS) {
     return (
       <div className="install-banner install-banner-ios">
-        <span className="install-banner-icon">📲</span>
+        <span className="install-banner-icon"><Smartphone size="1em" aria-hidden="true" /></span>
         <div className="install-banner-ios-texto">
           <span>Instale o app:</span>
           <span>toque em <strong>⬆</strong> e depois <strong>"Adicionar à Tela de Início"</strong></span>

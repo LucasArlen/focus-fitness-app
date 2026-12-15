@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getChamada, marcarPresenca, desmarcarPresenca } from "../api/presenca";
 import { getDesafioHoje, postPontuacao, deletePontuacao, fecharDesafio } from "../api/desafio";
+import { Users, Trophy, Flag } from "lucide-react";
 
 export default function AdminModoAula({ onVoltar, onVerAlunos }) {
   const [chamada,   setChamada]   = useState([]);
@@ -106,7 +107,7 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <span className="dash-badge ok">{presentes.length}/{chamada.length}</span>
           {onVerAlunos && (
-            <button className="btn-logout" onClick={onVerAlunos} title="Ver todos os alunos">👥</button>
+            <button className="btn-logout" onClick={onVerAlunos} title="Ver todos os alunos"><Users size={16} aria-hidden="true" /></button>
           )}
         </div>
       </header>
@@ -118,7 +119,7 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
           <input
             ref={inputRef}
             className="chamada-busca modoaula-busca"
-            placeholder="🔍  Aluno chegou? Buscar..."
+            placeholder="Aluno chegou? Buscar..."
             value={busca}
             onChange={e => setBusca(e.target.value)}
             autoComplete="off"
@@ -132,7 +133,7 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
                   disabled={marcando === a.nome}
                   onClick={() => marcarAluno(a.nome)}
                 >
-                  {marcando === a.nome ? "⏳" : "✓"} {a.nome}
+                  {marcando === a.nome ? "…" : "✓"} {a.nome}
                 </button>
               ))}
             </div>
@@ -145,7 +146,7 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
         {/* ── Label do desafio ── */}
         {desafio && (
           <div className="modoaula-desafio-label">
-            <span>🏆 {desafio.nome}</span>
+            <span><Trophy size={14} aria-hidden="true" /> {desafio.nome}</span>
             {desafio.fechado
               ? <span className="dash-badge ok">Encerrado</span>
               : totalComScore > 0 && <span className="dash-badge aberto">{totalComScore} anotados</span>
@@ -202,7 +203,7 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
                           disabled={salvando === a.nome || !valorEdit.trim()}
                           onClick={() => salvarScore(a.nome)}
                         >
-                          {salvando === a.nome ? "⏳" : "✓"}
+                          {salvando === a.nome ? "…" : "✓"}
                         </button>
                         <button className="modoaula-cancel" onClick={() => { setEditando(null); setValorEdit(""); }}>
                           ✕
@@ -236,7 +237,7 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
           <div style={{ marginTop: 8 }}>
             {!confirmandoFechar ? (
               <button className="btn-fechar-desafio" onClick={() => setConfirmandoFechar(true)}>
-                🏁 Encerrar e publicar ranking
+                <Flag size={15} aria-hidden="true" /> Encerrar e publicar ranking
               </button>
             ) : (
               <div className="desafio-confirm-fechar">

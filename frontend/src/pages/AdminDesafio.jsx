@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { deletePontuacao, fecharDesafio, getDesafioHoje, postPontuacao } from "../api/desafio";
 import { getRankingMensal, getEvolucaoAluno } from "../api/ranking";
 import { getChamada } from "../api/presenca";
-import { Trophy, Share2, Medal } from "lucide-react";
+import { Trophy, Share2, Medal, User, CircleCheck, Flag, CalendarDays, ChartColumn } from "lucide-react";
+import { capitalizar } from "../utils/texto";
+import Medalha from "../components/Medalha";
 
-const MEDALHAS = ["🥇", "🥈", "🥉"];
 const numVal = v => parseFloat(v) || 0;
 
 // Retorna Set dos primeiros nomes que aparecem mais de uma vez na lista
@@ -263,7 +264,7 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
           >Focus Fitness</span>
         {isAdmin
           ? <span className="admin-badge">Desafio</span>
-          : nomeAluno && <span className="aluno-chip">👤 {nomeAluno}</span>
+          : nomeAluno && <span className="aluno-chip"><User size={12} aria-hidden="true" /> {nomeAluno}</span>
         }
       </header>
 
@@ -293,7 +294,7 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
 
             {estadoHoje === "vazio" && (
               <div className="estado-vazio">
-                <span className="estado-vazio-icon">🏆</span>
+                <span className="estado-vazio-icon"><Trophy size="1em" aria-hidden="true" /></span>
                 <p className="estado-vazio-titulo">Nenhum desafio hoje</p>
                 <p className="estado-vazio-sub">Publique um treino com desafio na aba Admin.</p>
               </div>
@@ -341,7 +342,7 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
                     )}
 
                     {presentesSemScore.length === 0 && chamada.filter(a => a.presente).length > 0 && (
-                      <p className="desafio-todos-ok">✅ Todos os presentes foram pontuados</p>
+                      <p className="desafio-todos-ok"><CircleCheck size={15} aria-hidden="true" /> Todos os presentes foram pontuados</p>
                     )}
 
                     {/* Formulário */}
@@ -375,7 +376,7 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
                       {ranking.slice(0, 3).map((p, i) => (
                         <div key={p.id}
                           className={`podio-item pos-${i + 1} ${euSou(p.aluno_nome, nomeAluno) ? "meu-podio" : ""}`}>
-                          <span className="podio-medalha">{MEDALHAS[i]}</span>
+                          <span className="podio-medalha"><Medalha pos={i} /></span>
                           <span className="podio-nome">{exibir(p.aluno_nome, dupHoje)}</span>
                           {apelidoMap[p.aluno_nome] && <span className="apelido-sub" style={{ fontSize: 10, textAlign: "center" }}>{apelidoMap[p.aluno_nome]}</span>}
                           <span className="podio-valor">{p.valor}</span>
@@ -418,7 +419,7 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
                   <div style={{ padding: "0 14px 14px" }}>
                     {!confirmandoFechar ? (
                       <button className="btn-fechar-desafio" onClick={() => setConfirmandoFechar(true)}>
-                        🏁 Encerrar e publicar ranking
+                        <Flag size={15} aria-hidden="true" /> Encerrar e publicar ranking
                       </button>
                     ) : (
                       <div className="desafio-confirm-fechar">
@@ -443,10 +444,10 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
             {!isAdmin && nomeAluno && estadoAnual === "ok" && (
               <div className="meu-desempenho-card">
                 <div className="meu-desempenho-header">
-                  <span className="meu-desempenho-nome">👤 {nomeAluno}</span>
+                  <span className="meu-desempenho-nome"><User size={14} aria-hidden="true" /> {nomeAluno}</span>
                   {freqMes > 0 && (
                     <span className="meu-desempenho-freq">
-                      🗓 {freqMes} {freqMes === 1 ? "dia" : "dias"} em {nomeAtual}
+                      <CalendarDays size={12} aria-hidden="true" /> {freqMes} {freqMes === 1 ? "dia" : "dias"} em {nomeAtual}
                     </span>
                   )}
                 </div>
@@ -455,7 +456,7 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
                   <div className="meu-stat-grid">
                     <div className="meu-stat">
                       <span className="meu-stat-valor">
-                        {meuIdx === 0 ? "🥇" : meuIdx === 1 ? "🥈" : meuIdx === 2 ? "🥉" : `${meuIdx + 1}º`}
+                        {meuIdx >= 0 && meuIdx < 3 ? <Medalha pos={meuIdx} /> : `${meuIdx + 1}º`}
                       </span>
                       <span className="meu-stat-label">Posição</span>
                     </div>
@@ -474,7 +475,7 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
                   </div>
                 ) : (
                   <p className="meu-desempenho-vazio">
-                    Participe dos desafios para aparecer no ranking 💪
+                    Participe dos desafios para aparecer no ranking
                   </p>
                 )}
               </div>
@@ -485,12 +486,12 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
               <div className="bloco-card desafio-card ranking-passado-card">
                 <div className="bloco-header">
                   <div className="bloco-accent" />
-                  <span className="bloco-nome">🏅 Melhores de {nomePassado}</span>
+                  <span className="bloco-nome"><Medal size={14} aria-hidden="true" /> Melhores de {nomePassado}</span>
                 </div>
                 <ol className="ranking-list ranking-rest" style={{ padding: "8px 12px 12px" }}>
                   {rankingPassado.slice(0, 3).map((a, i) => (
                     <li key={a.nome} className={`ranking-item pos-${i + 1} ${euSou(a.nome, nomeAluno) ? "minha-linha" : ""}`}>
-                      <span className="medalha">{MEDALHAS[i]}</span>
+                      <span className="medalha"><Medalha pos={i} /></span>
                       <div style={{ flex: 1 }}>
                         <span className="ranking-nome">{exibir(a.nome, dupPassado)}</span>
                         {a.apelido && <span className="apelido-sub">{a.apelido}</span>}
@@ -505,7 +506,7 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
               </div>
             )}
 
-            <p className="data-header" style={{ textAlign: "center", paddingTop: 4, textTransform: "capitalize" }}>
+            <p className="data-header" style={{ textAlign: "center", paddingTop: 4 }}>
               Ranking de {nomeAtual}
             </p>
 
@@ -515,7 +516,7 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
 
             {estadoAnual === "ok" && anual.length === 0 && (
               <div className="estado-vazio">
-                <span className="estado-vazio-icon">📊</span>
+                <span className="estado-vazio-icon"><ChartColumn size="1em" aria-hidden="true" /></span>
                 <p className="estado-vazio-titulo">Nenhum dado ainda</p>
                 <p className="estado-vazio-sub">Lance pontuações nos desafios do dia para formar o ranking.</p>
               </div>
@@ -525,7 +526,7 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
               <div className="bloco-card desafio-card">
                 <div className="bloco-header">
                   <div className="bloco-accent" />
-                  <span className="bloco-nome" style={{ textTransform: "capitalize" }}>🏆 {nomeAtual}</span>
+                  <span className="bloco-nome"><Trophy size={14} aria-hidden="true" /> {capitalizar(nomeAtual)}</span>
                 </div>
                 <ol className="ranking-list ranking-rest" style={{ padding: "12px", maxHeight: 400, overflowY: "auto" }}>
                   {anual.map((a, i) => (
@@ -533,7 +534,7 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
                       className={`ranking-item pos-${i + 1} ${euSou(a.nome, nomeAluno) ? "minha-linha" : ""}`}
                       style={{ cursor: "pointer" }}
                       onClick={() => verEvolucao(a.nome)}>
-                      <span className="medalha">{MEDALHAS[i] ?? `${i + 1}º`}</span>
+                      <span className="medalha">{i < 3 ? <Medalha pos={i} /> : `${i + 1}º`}</span>
                       <div style={{ flex: 1 }}>
                         <p className="ranking-nome">{exibir(a.nome, dupAnual)}</p>
                         {a.apelido && <span className="apelido-sub">{a.apelido}</span>}

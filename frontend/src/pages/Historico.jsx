@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
 import { getHistorico, getTreino } from "../api/ranking";
+import { capitalizar } from "../utils/texto";
+import { User, WifiOff, CalendarDays, Trophy } from "lucide-react";
+import Medalha from "../components/Medalha";
 
 function fmt(data) {
   const [a, m, d] = data.split("-");
-  return new Date(Number(a), Number(m) - 1, Number(d))
-    .toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" });
+  return capitalizar(new Date(Number(a), Number(m) - 1, Number(d))
+    .toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" }));
 }
 
 export default function Historico({ nomeAluno, onLogoStart, onLogoEnd }) {
@@ -45,7 +48,7 @@ export default function Historico({ nomeAluno, onLogoStart, onLogoEnd }) {
             onTouchCancel={onLogoEnd}
             onContextMenu={e => e.preventDefault()}
           >Focus Fitness</span>
-        {nomeAluno && <span className="aluno-chip">👤 {nomeAluno}</span>}
+        {nomeAluno && <span className="aluno-chip"><User size={12} aria-hidden="true" /> {nomeAluno}</span>}
       </header>
 
       <main className="feed">
@@ -58,7 +61,7 @@ export default function Historico({ nomeAluno, onLogoStart, onLogoEnd }) {
 
         {estado === "erro" && (
           <div className="estado-vazio">
-            <span className="estado-vazio-icon">📡</span>
+            <span className="estado-vazio-icon"><WifiOff size="1em" aria-hidden="true" /></span>
             <p className="estado-vazio-titulo">Sem conexão</p>
             <p className="estado-vazio-sub">Verifique sua internet e tente novamente.</p>
           </div>
@@ -66,7 +69,7 @@ export default function Historico({ nomeAluno, onLogoStart, onLogoEnd }) {
 
         {estado === "ok" && lista.length === 0 && (
           <div className="estado-vazio">
-            <span className="estado-vazio-icon">📅</span>
+            <span className="estado-vazio-icon"><CalendarDays size="1em" aria-hidden="true" /></span>
             <p className="estado-vazio-titulo">Nenhum treino ainda</p>
             <p className="estado-vazio-sub">Os treinos publicados vão aparecer aqui.</p>
           </div>
@@ -100,7 +103,7 @@ export default function Historico({ nomeAluno, onLogoStart, onLogoEnd }) {
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
                   {item.desafio_nome && (
-                    <span className="hist-desafio">🏆 {item.desafio_nome}</span>
+                    <span className="hist-desafio"><Trophy size={11} aria-hidden="true" /> {item.desafio_nome}</span>
                   )}
                   {item.meu_resultado && (
                     <span className="hist-meu-resultado">{item.meu_resultado} reps</span>
@@ -117,7 +120,7 @@ export default function Historico({ nomeAluno, onLogoStart, onLogoEnd }) {
                     <>
                       {treino.desafio && (
                         <div className="hist-desafio-detalhe">
-                          <span className="hist-desafio-titulo">🏆 {treino.desafio.nome}</span>
+                          <span className="hist-desafio-titulo"><Trophy size={13} aria-hidden="true" /> {treino.desafio.nome}</span>
                           {meuResultado ? (
                             <div className="hist-desafio-resultado">
                               <span className="hist-resultado-label">Seu resultado</span>
@@ -128,7 +131,7 @@ export default function Historico({ nomeAluno, onLogoStart, onLogoEnd }) {
                                 const pos = sorted.findIndex(
                                   p => p.aluno_nome.trim().toLowerCase() === (nomeAluno ?? "").trim().toLowerCase()
                                 );
-                                const medalha = ["🥇","🥈","🥉"][pos];
+                                const medalha = pos >= 0 && pos < 3 ? <Medalha pos={pos} /> : null;
                                 return (
                                   <span className="hist-resultado-pos">
                                     {medalha ?? `${pos + 1}º`} de {sorted.length}

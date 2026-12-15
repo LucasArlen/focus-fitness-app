@@ -14,6 +14,7 @@ import Inicio from "./pages/Inicio";
 import { useAluno, freqMes } from "./hooks/useAluno";
 import { cadastrarAluno, renovarToken } from "./api/aluno";
 import { SESSAO_EXPIRADA } from "./api/client";
+import { Sun, Moon } from "lucide-react";
 
 const IconInicio = () => (
   <svg className="nav-icon" viewBox="0 0 24 24" fill="currentColor">
@@ -212,7 +213,7 @@ export default function App() {
       )}
 
       <button className="tema-toggle" onClick={toggleTema} title="Alternar tema">
-        {claro ? "🌙" : "☀️"}
+        {claro ? <Moon size={18} /> : <Sun size={18} />}
       </button>
 
       <nav className="bottom-nav">

@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { comprimirImagem } from "../utils/imagem";
 import { getAvisos, criarAviso, deletarAviso, confirmarAviso } from "../api/aviso";
-import { Megaphone, CalendarDays, PartyPopper, Camera, Users } from "lucide-react";
+import { Megaphone, CalendarDays, PartyPopper, Camera, Users, Inbox } from "lucide-react";
 
 const CAT_ICON = { aviso: Megaphone, evento: CalendarDays, feriado: PartyPopper };
 
 const CAT_CFG = {
   aviso:   { label: "Aviso",   cor: "#64b5f6" },
-  evento:  { label: "Evento",  cor: "#e8ff47" },
+  evento:  { label: "Evento",  cor: "var(--accent)" },
   feriado: { label: "Feriado", cor: "#ff9800" },
 };
 
@@ -297,7 +297,7 @@ export default function Avisos({ isAdmin, nomeAluno, onLogoStart, onLogoEnd }) {
 
         {!carregando && avisos.length === 0 && (
           <div className="estado-vazio">
-            <span className="estado-vazio-icon">📭</span>
+            <span className="estado-vazio-icon"><Inbox size="1em" aria-hidden="true" /></span>
             <p className="estado-vazio-titulo">Nenhum aviso por enquanto</p>
             <p className="estado-vazio-sub">Fique de olho aqui para novidades, eventos e feriados.</p>
           </div>

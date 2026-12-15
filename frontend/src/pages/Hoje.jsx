@@ -5,14 +5,17 @@ import { getPresencas } from "../api/presenca";
 import BlocoCard from "../components/BlocoCard";
 import SugestaoCard from "../components/SugestaoCard";
 import { getVapidKey, subscribePush, urlBase64ToUint8Array } from "../api/push";
-import { Bell, Users } from "lucide-react";
+import { Bell, Users, Hourglass, Coffee, CalendarDays, Trophy } from "lucide-react";
+import { capitalizar } from "../utils/texto";
+import Icone from "../components/Icone";
+import { STATUS_ICONE } from "../utils/icones";
 
 const STATUS_CFG = {
-  fechado:   { label: "Academia fechada", emoji: "🔒", cor: "#ff5252",  bg: "rgba(255,82,82,0.07)",    borda: "rgba(255,82,82,0.22)" },
-  vazio:     { label: "Bem vazio",        emoji: "😌", cor: "#64b5f6",  bg: "rgba(100,181,246,0.07)",  borda: "rgba(100,181,246,0.22)" },
-  tranquilo: { label: "Tranquilo",        emoji: "👌", cor: "#4cd964",  bg: "rgba(76,217,100,0.07)",   borda: "rgba(76,217,100,0.22)" },
-  cheio:     { label: "Cheio",            emoji: "🔥", cor: "#ff9800",  bg: "rgba(255,152,0,0.07)",    borda: "rgba(255,152,0,0.22)" },
-  lotado:    { label: "Lotado",           emoji: "🚨", cor: "#ff5252",  bg: "rgba(255,82,82,0.07)",    borda: "rgba(255,82,82,0.22)" },
+  fechado:   { label: "Academia fechada", cor: "#ff5252",  bg: "rgba(255,82,82,0.07)",    borda: "rgba(255,82,82,0.22)" },
+  vazio:     { label: "Bem vazio", cor: "#64b5f6",  bg: "rgba(100,181,246,0.07)",  borda: "rgba(100,181,246,0.22)" },
+  tranquilo: { label: "Tranquilo", cor: "#4cd964",  bg: "rgba(76,217,100,0.07)",   borda: "rgba(76,217,100,0.22)" },
+  cheio:     { label: "Cheio", cor: "#ff9800",  bg: "rgba(255,152,0,0.07)",    borda: "rgba(255,152,0,0.22)" },
+  lotado:    { label: "Lotado", cor: "#ff5252",  bg: "rgba(255,82,82,0.07)",    borda: "rgba(255,82,82,0.22)" },
 };
 
 // ── Notificações ────────────────────────────────────────────────────────────
@@ -83,9 +86,9 @@ function NotifBanner() {
 
 function formatarData(dataStr) {
   const [ano, mes, dia] = dataStr.split("-");
-  return new Date(ano, mes - 1, dia).toLocaleDateString("pt-BR", {
+  return capitalizar(new Date(ano, mes - 1, dia).toLocaleDateString("pt-BR", {
     weekday: "short", day: "numeric", month: "short"
-  });
+  }));
 }
 
 function PresencasHoje() {
@@ -171,7 +174,7 @@ export default function Hoje({ nomeAluno, onLogoStart, onLogoEnd, onVerDesafio }
       <main className="feed">
         {cfg && (
           <div className="status-banner" style={{ background: cfg.bg, borderColor: cfg.borda }}>
-            <span className="status-banner-emoji">{cfg.emoji}</span>
+            <span className="status-banner-emoji"><Icone de={STATUS_ICONE[statusAcad]} /></span>
             <div className="status-banner-texto">
               <span className="status-banner-label" style={{ color: cfg.cor }}>{cfg.label}</span>
               <span className="status-banner-sub">Agora na academia</span>
@@ -181,14 +184,14 @@ export default function Hoje({ nomeAluno, onLogoStart, onLogoEnd, onVerDesafio }
 
         {estado === "carregando" && (
           <div className="estado-vazio">
-            <span className="estado-vazio-icon">⏳</span>
+            <span className="estado-vazio-icon"><Hourglass size="1em" aria-hidden="true" /></span>
             <p className="estado-vazio-titulo">Carregando treino...</p>
           </div>
         )}
 
         {estado === "vazio" && (
           <div className="estado-vazio">
-            <span className="estado-vazio-icon">😴</span>
+            <span className="estado-vazio-icon"><Coffee size="1em" aria-hidden="true" /></span>
             <p className="estado-vazio-titulo">Nenhum treino publicado ainda</p>
           </div>
         )}
@@ -198,13 +201,13 @@ export default function Hoje({ nomeAluno, onLogoStart, onLogoEnd, onVerDesafio }
             <NotifBanner />
             {treinoRelativo === "proximo" && (
               <div className="ultimo-treino-banner">
-                <span>📅</span>
+                <CalendarDays size={16} aria-hidden="true" />
                 <span>Sem treino hoje — próximo treino: <strong>{formatarData(treino.data)}</strong></span>
               </div>
             )}
             {treinoRelativo === "ultimo" && (
               <div className="ultimo-treino-banner">
-                <span>📅</span>
+                <CalendarDays size={16} aria-hidden="true" />
                 <span>Sem treino hoje — mostrando o último: <strong>{formatarData(treino.data)}</strong></span>
               </div>
             )}
@@ -217,7 +220,7 @@ export default function Hoje({ nomeAluno, onLogoStart, onLogoEnd, onVerDesafio }
             )}
             {treino.desafio && (
               <button className="desafio-teaser" onClick={onVerDesafio}>
-                <span className="desafio-teaser-icon">🏆</span>
+                <span className="desafio-teaser-icon"><Trophy size="1em" aria-hidden="true" /></span>
                 <span className="desafio-teaser-nome">{treino.desafio.nome}</span>
                 <span className="desafio-teaser-cta">
                   {treino.desafio.pontuacoes?.length > 0 ? "Ver ranking →" : "Ver desafio →"}
