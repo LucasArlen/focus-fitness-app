@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { FlaskConical, LogOut, ShieldAlert, Users } from "lucide-react";
 import { getSeguranca } from "../api/auth";
 import BackupCard from "../components/BackupCard";
+import NotificacoesCard from "../components/NotificacoesCard";
 import { apiFetch } from "../api/client";
 import PageHeader from "../components/PageHeader";
 import CredenciaisCard from "../components/CredenciaisCard";
@@ -42,6 +43,8 @@ export default function AdminAjustes({ onLogout }) {
         )}
 
         <CredenciaisCard usuarioAtual={seg?.usuario} senhaMin={seg?.senha_min} onTrocada={carregarSeguranca} />
+
+        <NotificacoesCard />
 
         <BackupCard />
 

@@ -17,7 +17,7 @@ function useInstallPrompt() {
   }, []);
   return [prompt, () => setPrompt(null)];
 }
-import { getVapidKey, subscribePush, urlBase64ToUint8Array } from "../api/push";
+import { ativarPush } from "../api/push";
 import { getEvolucaoAluno } from "../api/ranking";
 import PageHeader from "../components/PageHeader";
 
@@ -123,16 +123,8 @@ export default function Perfil({ alunoId, frequencia, nome, apelido, onSalvarApe
   async function ativarNotif() {
     setNotifLoad(true);
     try {
-      const perm = await Notification.requestPermission();
-      if (perm !== "granted") { setNotif("denied"); return; }
-      const reg      = await navigator.serviceWorker.ready;
-      const vapidKey = await getVapidKey();
-      const sub      = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(vapidKey),
-      });
-      const { endpoint, keys } = sub.toJSON();
-      await subscribePush({ endpoint, keys });
+      const r = await ativarPush();
+      if (r !== "granted") { setNotif(r === "denied" ? "denied" : "unsupported"); return; }
       localStorage.removeItem("notif_dismissed");
       setNotif("granted");
     } catch {

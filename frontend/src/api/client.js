@@ -37,13 +37,39 @@ function reloginSilencioso() {
   return reloginEmAndamento;
 }
 
+/** Avisos para a tela (components/AvisoConexao.jsx). */
+export const AVISO_APP = "app-aviso";        // detail: { texto, tipo: "erro" | "info" }
+export const ESTADO_CONEXAO = "app-conexao"; // detail: { offline: boolean } (dados vindos da cópia no celular)
+
+let ultimoAviso = 0;
+function avisar(texto, tipo = "erro") {
+  if (Date.now() - ultimoAviso < 4000) return;   // não empilha avisos
+  ultimoAviso = Date.now();
+  window.dispatchEvent(new CustomEvent(AVISO_APP, { detail: { texto, tipo } }));
+}
+const conexao = offline => window.dispatchEvent(new CustomEvent(ESTADO_CONEXAO, { detail: { offline } }));
+
 export async function apiFetch(path, options = {}, _retry = true) {
   const adminToken = localStorage.getItem("token");
   const token = adminToken || localStorage.getItem("aluno_token");
   const headers = { "Content-Type": "application/json", ...options.headers };
   if (token) headers["Authorization"] = `Bearer ${token}`;
+  const leitura = !options.method || options.method === "GET";
 
-  const res = await fetch(`${BASE}${path}`, { ...options, headers });
+  let res;
+  try {
+    res = await fetch(`${BASE}${path}`, { ...options, headers });
+  } catch (e) {
+    // sem internet (e sem cópia guardada, no caso de leitura)
+    if (leitura) conexao(true);
+    avisar(leitura ? "Sem conexão. Mostrando o que estiver salvo." : "Sem conexão. Tente de novo quando tiver sinal.");
+    const erro = new Error("Sem conexão");
+    erro.status = 0;
+    erro.cause = e;
+    throw erro;
+  }
+  if (leitura) conexao(res.headers.get("X-Do-Cache") === "1");
+  if (res.status >= 500) avisar("O servidor teve um problema. Tente de novo em instantes.");
 
   if (res.status === 401 && !adminToken && token && _retry && path !== "/admin/login") {
     if (await reloginSilencioso()) return apiFetch(path, options, false);

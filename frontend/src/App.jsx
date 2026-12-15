@@ -16,6 +16,8 @@ import AdminAjustes from "./pages/AdminAjustes";
 import { useAluno, useFrequencia } from "./hooks/useAluno";
 import { cadastrarAluno, renovarToken } from "./api/aluno";
 import { ADMIN_SESSAO_EXPIRADA, SESSAO_EXPIRADA } from "./api/client";
+import { sincronizarPush } from "./api/push";
+import AvisoConexao from "./components/AvisoConexao";
 import { Sun, Moon } from "lucide-react";
 
 const IconInicio = () => (
@@ -98,6 +100,10 @@ export default function App() {
   const pressTimer                = useRef(null);
 
   const isAdmin = role === "admin";
+
+  // Notificações: se a permissão já foi dada, confirma a inscrição a cada abertura
+  // (corrige celulares inscritos quando o envio estava quebrado ou após "apagar dados").
+  useEffect(() => { sincronizarPush(); }, []);
 
   const frequencia = useFrequencia(isAdmin ? null : alunoId, view);
 
@@ -251,6 +257,8 @@ export default function App() {
           onLogoEnd={logoEnd}
         />
       )}
+
+      <AvisoConexao />
 
       <button className="tema-toggle" onClick={toggleTema} title="Alternar tema">
         {claro ? <Moon size={18} /> : <Sun size={18} />}

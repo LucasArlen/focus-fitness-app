@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from auth import require_admin
 from database import get_db
 from models import AppConfig, PushSubscription
 
@@ -93,42 +94,80 @@ def unsubscribe(body: SubscriptionIn, db: Session = Depends(get_db)):
     db.commit()
 
 
-# ── Helper called by treino router ───────────────────────────────────────────
+# ── Envio ────────────────────────────────────────────────────────────────────
 
-def send_push_to_all(db: Session, title: str, body: str, tag: str = "notif"):
-    """Fire-and-forget push to every subscriber. Removes stale endpoints."""
+# Guarda a notificação por até 12h se o celular estiver dormindo/sem sinal
+# (com TTL 0 o serviço de push descartava tudo que não entregasse na hora).
+TTL_S = 12 * 3600
+
+
+def _vapid(db: Session):
+    """Chave de assinatura no formato que o pywebpush entende.
+
+    A chave é guardada em PEM; passada como texto, o pywebpush não conseguia
+    lê-la e nenhum envio acontecia. A chave continua a mesma, então os
+    celulares já inscritos seguem valendo.
+    """
+    from py_vapid import Vapid
+    private_pem, _ = get_vapid_keys(db)
+    return Vapid.from_pem(private_pem.encode())
+
+
+def send_push_to_all(db: Session, title: str, body: str, tag: str = "notif") -> dict:
+    """Envia para todos os inscritos e remove os que não existem mais.
+
+    Nunca derruba a rota que chamou; erros vão para o log do servidor.
+    Devolve {"inscritos", "enviados", "falhas", "removidos"}.
+    """
+    resultado = {"inscritos": 0, "enviados": 0, "falhas": 0, "removidos": 0}
     try:
         from pywebpush import webpush, WebPushException
-    except ImportError:
-        return  # library not installed
-
-    try:
-        private_key, _ = get_vapid_keys(db)
-    except Exception:
-        return
+        vapid = _vapid(db)
+    except Exception as e:
+        print(f"[push] não foi possível preparar o envio: {e}")
+        return resultado
 
     subs = db.query(PushSubscription).all()
-    stale = []
-
+    resultado["inscritos"] = len(subs)
+    mortos = []
     for sub in subs:
-        subscription_info = {
-            "endpoint": sub.endpoint,
-            "keys": {"p256dh": sub.p256dh, "auth": sub.auth},
-        }
         try:
             webpush(
-                subscription_info=subscription_info,
+                subscription_info={"endpoint": sub.endpoint, "keys": {"p256dh": sub.p256dh, "auth": sub.auth}},
                 data=json.dumps({"title": title, "body": body, "tag": tag}),
-                vapid_private_key=private_key,
+                vapid_private_key=vapid,
                 vapid_claims={"sub": VAPID_EMAIL},
+                ttl=TTL_S,
+                headers={"Urgency": "high"},
+                timeout=10,
             )
+            resultado["enviados"] += 1
         except WebPushException as ex:
-            if ex.response and ex.response.status_code in (404, 410):
-                stale.append(sub.endpoint)
-        except Exception:
-            pass
+            status = ex.response.status_code if ex.response is not None else None
+            if status in (404, 410):          # inscrição não existe mais (app desinstalado etc.)
+                mortos.append(sub.endpoint)
+            else:
+                resultado["falhas"] += 1
+                print(f"[push] falha ({status}) para {sub.endpoint[:60]}...: {ex}")
+        except Exception as e:
+            resultado["falhas"] += 1
+            print(f"[push] erro para {sub.endpoint[:60]}...: {e}")
 
-    for ep in stale:
+    for ep in mortos:
         db.query(PushSubscription).filter(PushSubscription.endpoint == ep).delete()
-    if stale:
+    if mortos:
         db.commit()
+    resultado["removidos"] = len(mortos)
+    return resultado
+
+
+@router.get("/admin/push")
+def status_push(db: Session = Depends(get_db), _=Depends(require_admin)):
+    """Admin: quantos celulares recebem notificações."""
+    return {"inscritos": db.query(PushSubscription).count()}
+
+
+@router.post("/admin/push/teste")
+def teste_push(db: Session = Depends(get_db), _=Depends(require_admin)):
+    """Admin: manda uma notificação de teste para todos os inscritos."""
+    return send_push_to_all(db, "🔔 Teste de notificação", "Se você está vendo isto, as notificações funcionam.", tag="teste")

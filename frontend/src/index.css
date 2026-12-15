@@ -3912,3 +3912,48 @@ button.aviso-seguranca { cursor: pointer; }
   font-variant-numeric: tabular-nums;
 }
 .backup-motivo { flex: 1; color: var(--text-3); }
+
+/* ── Sem internet e avisos de erro (components/AvisoConexao.jsx) ──────── */
+.faixa-offline {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 58px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 110;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 24px);
+  padding: 6px 12px;
+  border-radius: 20px;
+  background: var(--surface3);
+  border: 1px solid var(--border-hi);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: var(--shadow-sm);
+}
+.aviso-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 96px);
+  transform: translateX(-50%);
+  z-index: 130;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface3);
+  border: 1px solid rgba(255,82,82,0.45);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.35;
+  box-shadow: var(--shadow);
+  animation: pop-in 0.15s ease;
+  cursor: pointer;
+}
+.aviso-toast svg { color: var(--danger); flex-shrink: 0; }
