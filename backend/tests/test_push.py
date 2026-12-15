@@ -71,19 +71,126 @@ def test_envio_chega_e_celular_decifra(client, admin, servico):
     client.request("DELETE", "/api/push/unsubscribe", json={"endpoint": vivo, "keys": keys})
 
 
-def test_aviso_dispara_notificacao(client, admin, servico):
-    recebidos.clear()
-    chave, auth, keys = celular()
-    ep = f"{servico}/push/aviso"
-    client.post("/api/push/subscribe", json={"endpoint": ep, "keys": keys})
+class Celular:
+    """Celular inscrito (com ou sem login de aluno) que decifra o que recebe."""
+    def __init__(self, client, servico, nome, headers=None):
+        self.client, self.ep = client, f"{servico}/push/{nome}"
+        self.chave, self.auth, self.keys = celular()
+        assert client.post("/api/push/subscribe", json={"endpoint": self.ep, "keys": self.keys},
+                           headers=headers or {}).status_code == 204
+
+    def sair(self):
+        self.client.request("DELETE", "/api/push/unsubscribe", json={"endpoint": self.ep, "keys": self.keys})
+
+
+def _msgs(cel):
+    caminho = "/" + cel.ep.split("/", 3)[3]
+    return [json.loads(http_ece.decrypt(m["corpo"], private_key=cel.chave, auth_secret=cel.auth, version="aes128gcm"))
+            for m in recebidos if m["caminho"] == caminho]
+
+
+def test_textos_de_aviso_evento_e_feriado(client, admin, servico):
     import datetime
+    recebidos.clear()
+    cel = Celular(client, servico, "avisos")
     fim = (datetime.date.today() + datetime.timedelta(days=3)).isoformat()
-    a = client.post("/api/avisos", json={"titulo": "Aulão sábado", "categoria": "evento", "expira_em": fim}, headers=admin).json()
-    msg = next(m for m in recebidos if m["caminho"].endswith("/aviso"))
-    dados = json.loads(http_ece.decrypt(msg["corpo"], private_key=chave, auth_secret=auth, version="aes128gcm"))
-    assert dados["body"] == "Aulão sábado"
+    criados = [
+        client.post("/api/avisos", json={"titulo": "Aulão de sábado", "categoria": "evento", "data_evento": "Sábado às 9h",
+                                         "expira_em": fim}, headers=admin).json(),
+        client.post("/api/avisos", json={"titulo": "Nova máquina de remo", "categoria": "aviso", "corpo": "Chegou hoje, já pode usar.",
+                                         "expira_em": fim}, headers=admin).json(),
+        client.post("/api/avisos", json={"titulo": "Carnaval", "categoria": "feriado", "expira_em": fim}, headers=admin).json(),
+    ]
+    evento, aviso, feriado = _msgs(cel)
+    assert evento["title"] == "Aulão de sábado" and evento["body"] == "Sábado às 9h · Toque para confirmar presença"
+    assert aviso["title"] == "Aviso: Nova máquina de remo" and aviso["body"] == "Chegou hoje, já pode usar."
+    assert feriado["title"] == "Feriado: Carnaval" and feriado["body"] == "Toque para ver os detalhes."
+    assert all(m["url"] == "/?tela=avisos" for m in (evento, aviso, feriado))       # abre a tela de avisos
+    assert not any("!" in m["title"] for m in (evento, aviso, feriado))             # títulos sem exclamação
+    for a in criados:
+        client.delete(f"/api/avisos/{a['id']}", headers=admin)
+    cel.sair()
+
+
+def test_aviso_com_foto_vai_com_imagem(client, admin, servico):
+    import base64, datetime
+    from tests.test_fotos import DATA_URL
+    recebidos.clear()
+    cel = Celular(client, servico, "foto")
+    fim = (datetime.date.today() + datetime.timedelta(days=3)).isoformat()
+    a = client.post("/api/avisos", json={"titulo": "Com foto", "categoria": "aviso", "expira_em": fim, "foto": DATA_URL},
+                    headers=admin).json()
+    (msg,) = _msgs(cel)
+    assert msg["image"] == a["foto"] and msg["image"].startswith("/api/fotos/")
     client.delete(f"/api/avisos/{a['id']}", headers=admin)
-    client.request("DELETE", "/api/push/unsubscribe", json={"endpoint": ep, "keys": keys})
+    cel.sair()
+
+
+def test_treino_publicado_diz_o_que_tem(client, admin, servico):
+    import tempo
+    recebidos.clear()
+    cel = Celular(client, servico, "treino")
+    import datetime
+    data = (tempo.hoje() + datetime.timedelta(days=30)).isoformat()      # dia ainda sem treino → "novo"
+    # treino de outro dia não notifica (só o de hoje, na primeira publicação)
+    client.post("/api/treino", json={"data": data, "desafio_nome": "", "blocos": [{"nome": "Força", "linhas": [{"exercicio": "Supino", "serie": "3x 10"}]}]},
+                headers=admin)
+    assert _msgs(cel) == []
+    from routers.push import enviar  # noqa: F401
+    import notificacoes
+    from types import SimpleNamespace as S
+    treino = S(data=tempo.hoje(), desafio=S(nome="Max burpees"),
+               blocos=[S(nome="Aquecimento", sugestao=False), S(nome="Força", sugestao=False),
+                       S(nome="Metcon", sugestao=False), S(nome="Alongamento", sugestao=True)])
+    from database import SessionLocal
+    db = SessionLocal()
+    try:
+        notificacoes.treino_publicado(db, treino)
+    finally:
+        db.close()
+    (msg,) = _msgs(cel)
+    assert msg["title"] == "Treino de hoje"
+    assert msg["body"] == "Aquecimento, Força e Metcon · Desafio: Max burpees"   # sugestão opcional fica de fora
+    assert msg["url"] == "/?tela=treino"
+    cel.sair()
+
+
+def test_pontuacao_nao_notifica_e_ranking_e_pessoal(client, admin, servico, treino_hoje, novo_aluno):
+    recebidos.clear()
+    nome_a, h_a = novo_aluno("Ana Push")
+    nome_b, h_b = novo_aluno("Bia Push")
+    cel_a = Celular(client, servico, "ana", h_a)          # celulares com login de aluno
+    cel_b = Celular(client, servico, "bia", h_b)
+    cel_c = Celular(client, servico, "visitante")         # sem login: recebe o pódio
+    d = client.get("/api/desafio/hoje").json()
+    for p in d["pontuacoes"]:                            # começa limpo (outros testes usam o mesmo desafio)
+        client.delete(f"/api/pontuacao/{p['id']}", headers=admin)
+    for nome, valor in ((nome_a, "71"), (nome_b, "66"), (nome_a, "72")):
+        client.post(f"/api/desafio/{d['id']}/pontuacao", json={"aluno_nome": nome, "valor": valor}, headers=admin)
+    assert recebidos == []                                # lançar/corrigir pontuação não notifica ninguém
+
+    client.put(f"/api/desafio/{d['id']}/fechar", headers=admin)
+    (a,), (b,), (c,) = _msgs(cel_a), _msgs(cel_b), _msgs(cel_c)
+    assert a["title"].endswith("você venceu!") and "72" in a["body"]
+    assert b["title"].endswith("você ficou em 2º") and "66" in b["body"]
+    assert c["title"].startswith("Ranking:") and c["body"].startswith("1º Ana (72)")
+    assert all(m["url"] == "/?tela=desafio" for m in (a, b, c))
+    for cel in (cel_a, cel_b, cel_c):
+        cel.sair()
+
+
+def test_inscricao_fica_ligada_ao_aluno(client, servico, novo_aluno):
+    from database import SessionLocal
+    from models import PushSubscription
+    _, h = novo_aluno("Dono Celular")
+    cel = Celular(client, servico, "dono", h)
+    db = SessionLocal()
+    try:
+        sub = db.query(PushSubscription).filter(PushSubscription.endpoint == cel.ep).one()
+        assert sub.aluno_id is not None
+    finally:
+        db.close()
+    cel.sair()
 
 
 def test_status_e_teste_so_para_admin(client):

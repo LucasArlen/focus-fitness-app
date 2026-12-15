@@ -8,8 +8,7 @@ from database import get_db
 from models import Desafio, Pontuacao, Treino
 from schemas import DesafioOut, PontuacaoIn, PontuacaoOut
 from nomes import aluno_por_id, achar_aluno, chave_nome, limpar_nome
-from valores import ordenar
-from routers.push import send_push_to_all
+import notificacoes
 
 router = APIRouter()
 
@@ -50,10 +49,7 @@ def add_pontuacao(desafio_id: int, body: PontuacaoIn, db: Session = Depends(get_
         existente.aluno_nome = nome
         db.commit()
         db.refresh(existente)
-        try:
-            send_push_to_all(db, "🎯 Pontuação atualizada!", f"{nome}: {body.valor} — {desafio.nome}", tag="pontuacao")
-        except Exception:
-            pass
+        # sem notificação a cada lançamento (era spam): o resultado vai quando o ranking fecha
         return existente
 
     p = Pontuacao(
@@ -66,10 +62,6 @@ def add_pontuacao(desafio_id: int, body: PontuacaoIn, db: Session = Depends(get_
     db.add(p)
     db.commit()
     db.refresh(p)
-    try:
-        send_push_to_all(db, "🎯 Nova pontuação registrada!", f"{nome}: {body.valor} — {desafio.nome}", tag="pontuacao")
-    except Exception:
-        pass
     return p
 
 
@@ -91,12 +83,7 @@ def fechar_desafio(desafio_id: int, db: Session = Depends(get_db), _=Depends(req
     desafio.fechado = True
     db.commit()
 
-    ranking = ordenar(desafio.pontuacoes, desafio.menor_melhor)
-    MEDALHAS = ["🥇", "🥈", "🥉"]
-    podio = "  ".join(
-        f"{MEDALHAS[i]} {p.aluno_nome.split()[0]} {p.valor}"
-        for i, p in enumerate(ranking[:3])
-    )
-    send_push_to_all(db, "🏆 Ranking publicado!", f"{desafio.nome}\n{podio}", tag="ranking")
+    # resultado pessoal para quem participou; pódio para os demais
+    notificacoes.ranking_fechado(db, desafio)
 
     return {"ok": True}

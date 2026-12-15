@@ -110,6 +110,7 @@ class PushSubscription(Base):
     __tablename__ = "push_subscriptions"
     id        = Column(Integer, primary_key=True, index=True)
     endpoint  = Column(Text, unique=True, index=True)
+    aluno_id  = Column(Integer, ForeignKey("alunos.id"), nullable=True, index=True)  # de quem é o celular (None = sem login)
     p256dh    = Column(Text)
     auth      = Column(Text)
     criado_em = Column(DateTime, default=datetime.datetime.utcnow)

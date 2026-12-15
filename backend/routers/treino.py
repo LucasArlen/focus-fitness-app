@@ -212,15 +212,7 @@ def create_treino(body: TreinoIn, db: Session = Depends(get_db), _=Depends(requi
 
     # Push só quando o treino de hoje é publicado pela primeira vez (não a cada edição)
     if novo and data_treino == hoje:
-        try:
-            from routers.push import send_push_to_all
-            send_push_to_all(
-                db,
-                title="Treino publicado! 💪",
-                body="O treino de hoje está disponível. Bora treinar!",
-                tag="treino",
-            )
-        except Exception:
-            pass
+        import notificacoes
+        notificacoes.treino_publicado(db, treino)
 
     return treino

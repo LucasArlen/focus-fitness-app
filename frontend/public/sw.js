@@ -94,24 +94,32 @@ self.addEventListener("push", e => {
 
   const title   = data.title ?? "Focus Fitness";
   const options = {
-    body:     data.body ?? "Novo treino disponível!",
-    icon:     "/android/launchericon-192x192.png",
-    vibrate:  [120, 60, 120],
-    tag:      data.tag ?? "notif",   // cada tipo tem sua própria tag
-    renotify: true,                  // sempre vibra, mesmo com mesma tag
-    data:     { url: "/" },
+    body:      data.body ?? "",
+    icon:      "/android/launchericon-192x192.png",   // logo da academia
+    badge:     "/badge-96.png",                       // ícone da barra de status (Android): halter branco
+    vibrate:   [120, 60, 120],
+    tag:       data.tag ?? "notif",   // mesmo assunto substitui em vez de empilhar
+    renotify:  true,
+    timestamp: Date.now(),
+    data:      { url: data.url || "/" },              // tela que abre ao tocar
   };
+  if (data.image) options.image = data.image;          // foto do aviso (Android)
+  if (Array.isArray(data.actions)) options.actions = data.actions.slice(0, 2);
 
   e.waitUntil(self.registration.showNotification(title, options));
 });
 
+// Tocar (ou num botão) abre o app na tela do assunto: treino, avisos, desafio.
 self.addEventListener("notificationclick", e => {
   e.notification.close();
-  e.waitUntil(
-    clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
-      const existing = list.find(w => w.url.includes(self.location.origin));
-      if (existing) return existing.focus();
-      return clients.openWindow("/");
-    })
-  );
+  const destino = new URL(e.notification.data?.url || "/", self.location.origin).href;
+  e.waitUntil((async () => {
+    const janelas = await clients.matchAll({ type: "window", includeUncontrolled: true });
+    const aberta = janelas.find(w => w.url.startsWith(self.location.origin));
+    if (aberta) {
+      try { await aberta.navigate(destino); } catch { /* janela fora do controle do SW */ }
+      return aberta.focus();
+    }
+    return clients.openWindow(destino);
+  })());
 });

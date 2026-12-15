@@ -89,10 +89,24 @@ function useTema() {
   return { claro, toggle };
 }
 
+// Tela pedida pela notificação (?tela=treino|desafio|avisos): abre nela e limpa a URL.
+const TELAS_DA_NOTIFICACAO = ["treino", "desafio", "avisos", "inicio"];
+function telaDaUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const tela = params.get("tela");
+  if (!tela) return null;
+  params.delete("tela");
+  window.history.replaceState({}, "", window.location.pathname + (params.toString() ? "?" + params : ""));
+  return TELAS_DA_NOTIFICACAO.includes(tela) ? tela : null;
+}
+
 export default function App() {
-  const [view, setView]           = useState(() =>
-    localStorage.getItem("role") === "admin" ? "admin" : "inicio"
-  );
+  const [view, setView]           = useState(() => {
+    const admin = localStorage.getItem("role") === "admin";
+    const tela = telaDaUrl();
+    if (tela && !(admin && tela === "treino")) return tela;   // admin não tem aba Treino
+    return admin ? "admin" : "inicio";
+  });
   const [adminView, setAdminView] = useState("dashboard");
   const [role, setRole]           = useState(() => localStorage.getItem("role") || "guest");
   const { nome, apelido, foto, alunoId, salvar, salvarApelido, salvarFoto, limpar } = useAluno();
@@ -103,7 +117,8 @@ export default function App() {
 
   // Notificações: se a permissão já foi dada, confirma a inscrição a cada abertura
   // (corrige celulares inscritos quando o envio estava quebrado ou após "apagar dados").
-  useEffect(() => { sincronizarPush(); }, []);
+  // Ao entrar como aluno, reinscreve para o servidor ligar este celular ao aluno (notificação pessoal).
+  useEffect(() => { sincronizarPush(); }, [alunoId]);
 
   const frequencia = useFrequencia(isAdmin ? null : alunoId, view);
 

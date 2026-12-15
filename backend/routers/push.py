@@ -5,7 +5,9 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from auth import require_admin
+from fastapi.security import HTTPAuthorizationCredentials
+
+from auth import bearer, decode_token, require_admin
 from database import get_db
 from models import AppConfig, PushSubscription
 
@@ -68,10 +70,23 @@ class SubscriptionIn(BaseModel):
     keys: dict  # {"p256dh": "...", "auth": "..."}
 
 
+def _aluno_logado(credenciais: HTTPAuthorizationCredentials | None):
+    """Id do aluno do token, se vier um token de aluno válido (inscrição continua aberta sem login)."""
+    if not credenciais:
+        return None
+    try:
+        dados = decode_token(credenciais.credentials)
+    except Exception:
+        return None
+    return int(dados["sub"]) if dados.get("role") == "aluno" else None
+
+
 @router.post("/push/subscribe", status_code=204)
-def subscribe(body: SubscriptionIn, db: Session = Depends(get_db)):
+def subscribe(body: SubscriptionIn, db: Session = Depends(get_db),
+              credenciais: HTTPAuthorizationCredentials | None = Depends(bearer)):
     p256dh = body.keys.get("p256dh", "")
     auth   = body.keys.get("auth", "")
+    aluno_id = _aluno_logado(credenciais)
 
     existing = (
         db.query(PushSubscription)
@@ -81,8 +96,9 @@ def subscribe(body: SubscriptionIn, db: Session = Depends(get_db)):
     if existing:
         existing.p256dh = p256dh
         existing.auth   = auth
+        existing.aluno_id = aluno_id      # o celular pode ter trocado de conta
     else:
-        db.add(PushSubscription(endpoint=body.endpoint, p256dh=p256dh, auth=auth))
+        db.add(PushSubscription(endpoint=body.endpoint, p256dh=p256dh, auth=auth, aluno_id=aluno_id))
     db.commit()
 
 
@@ -114,8 +130,18 @@ def _vapid(db: Session):
 
 
 def send_push_to_all(db: Session, title: str, body: str, tag: str = "notif") -> dict:
-    """Envia para todos os inscritos e remove os que não existem mais.
+    """Envia para todos os inscritos (atalho de enviar())."""
+    return enviar(db, title, body, tag=tag)
 
+
+def enviar(db: Session, titulo: str, corpo: str, *, tag: str = "notif", url: str = "/",
+           imagem: str | None = None, acoes: list | None = None,
+           para: set | None = None, exceto: set | None = None) -> dict:
+    """Envia uma notificação e remove inscrições que não existem mais.
+
+    url: tela que abre ao tocar.  imagem: foto grande (Android).
+    acoes: botões [{"action", "title"}] (Android).
+    para: só estes alunos (ids).  exceto: todos menos estes alunos.
     Nunca derruba a rota que chamou; erros vão para o log do servidor.
     Devolve {"inscritos", "enviados", "falhas", "removidos"}.
     """
@@ -127,14 +153,24 @@ def send_push_to_all(db: Session, title: str, body: str, tag: str = "notif") -> 
         print(f"[push] não foi possível preparar o envio: {e}")
         return resultado
 
-    subs = db.query(PushSubscription).all()
+    consulta = db.query(PushSubscription)
+    if para is not None:
+        consulta = consulta.filter(PushSubscription.aluno_id.in_(para or {-1}))
+    if exceto:
+        consulta = consulta.filter((PushSubscription.aluno_id.is_(None)) | (PushSubscription.aluno_id.notin_(exceto)))
+    subs = consulta.all()
     resultado["inscritos"] = len(subs)
+    payload = {"title": titulo, "body": corpo, "tag": tag, "url": url}
+    if imagem:
+        payload["image"] = imagem
+    if acoes:
+        payload["actions"] = acoes
     mortos = []
     for sub in subs:
         try:
             webpush(
                 subscription_info={"endpoint": sub.endpoint, "keys": {"p256dh": sub.p256dh, "auth": sub.auth}},
-                data=json.dumps({"title": title, "body": body, "tag": tag}),
+                data=json.dumps(payload),
                 vapid_private_key=vapid,
                 vapid_claims={"sub": VAPID_EMAIL},
                 ttl=TTL_S,
