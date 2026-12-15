@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from auth import require_admin, require_any
+from tempo import hoje as hoje_academia
 from database import get_db
 from models import Aviso, Confirmacao
 from schemas import AvisoIn, AvisoOut
@@ -13,7 +14,7 @@ router = APIRouter()
 
 
 def _ativos(db: Session):
-    hoje = datetime.date.today()
+    hoje = hoje_academia()
     return db.query(Aviso).filter(Aviso.expira_em >= hoje).order_by(Aviso.criado_em.desc()).all()
 
 

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { dataLocal, mesLocal } from "../utils/data";
 
 const FREQ_KEY     = "aluno_freq";
 const NOME_KEY     = "aluno_nome";
@@ -7,7 +8,7 @@ const APELIDO_KEY  = "aluno_apelido";
 const FOTO_KEY     = "aluno_foto";
 
 function registrarVisita() {
-  const hoje = new Date().toISOString().split("T")[0];
+  const hoje = dataLocal();
   const freq = JSON.parse(localStorage.getItem(FREQ_KEY) || "[]");
   if (!freq.includes(hoje)) {
     freq.push(hoje);
@@ -17,7 +18,7 @@ function registrarVisita() {
 
 export function freqMes() {
   const freq = JSON.parse(localStorage.getItem(FREQ_KEY) || "[]");
-  const mes  = new Date().toISOString().slice(0, 7);
+  const mes  = mesLocal();
   return freq.filter(d => d.startsWith(mes)).length;
 }
 

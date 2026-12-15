@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from auth import require_admin
+from tempo import hoje as hoje_academia
 from database import get_db
 from models import Aluno, Presenca, Treino
 
@@ -11,7 +12,7 @@ router = APIRouter()
 
 
 def _treino_hoje(db: Session) -> Treino:
-    t = db.query(Treino).filter(Treino.data == datetime.date.today()).first()
+    t = db.query(Treino).filter(Treino.data == hoje_academia()).first()
     if not t:
         raise HTTPException(404, "Nenhum treino hoje")
     return t

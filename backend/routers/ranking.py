@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
+from tempo import hoje as hoje_academia
 from database import get_db
 from models import Aluno, Desafio, Pontuacao, Treino
 from schemas import RankingAnualItem, RankingMensalItem, EvolucaoItem
@@ -19,7 +20,7 @@ def _num(valor: str) -> float:
 
 @router.get("/ranking/anual", response_model=list[RankingAnualItem])
 def get_ranking_anual(db: Session = Depends(get_db)):
-    ano = datetime.date.today().year
+    ano = hoje_academia().year
     pontuacoes = (
         db.query(Pontuacao)
         .join(Desafio, Pontuacao.desafio_id == Desafio.id)
@@ -73,7 +74,7 @@ def _ranking_por_mes(mes: str, db: Session) -> list[RankingMensalItem]:
 @router.get("/ranking/mensal", response_model=list[RankingMensalItem])
 def get_ranking_mensal(mes: str = "", db: Session = Depends(get_db)):
     if not mes:
-        mes = datetime.date.today().strftime("%Y-%m")
+        mes = hoje_academia().strftime("%Y-%m")
     return _ranking_por_mes(mes, db)
 
 

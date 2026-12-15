@@ -6,6 +6,7 @@ import { Trophy, Share2, Medal, User, CircleCheck, Flag, CalendarDays, ChartColu
 import { capitalizar } from "../utils/texto";
 import Medalha from "../components/Medalha";
 import PageHeader from "../components/PageHeader";
+import { mesLocal } from "../utils/data";
 
 const numVal = v => parseFloat(v) || 0;
 
@@ -25,9 +26,9 @@ function exibir(nome, dups) {
 
 function calcMeses() {
   const hoje = new Date();
-  const mesAtual   = hoje.toISOString().slice(0, 7);
+  const mesAtual   = mesLocal(hoje);
   const dtPassado  = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1);
-  const mesPassado = dtPassado.toISOString().slice(0, 7);
+  const mesPassado = mesLocal(dtPassado);
   const nomeAtual  = hoje.toLocaleString("pt-BR", { month: "long" });
   const nomePassado = dtPassado.toLocaleString("pt-BR", { month: "long" });
   return { mesAtual, mesPassado, nomeAtual, nomePassado };
@@ -64,7 +65,7 @@ export default function AdminDesafio({ isAdmin, nomeAluno, freqMes, onLogoStart,
   function carregarHoje() {
     getDesafioHoje()
       .then(d => { setDesafio(d); setEstadoHoje("ok"); })
-      .catch(err => setEstadoHoje(err.message.includes("404") ? "vazio" : "erro"));
+      .catch(err => setEstadoHoje(err.status === 404 ? "vazio" : "erro"));
   }
 
   function carregarAnual() {

@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from auth import require_admin
+from tempo import hoje as hoje_academia
 from database import get_db
 from models import Desafio, Pontuacao, Treino
 from schemas import DesafioOut, PontuacaoIn, PontuacaoOut
@@ -12,7 +13,7 @@ router = APIRouter()
 
 
 def _desafio_hoje(db: Session) -> Desafio:
-    treino = db.query(Treino).filter(Treino.data == datetime.date.today()).first()
+    treino = db.query(Treino).filter(Treino.data == hoje_academia()).first()
     if not treino or not treino.desafio:
         raise HTTPException(404, "Nenhum desafio para hoje")
     return treino.desafio

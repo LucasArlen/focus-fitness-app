@@ -21,7 +21,7 @@ class Bloco(Base):
     ordem = Column(Integer, default=0)
     sugestao = Column(Boolean, default=False)
     treino = relationship("Treino", back_populates="blocos")
-    linhas = relationship("Linha", back_populates="bloco", cascade="all, delete-orphan")
+    linhas = relationship("Linha", back_populates="bloco", cascade="all, delete-orphan", order_by="Linha.id")
 
 
 class Linha(Base):

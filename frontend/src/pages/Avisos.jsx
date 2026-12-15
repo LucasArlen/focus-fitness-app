@@ -3,6 +3,7 @@ import { comprimirImagem } from "../utils/imagem";
 import { getAvisos, criarAviso, deletarAviso, confirmarAviso } from "../api/aviso";
 import { Megaphone, CalendarDays, PartyPopper, Camera, Users, Inbox } from "lucide-react";
 import PageHeader from "../components/PageHeader";
+import { dataLocal, dataDaquiA } from "../utils/data";
 
 const CAT_ICON = { aviso: Megaphone, evento: CalendarDays, feriado: PartyPopper };
 
@@ -95,7 +96,7 @@ function AvisoCard({ aviso, isAdmin, nomeAluno, onDeletar, onConfirmar }) {
 
 // ── Formulário de criação (admin) ────────────────────────────────────────────
 
-const HOJE = new Date().toISOString().split("T")[0];
+
 
 function AdminForm({ onCriado }) {
   const [aberto, setAberto] = useState(false);
@@ -103,7 +104,8 @@ function AdminForm({ onCriado }) {
   const [corpo,      setCorpo]      = useState("");
   const [categoria,  setCategoria]  = useState("aviso");
   const [dataEvento, setDataEvento] = useState("");
-  const [expiraEm,   setExpiraEm]   = useState("");
+  // validade padrão: 7 dias (antes vinha vazia e o botão Publicar ficava travado sem explicação)
+  const [expiraEm,   setExpiraEm]   = useState(() => dataDaquiA(7));
   const [foto,       setFoto]       = useState(null);
   const [salvando,   setSalvando]   = useState(false);
   const [erro,       setErro]       = useState("");
@@ -111,7 +113,7 @@ function AdminForm({ onCriado }) {
 
   function resetar() {
     setTitulo(""); setCorpo(""); setCategoria("aviso");
-    setDataEvento(""); setExpiraEm(""); setFoto(null); setErro("");
+    setDataEvento(""); setExpiraEm(dataDaquiA(7)); setFoto(null); setErro("");
   }
 
   async function handleFoto(e) {
@@ -218,7 +220,7 @@ function AdminForm({ onCriado }) {
         <input
           className="aviso-input aviso-input-data"
           type="date"
-          min={HOJE}
+          min={dataLocal()}
           value={expiraEm}
           onChange={e => setExpiraEm(e.target.value)}
         />

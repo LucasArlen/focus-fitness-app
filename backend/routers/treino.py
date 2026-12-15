@@ -3,8 +3,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from auth import require_admin
+from tempo import hoje as hoje_academia
 from database import get_db
-from models import Bloco, Desafio, ExercicioBanco, Linha, Presenca, Treino
+from models import Bloco, Desafio, ExercicioBanco, Linha, Presenca, Reacao, Treino
 from schemas import TreinoIn, TreinoOut, TreinoResumoOut
 
 router = APIRouter()
@@ -58,9 +59,9 @@ def get_semana(db: Session = Depends(get_db), _=Depends(require_admin), data: st
         try:
             hoje = datetime.date.fromisoformat(data)
         except ValueError:
-            hoje = datetime.date.today()
+            hoje = hoje_academia()
     else:
-        hoje = datetime.date.today()
+        hoje = hoje_academia()
     segunda = hoje - datetime.timedelta(days=hoje.weekday())
     dias = [segunda + datetime.timedelta(days=i) for i in range(7)]
     treinos = db.query(Treino).filter(Treino.data.in_(dias)).all()
@@ -103,7 +104,7 @@ def get_treino_ultimo(db: Session = Depends(get_db)):
 
 @router.get("/treino/hoje", response_model=TreinoOut)
 def get_treino_hoje(db: Session = Depends(get_db)):
-    treino = db.query(Treino).filter(Treino.data == datetime.date.today()).first()
+    treino = db.query(Treino).filter(Treino.data == hoje_academia()).first()
     if not treino:
         raise HTTPException(404, "Nenhum treino para hoje")
     return treino
@@ -119,37 +120,82 @@ def get_treino(treino_id: int, db: Session = Depends(get_db)):
 
 @router.post("/treino", response_model=TreinoOut)
 def create_treino(body: TreinoIn, db: Session = Depends(get_db), _=Depends(require_admin)):
-    hoje = datetime.date.today()
+    """Cria ou atualiza o treino do dia.
+
+    Atualiza no lugar (em vez de apagar e recriar): editar o treino durante o
+    dia não pode apagar as pontuações do desafio, a chamada nem as reações.
+    Blocos e linhas são reaproveitados pela posição; se o exercício de uma
+    linha mudou, as reações dela são descartadas.
+    """
+    hoje = hoje_academia()
     data_treino = body.data or hoje
 
-    existente = db.query(Treino).filter(Treino.data == data_treino).first()
-    if existente:
-        db.delete(existente)
-        db.commit()
+    treino = db.query(Treino).filter(Treino.data == data_treino).first()
+    novo = treino is None
+    if novo:
+        treino = Treino(data=data_treino, publicado=True)
+        db.add(treino)
+        db.flush()
+    else:
+        treino.publicado = True
 
-    treino = Treino(data=data_treino, publicado=True)
-    db.add(treino)
-    db.flush()
+    def _apagar_reacoes(linhas):
+        ids = [l.id for l in linhas]
+        if ids:
+            db.query(Reacao).filter(Reacao.linha_id.in_(ids)).delete(synchronize_session=False)
+
+    no_banco = {n for (n,) in db.query(ExercicioBanco.nome).all()}
+    blocos_atuais = sorted(treino.blocos, key=lambda b: b.ordem or 0)
 
     for i, b in enumerate(body.blocos):
-        bloco = Bloco(treino_id=treino.id, nome=b.nome, ordem=i, sugestao=b.sugestao)
-        db.add(bloco)
-        db.flush()
-        for l in b.linhas:
-            db.add(Linha(bloco_id=bloco.id, exercicio=l.exercicio, serie=l.serie, dropset=l.dropset, video_url=l.video_url or None))
-            # Auto-populate banco de exercícios
-            nome = l.exercicio.strip()
-            if nome and not db.query(ExercicioBanco).filter(ExercicioBanco.nome == nome).first():
-                db.add(ExercicioBanco(nome=nome))
+        if i < len(blocos_atuais):
+            bloco = blocos_atuais[i]
+            bloco.nome, bloco.ordem, bloco.sugestao = b.nome, i, b.sugestao
+        else:
+            bloco = Bloco(treino_id=treino.id, nome=b.nome, ordem=i, sugestao=b.sugestao)
+            db.add(bloco)
+            db.flush()
 
+        linhas_atuais = sorted(bloco.linhas, key=lambda l: l.id)
+        for j, l in enumerate(b.linhas):
+            if j < len(linhas_atuais):
+                linha = linhas_atuais[j]
+                if linha.exercicio != l.exercicio:
+                    _apagar_reacoes([linha])
+                linha.exercicio, linha.serie = l.exercicio, l.serie
+                linha.dropset, linha.video_url = l.dropset, l.video_url or None
+            else:
+                db.add(Linha(bloco_id=bloco.id, exercicio=l.exercicio, serie=l.serie,
+                             dropset=l.dropset, video_url=l.video_url or None))
+            # Banco de exercícios (o set evita duplicar quando o mesmo exercício aparece 2x)
+            nome = l.exercicio.strip()
+            if nome and nome not in no_banco:
+                db.add(ExercicioBanco(nome=nome))
+                no_banco.add(nome)
+
+        sobras = linhas_atuais[len(b.linhas):]
+        _apagar_reacoes(sobras)
+        for linha in sobras:
+            db.delete(linha)
+
+    for bloco in blocos_atuais[len(body.blocos):]:
+        _apagar_reacoes(bloco.linhas)
+        db.delete(bloco)
+
+    # Desafio: renomear mantém as pontuações; só some se o admin tirar o desafio
     if body.desafio_nome:
-        db.add(Desafio(treino_id=treino.id, nome=body.desafio_nome, fechado=False))
+        if treino.desafio:
+            treino.desafio.nome = body.desafio_nome
+        else:
+            db.add(Desafio(treino_id=treino.id, nome=body.desafio_nome, fechado=False))
+    elif treino.desafio:
+        db.delete(treino.desafio)
 
     db.commit()
     db.refresh(treino)
 
-    # Push notification só para treinos de hoje
-    if data_treino == hoje:
+    # Push só quando o treino de hoje é publicado pela primeira vez (não a cada edição)
+    if novo and data_treino == hoje:
         try:
             from routers.push import send_push_to_all
             send_push_to_all(

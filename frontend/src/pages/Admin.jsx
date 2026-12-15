@@ -5,6 +5,7 @@ import { getBanco } from "../api/banco";
 import { capitalizar } from "../utils/texto";
 import { Trophy, Clapperboard } from "lucide-react";
 import PageHeader from "../components/PageHeader";
+import { dataLocal } from "../utils/data";
 
 function fmtData(data) {
   const [a, m, d] = data.split("-");
@@ -27,9 +28,8 @@ function apiParaEstado(treino) {
   };
 }
 
-const hoje = new Date().toISOString().split("T")[0];
-
 export default function Admin({ onLogout, onVoltar }) {
+  const hoje = dataLocal();
   const [blocos, setBlocos]           = useState([novoBloco()]);
   const [desafioNome, setDesafioNome] = useState("");
   const [banco, setBanco]             = useState([]);
@@ -52,6 +52,8 @@ export default function Admin({ onLogout, onVoltar }) {
   useEffect(() => {
     getBanco().then(b => setBanco(b.map(e => e.nome))).catch(() => {});
     carregarData(hoje);
+  // roda só ao abrir o editor: carrega o treino do dia em que ele foi aberto
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /* ── Blocos ── */
@@ -79,7 +81,6 @@ export default function Admin({ onLogout, onVoltar }) {
     setPickerLoad(true);
     try {
       const hist = await getHistorico();
-      const hoje = new Date().toISOString().split("T")[0];
       setPickerItens(hist.filter(t => t.data !== hoje).slice(0, 5));
     } catch { /* silencioso */ }
     finally { setPickerLoad(false); }
