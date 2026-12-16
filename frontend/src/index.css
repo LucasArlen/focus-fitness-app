@@ -2146,38 +2146,6 @@ html.tema-claro .bottom-nav {
 }
 .chamada-edit-apelido:hover { opacity: 1; color: var(--accent); }
 
-.chamada-apelido-edit {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  margin-top: 4px;
-}
-
-.chamada-apelido-input {
-  background: var(--surface3);
-  border: 1.5px solid var(--accent);
-  border-radius: 8px;
-  color: var(--text);
-  font-size: 13px;
-  padding: 3px 8px;
-  flex: 1;
-  min-width: 0;
-  outline: none;
-}
-
-.chamada-apelido-ok,
-.chamada-apelido-cancel {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 15px;
-  padding: 2px 5px;
-  border-radius: 6px;
-  line-height: 1;
-}
-.chamada-apelido-ok     { color: var(--success); }
-.chamada-apelido-cancel { color: var(--danger); }
-
 /* ─────────────────────────────────────────────────────────────
    "Vou Hoje" strip
 ───────────────────────────────────────────────────────────── */
@@ -3832,13 +3800,6 @@ html.tema-claro .bottom-nav {
   font-variant-numeric: tabular-nums;
 }
 
-.chamada-codigo {
-  display: block;
-  margin-top: 3px;
-  font-size: 12px;
-  color: var(--text-2);
-}
-.chamada-codigo strong { color: var(--accent); letter-spacing: 0.08em; font-size: 14px; }
 
 /* ── Ícones lucide no lugar de emojis ─────────────────────────────────── */
 /* alinhados ao texto quando aparecem no meio de uma frase ou botão */
@@ -3908,15 +3869,64 @@ svg.lucide { vertical-align: -0.15em; flex-shrink: 0; }
 .ajustes-corpo,
 .alunos-aba-corpo { display: flex; flex-direction: column; gap: 10px; padding: 0 var(--card-pad) 16px; }
 .ajustes-sub { margin: 0; font-size: 13px; color: var(--text-2); line-height: 1.45; }
-.alunos-aba-lista { display: flex; flex-direction: column; gap: 4px; }
-.aluno-aba-item {
+.alunos-aba-lista { display: flex; flex-direction: column; }
+.aluno-aba-item + .aluno-aba-item { border-top: 1px solid var(--border); }
+.aluno-aba-linha {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  background: var(--surface2);
-  border-radius: var(--radius-sm);
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 0;
+  background: none;
+  border: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
+.aluno-aba-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--surface3);
+  color: var(--text-2);
+  font-size: 16px;
+  font-weight: 700;
+}
+.aluno-aba-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.aluno-aba-item.aberto .aluno-aba-avatar { background: var(--accent-fill); color: #000; }
+.aluno-aba-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.aluno-aba-nome { font-size: 15px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.aluno-aba-apelido { font-weight: 400; color: var(--text-2); }
+.aluno-aba-sub { font-size: 12px; color: var(--text-3); }
+
+/* Edição do aluno (components/EditarAluno.jsx) */
+.editar-aluno { display: flex; flex-direction: column; gap: 16px; padding: 6px 0 18px; }
+.editar-aluno-campo { display: flex; flex-direction: column; gap: 6px; }
+.editar-aluno-rotulo { font-size: 13px; font-weight: 600; color: var(--text); }
+.editar-aluno-dica { font-size: 12px; color: var(--text-3); line-height: 1.4; }
+.editar-aluno .cred-input { min-height: 44px; font-size: 16px; }   /* 16px: o iPhone não dá zoom ao focar */
+.editar-aluno-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.editar-aluno-acoes button { min-height: 44px; }
+.editar-aluno-acesso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.editar-aluno-acesso > div { flex: 1 1 150px; }
+.editar-aluno-codigo { margin: 2px 0; font-size: 28px; font-weight: 800; letter-spacing: 0.08em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.chamada-bloco.aberto { background: var(--surface); border: 1px solid var(--border-hi); border-radius: var(--radius-sm); }
+.chamada-bloco.aberto .chamada-item { border-color: transparent; }
+.chamada-bloco .editar-aluno { padding: 10px 14px 16px; }
 
 /* ── Segurança e backup (Ajustes) ─────────────────────────────────────── */
 .aviso-seguranca {

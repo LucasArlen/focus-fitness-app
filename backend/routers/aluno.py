@@ -281,6 +281,7 @@ def listar_alunos(page: int = 1, q: str = "", db: Session = Depends(get_db), _=D
             "nome": a.nome,
             "apelido": a.apelido,
             "sexo": a.sexo,
+            "foto": a.foto,
             "criado_em": a.criado_em.strftime("%d/%m/%Y") if a.criado_em else None,
             "tem_celular": bool(a.reivindicado),   # já entrou por um celular (outro precisa de código)
         } for a in alunos],

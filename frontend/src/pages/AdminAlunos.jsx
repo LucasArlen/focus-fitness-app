@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { apiFetch } from "../api/client";
 import { getChamada, marcarPresenca, desmarcarPresenca } from "../api/presenca";
-import { gerarCodigoAcessoAdmin } from "../api/aluno";
-import { KeyRound } from "lucide-react";
+import { Pencil } from "lucide-react";
+import EditarAluno from "../components/EditarAluno";
 import PageHeader from "../components/PageHeader";
 
 const PER_PAGE = 20;
@@ -14,23 +13,7 @@ export default function AdminAlunos({ onVoltar }) {
   const [carregando, setCarregando] = useState(true);
   const [toggling,   setToggling]   = useState(new Set());
 
-  // Apelido inline edit
-  const [editandoNome,    setEditandoNome]    = useState(null);
-  const [apelidoTemp,     setApelidoTemp]     = useState("");
-  const [salvandoApelido, setSalvandoApelido] = useState(false);
-
-  // Código de acesso (aluno trocou de celular)
-  const [codigos, setCodigos] = useState({});   // { nome: "123456" | "erro" }
-
-  async function gerarCodigo(nome, aluno_id) {
-    if (!window.confirm(`Gerar código de acesso para ${nome}?\n\nCom ele, ${nome} entra em um celular novo. Vale 15 min, uma vez.`)) return;
-    try {
-      const r = await gerarCodigoAcessoAdmin(aluno_id);
-      setCodigos(prev => ({ ...prev, [nome]: r.codigo }));
-    } catch {
-      setCodigos(prev => ({ ...prev, [nome]: "erro" }));
-    }
-  }
+  const [editandoId, setEditandoId] = useState(null);   // aluno_id em edição
 
   useEffect(() => {
     setCarregando(true);
@@ -51,21 +34,6 @@ export default function AdminAlunos({ onVoltar }) {
     finally {
       setToggling(prev => { const s = new Set(prev); s.delete(nome); return s; });
     }
-  }
-
-  async function salvarApelido(aluno_id) {
-    setSalvandoApelido(true);
-    try {
-      await apiFetch(`/admin/alunos/id/${aluno_id}/apelido`, {
-        method: "PUT",
-        body: JSON.stringify({ apelido: apelidoTemp.trim() || null }),
-      });
-      setChamada(prev => prev.map(a =>
-        a.aluno_id === aluno_id ? { ...a, apelido: apelidoTemp.trim() || null } : a
-      ));
-      setEditandoNome(null);
-    } catch { /* silencioso */ }
-    finally { setSalvandoApelido(false); }
   }
 
   // Filtra pela busca
@@ -123,70 +91,34 @@ export default function AdminAlunos({ onVoltar }) {
               </p>
             ) : (
               <div className="chamada-lista">
-                {visiveis.map(({ aluno_id, nome, apelido, presente, ordem_chegada }) => {
-                  const editando = editandoNome === nome;
+                {visiveis.map(aluno => {
+                  const { aluno_id, nome, apelido, presente, ordem_chegada } = aluno;
+                  const editando = editandoId === aluno_id;
                   return (
-                    <div
-                      key={nome}
-                      className={`chamada-item ${presente ? "presente" : ""}`}
-                      onClick={() => { if (!editando && !toggling.has(nome)) togglePresenca(nome, presente, aluno_id); }}
-                    >
-                      <span className="chamada-check">
-                        {toggling.has(nome) ? "…" : presente ? "✓" : ""}
-                      </span>
-
-                      <div className="chamada-info">
-                        <span className="chamada-nome">{nome}</span>
-                        {!editando && apelido && (
-                          <span className="apelido-sub">{apelido}</span>
-                        )}
-                        {codigos[nome] && (
-                          <span className="chamada-codigo" onClick={e => e.stopPropagation()}>
-                            {codigos[nome] === "erro"
-                              ? "Erro ao gerar código"
-                              : <>Código de acesso: <strong>{codigos[nome].replace(/(\d{3})(\d{3})/, "$1 $2")}</strong> · 15 min</>}
-                          </span>
-                        )}
-                        {editando && (
-                          <div className="chamada-apelido-edit" onClick={e => e.stopPropagation()}>
-                            <input
-                              className="chamada-apelido-input"
-                              value={apelidoTemp}
-                              onChange={e => setApelidoTemp(e.target.value)}
-                              placeholder="ex: Lucas 1"
-                              maxLength={30}
-                              autoFocus
-                              onKeyDown={e => {
-                                if (e.key === "Enter") salvarApelido(aluno_id);
-                                if (e.key === "Escape") setEditandoNome(null);
-                              }}
-                            />
-                            <button
-                              className="chamada-apelido-ok"
-                              onClick={() => salvarApelido(aluno_id)}
-                              disabled={salvandoApelido}
-                            >✓</button>
-                            <button
-                              className="chamada-apelido-cancel"
-                              onClick={() => setEditandoNome(null)}
-                            >✕</button>
-                          </div>
-                        )}
+                    <div key={aluno_id} className={editando ? "chamada-bloco aberto" : "chamada-bloco"}>
+                      <div
+                        className={`chamada-item ${presente ? "presente" : ""}`}
+                        onClick={() => { if (!toggling.has(nome)) togglePresenca(nome, presente, aluno_id); }}
+                      >
+                        <span className="chamada-check">
+                          {toggling.has(nome) ? "…" : presente ? "✓" : ""}
+                        </span>
+                        <div className="chamada-info">
+                          <span className="chamada-nome">{nome}</span>
+                          {apelido && <span className="apelido-sub">{apelido}</span>}
+                        </div>
+                        <div className="chamada-right" onClick={e => e.stopPropagation()}>
+                          {presente && <span className="chamada-ordem">{ordem_chegada}º</span>}
+                          <button type="button" className="chamada-edit-apelido" aria-label={`Editar ${nome}`}
+                            aria-expanded={editando} onClick={() => setEditandoId(editando ? null : aluno_id)}>
+                            <Pencil size={15} />
+                          </button>
+                        </div>
                       </div>
-
-                      <div className="chamada-right" onClick={e => e.stopPropagation()}>
-                        {presente && <span className="chamada-ordem">{ordem_chegada}º</span>}
-                        <button
-                          className="chamada-edit-apelido"
-                          title="Definir apelido"
-                          onClick={() => { setEditandoNome(nome); setApelidoTemp(apelido || ""); }}
-                        >✎</button>
-                        <button
-                          className="chamada-edit-apelido"
-                          title="Gerar código de acesso (celular novo)"
-                          onClick={() => gerarCodigo(nome, aluno_id)}
-                        ><KeyRound size={14} /></button>
-                      </div>
+                      {editando && (
+                        <EditarAluno aluno={aluno} onFechar={() => setEditandoId(null)}
+                          onSalvo={campos => setChamada(prev => prev.map(a => a.aluno_id === aluno_id ? { ...a, ...campos } : a))} />
+                      )}
                     </div>
                   );
                 })}
