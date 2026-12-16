@@ -43,14 +43,11 @@ def toggle_reacao(body: ReacaoIn, db: Session = Depends(get_db), user=Depends(re
         raise HTTPException(403, "Apenas alunos podem reagir")
 
     aluno_id = int(user["sub"])
-    existente = db.query(Reacao).filter(
-        Reacao.aluno_id == aluno_id,
-        Reacao.linha_id == body.linha_id,
-        Reacao.emoji == body.emoji,
-    ).first()
-
-    if existente:
-        db.delete(existente)
+    # uma reação por aluno em cada exercício: escolher outro emoji troca o anterior
+    minhas = db.query(Reacao).filter(Reacao.aluno_id == aluno_id, Reacao.linha_id == body.linha_id)
+    repetiu = any(r.emoji == body.emoji for r in minhas)
+    minhas.delete(synchronize_session=False)
+    if repetiu:
         db.commit()
         return {"acao": "removida"}
 

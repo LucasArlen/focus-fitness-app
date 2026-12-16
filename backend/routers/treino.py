@@ -23,13 +23,15 @@ def get_historico(limite: int = 30, aluno: str = "", db: Session = Depends(get_d
 def meu_historico(limite: int = 30, db: Session = Depends(get_db), user=Depends(require_any)):
     from routers.aluno import _aluno_do_token
     cadastro = _aluno_do_token(user, db)
-    return _historico(db, limite, cadastro, cadastro.nome)
+    return _historico(db, limite, cadastro, cadastro.nome, ate=hoje_academia())   # sem os já publicados para depois
 
 
-def _historico(db, limite, cadastro, aluno):
+def _historico(db, limite, cadastro, aluno, ate=None):
+    consulta = db.query(Treino).filter(Treino.publicado == True)
+    if ate:
+        consulta = consulta.filter(Treino.data <= ate)
     treinos = (
-        db.query(Treino)
-        .filter(Treino.publicado == True)
+        consulta
         .order_by(Treino.data.desc())
         .limit(limite)
         .all()
@@ -108,11 +110,12 @@ def get_treino_por_data(data_str: str, db: Session = Depends(get_db), _=Depends(
 
 @router.get("/treino/ultimo", response_model=TreinoOut)
 def get_treino_ultimo(db: Session = Depends(get_db)):
+    """Sem treino hoje: o próximo já publicado (o mais perto) ou, se não houver, o último."""
+    hoje = hoje_academia()
+    publicados = db.query(Treino).filter(Treino.publicado.is_(True))
     treino = (
-        db.query(Treino)
-        .filter(Treino.publicado == True)
-        .order_by(Treino.data.desc())
-        .first()
+        publicados.filter(Treino.data >= hoje).order_by(Treino.data.asc()).first()
+        or publicados.order_by(Treino.data.desc()).first()
     )
     if not treino:
         raise HTTPException(404, "Nenhum treino publicado")

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { comprimirImagem } from "../utils/imagem";
 import { getAvisos, criarAviso, deletarAviso, confirmarAviso } from "../api/aviso";
-import { Megaphone, CalendarDays, PartyPopper, Camera, Check, ChevronDown, Inbox, Plus, Trash2, Users } from "lucide-react";
+import { Megaphone, CalendarDays, PartyPopper, Camera, Check, ChevronDown, Hourglass, Inbox, Plus, Trash2, Users, WifiOff, X } from "lucide-react";
 import PageHeader from "../components/PageHeader";
 import { dataLocal, dataDaquiA } from "../utils/data";
 
@@ -55,7 +55,7 @@ function AvisoCard({ aviso, isAdmin, alunoId, onDeletar, onConfirmar }) {
       {aviso.categoria === "evento" && !isAdmin && jaConfirmou && (
         <div className="aviso-conf-confirmado">
           <span className="aviso-conf-label"><Check size={14} aria-hidden="true" /> Confirmado</span>
-          <button className="aviso-conf-cancelar" onClick={() => onConfirmar(aviso.id)} title="Cancelar presença">✕</button>
+          <button className="aviso-conf-cancelar" onClick={() => onConfirmar(aviso.id)} aria-label="Cancelar presença"><X size={16} aria-hidden="true" /></button>
         </div>
       )}
 
@@ -237,11 +237,12 @@ function AdminForm({ onCriado }) {
 export default function Avisos({ isAdmin, alunoId, nomeAluno, onLogoStart, onLogoEnd }) {
   const [avisos,     setAvisos]     = useState([]);
   const [carregando, setCarregando] = useState(true);
+  const [falhou,     setFalhou]     = useState(false);
 
   useEffect(() => {
     getAvisos()
       .then(setAvisos)
-      .catch(() => setAvisos([]))
+      .catch(() => setFalhou(true))
       .finally(() => setCarregando(false));
   }, []);
 
@@ -279,12 +280,20 @@ export default function Avisos({ isAdmin, alunoId, nomeAluno, onLogoStart, onLog
 
         {carregando && (
           <div className="estado-vazio">
-            <span className="estado-vazio-icon">⏳</span>
+            <span className="estado-vazio-icon"><Hourglass size="1em" aria-hidden="true" /></span>
             <p className="estado-vazio-titulo">Carregando...</p>
           </div>
         )}
 
-        {!carregando && avisos.length === 0 && (
+        {falhou && avisos.length === 0 && (
+          <div className="estado-vazio">
+            <span className="estado-vazio-icon"><WifiOff size="1em" aria-hidden="true" /></span>
+            <p className="estado-vazio-titulo">Não deu para carregar</p>
+            <p className="estado-vazio-sub">Verifique sua internet e abra esta tela de novo.</p>
+          </div>
+        )}
+
+        {!carregando && !falhou && avisos.length === 0 && (
           <div className="estado-vazio">
             <span className="estado-vazio-icon"><Inbox size="1em" aria-hidden="true" /></span>
             <p className="estado-vazio-titulo">Nenhum aviso por enquanto</p>

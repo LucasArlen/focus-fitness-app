@@ -92,7 +92,8 @@ export default function Perfil({ alunoId, frequencia, nome, apelido, foto: fotoS
   useEffect(() => {
     getPerfil()
       .then(p => {
-        if (p.apelido) { setApelidoServidor(p.apelido); onSalvarApelido(p.apelido); }
+        setApelidoServidor(p.apelido || null);
+        onSalvarApelido(p.apelido);
         setFoto(p.foto || null);
         onSalvarFoto?.(p.foto || null);
       })

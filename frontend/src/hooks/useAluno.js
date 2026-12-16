@@ -56,19 +56,23 @@ export function useAluno() {
     salvarSexo(sexo);
   }, [salvarSexo]);
 
-  function salvarApelido(novoApelido) {
+  const salvarApelido = useCallback((novoApelido) => {
     if (novoApelido) localStorage.setItem(APELIDO_KEY, novoApelido);
     else             localStorage.removeItem(APELIDO_KEY);
     setApelido(novoApelido || "");
-  }
+  }, []);
 
-  function salvarFoto(novaFoto) {
+  const salvarFoto = useCallback((novaFoto) => {
     if (novaFoto) localStorage.setItem(FOTO_KEY, novaFoto);
     else          localStorage.removeItem(FOTO_KEY);
     setFotoState(novaFoto || "");
-  }
+  }, []);
 
   function limpar() {
+    // cópias para uso sem internet (perfil, histórico): não podem aparecer para a próxima conta
+    window.caches?.keys()
+      .then(nomes => nomes.filter(n => n.endsWith("-api")).forEach(n => caches.delete(n)))
+      .catch(() => {});
     localStorage.removeItem(NOME_KEY);
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(APELIDO_KEY);

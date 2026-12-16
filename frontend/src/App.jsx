@@ -14,7 +14,8 @@ import Inicio from "./pages/Inicio";
 import AdminAlunosAba from "./pages/AdminAlunosAba";
 import AdminAjustes from "./pages/AdminAjustes";
 import { useAluno, useFrequencia } from "./hooks/useAluno";
-import { cadastrarAluno, renovarToken } from "./api/aluno";
+import useRetorno from "./hooks/useRetorno";
+import { cadastrarAluno, getPerfil, renovarToken } from "./api/aluno";
 import { ADMIN_SESSAO_EXPIRADA, SESSAO_EXPIRADA } from "./api/client";
 import { sincronizarPush } from "./api/push";
 import AvisoConexao from "./components/AvisoConexao";
@@ -110,6 +111,7 @@ export default function App() {
   const pressTimer                = useRef(null);
 
   const isAdmin = role === "admin";
+  const versao = useRetorno(isAdmin);   // key das telas que só mostram dados
 
   // Notificações: se a permissão já foi dada, confirma a inscrição a cada abertura
   // (corrige celulares inscritos quando o envio estava quebrado ou após "apagar dados").
@@ -132,6 +134,17 @@ export default function App() {
       .catch(() => {});
     return () => { ativo = false; };
   }, [isAdmin, nome, salvar]);
+
+  // Foto e apelido vêm do servidor ao abrir: celular novo ou apelido trocado pelo instrutor
+  // aparecem no Início sem precisar passar pelo Perfil.
+  useEffect(() => {
+    if (isAdmin || !alunoId) return;
+    let ativo = true;
+    getPerfil()
+      .then(p => { if (ativo) { salvarApelido(p.apelido); salvarFoto(p.foto); } })
+      .catch(() => {});                       // sem internet: fica o que está salvo
+    return () => { ativo = false; };
+  }, [isAdmin, alunoId, salvarApelido, salvarFoto]);
 
   useEffect(() => {
     const expirou = () => limpar();
@@ -220,6 +233,7 @@ export default function App() {
     <>
       {view === "inicio" && !isAdmin && (
         <Inicio
+          key={versao}
           frequencia={frequencia}
           nome={nome}
           apelido={apelido}
@@ -233,11 +247,12 @@ export default function App() {
         />
       )}
       {view === "treino"    && (
-        <Hoje sexo={isAdmin ? null : sexo} onLogoStart={logoStart} onLogoEnd={logoEnd} onVerDesafio={() => setView("desafio")} />
+        <Hoje key={versao} sexo={isAdmin ? null : sexo} onLogoStart={logoStart} onLogoEnd={logoEnd} onVerDesafio={() => setView("desafio")} />
       )}
       {view === "admin"     && !isAdmin && <Login onLogin={onLogin} lancamento={lancamento} />}
       {view === "admin"     && isAdmin  && adminView === "dashboard" && (
         <AdminDashboard
+          key={versao}
           onEditarTreino={data => { setDataEditor(data ?? null); setAdminView("editor"); }}
           onVerAlunos={() => setAdminView("alunos")}
           onModoAula={() => setAdminView("modoaula")}
@@ -265,9 +280,9 @@ export default function App() {
       )}
       {view === "alunos-admin" && isAdmin && <AdminAlunosAba />}
       {view === "ajustes"      && isAdmin && <AdminAjustes onLogout={onLogout} onLiberado={onLiberado} />}
-      {view === "avisos"    && <Avisos isAdmin={isAdmin} alunoId={isAdmin ? null : alunoId} nomeAluno={nome} onLogoStart={logoStart} onLogoEnd={logoEnd} />}
-      {view === "desafio"   && <AdminDesafio isAdmin={isAdmin} sexo={isAdmin ? null : sexo} alunoId={isAdmin ? null : alunoId} nomeAluno={nome} freqMes={frequencia?.mes} onLogoStart={logoStart} onLogoEnd={logoEnd} />}
-      {view === "historico" && <Historico alunoId={alunoId} sexo={sexo} onLogoStart={logoStart} onLogoEnd={logoEnd} />}
+      {view === "avisos"    && <Avisos key={isAdmin ? "admin" : versao} isAdmin={isAdmin} alunoId={isAdmin ? null : alunoId} nomeAluno={nome} onLogoStart={logoStart} onLogoEnd={logoEnd} />}
+      {view === "desafio"   && <AdminDesafio key={versao} isAdmin={isAdmin} sexo={isAdmin ? null : sexo} alunoId={isAdmin ? null : alunoId} nomeAluno={nome} freqMes={frequencia?.mes} onLogoStart={logoStart} onLogoEnd={logoEnd} />}
+      {view === "historico" && <Historico key={versao} alunoId={alunoId} sexo={sexo} onLogoStart={logoStart} onLogoEnd={logoEnd} />}
       {view === "perfil" && !isAdmin && (
         <Perfil
           alunoId={alunoId}

@@ -37,14 +37,13 @@ function calcMeses() {
   return { mesAtual, mesPassado, nomeAtual, nomePassado };
 }
 
-const { mesAtual, mesPassado, nomeAtual, nomePassado } = calcMeses();
-
 function fmt(data) {
   const [a, m, d] = data.split("-");
   return `${d}/${m}`;
 }
 
 export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMes, onLogoStart, onLogoEnd }) {
+  const [{ mesAtual, mesPassado, nomeAtual, nomePassado }] = useState(calcMeses);
   const [aba, setAba]               = useState("hoje");
   const [desafio, setDesafio]       = useState(null);
   const [estadoHoje, setEstadoHoje] = useState("carregando");

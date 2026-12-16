@@ -55,12 +55,21 @@ export default function Admin({ dataInicial, onLogout, onVoltar }) {
   const [pickerItens,    setPickerItens]    = useState([]);
   const [pickerLoad,     setPickerLoad]     = useState(false);
   const pickerRef = useRef(null);
+  const diaPedido = useRef(null);                                 // ignora a resposta de um dia que já não está aberto
+  const [falhouAbrir, setFalhouAbrir] = useState(false);          // sem saber o que já existe, publicar apagaria
+  const [resultados, setResultados]   = useState(0);              // resultados já anotados no desafio do dia
 
   function carregarData(data) {
     setBlocos([novoBloco()]); setDesafioNome(""); setDesafioMenorMelhor(false); setCargas({ M: "", F: "" }); setTemTreino(false); setMsg(null);
+    setFalhouAbrir(false); setResultados(0);
+    diaPedido.current = data;
     getTreinoPorData(data)
-      .then(t => { const { blocos: b, desafioNome: d, desafioMenorMelhor: mm, cargas: c } = apiParaEstado(t); setCargas(c); setBlocos(b); setDesafioNome(d); setDesafioMenorMelhor(mm); setTemTreino(true); })
-      .catch(() => {});
+      .then(t => { if (diaPedido.current !== data) return; setResultados(t.desafio?.pontuacoes?.length ?? 0); const { blocos: b, desafioNome: d, desafioMenorMelhor: mm, cargas: c } = apiParaEstado(t); setCargas(c); setBlocos(b); setDesafioNome(d); setDesafioMenorMelhor(mm); setTemTreino(true); })
+      .catch(err => {
+        if (diaPedido.current !== data || err.status === 404) return;   // 404: dia sem treino
+        setFalhouAbrir(true);
+        setMsg({ tipo: "erro", texto: "Não deu para abrir o treino deste dia. Verifique a internet e tente de novo." });
+      });
   }
 
   useEffect(() => {
@@ -154,6 +163,8 @@ export default function Admin({ dataInicial, onLogout, onVoltar }) {
       setMsg({ tipo: "erro", texto: `Falta montar o treino de ${vazio.plural.toLowerCase()}.` });
       return;
     }
+    if (resultados > 0 && !desafioNome.trim() &&
+        !window.confirm(`O desafio deste dia tem ${resultados} ${resultados === 1 ? "resultado anotado" : "resultados anotados"}.\n\nPublicar sem o desafio apaga tudo. Continuar?`)) return;
     // homens primeiro, depois mulheres, cada um na sua ordem
     blocosValidos.sort((a, b) => (a.publico === "F") - (b.publico === "F"));
     setSalvando(true); setMsg(null);
@@ -173,6 +184,7 @@ export default function Admin({ dataInicial, onLogout, onVoltar }) {
         data: dataSel,
       });
       setTemTreino(true);
+      if (!desafioNome.trim()) setResultados(0);
       const ehHoje = dataSel === hoje;
       setMsg({ tipo: "ok", texto: temTreino
         ? (ehHoje ? "Treino de hoje atualizado!" : "Treino atualizado!")
@@ -230,9 +242,11 @@ export default function Admin({ dataInicial, onLogout, onVoltar }) {
                 </div>
               )}
             </div>
-            <button className="btn-publicar" onClick={publicar} disabled={salvando}>
-              {salvando ? "Salvando..." : temTreino ? "Atualizar" : "Publicar"}
-            </button>
+            {falhouAbrir
+              ? <button className="btn-publicar" onClick={() => carregarData(dataSel)}>Tentar de novo</button>
+              : <button className="btn-publicar" onClick={publicar} disabled={salvando}>
+                  {salvando ? "Salvando..." : temTreino ? "Atualizar" : "Publicar"}
+                </button>}
           </div>
         </div>
 

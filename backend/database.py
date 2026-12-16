@@ -1,5 +1,6 @@
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
+from sqlalchemy.pool import NullPool
 
 import os
 
@@ -13,7 +14,11 @@ DB_PATH = os.path.join(DB_DIR, "quadro.db")
 
 engine = create_engine(
     f"sqlite:///{DB_PATH}",
-    connect_args={"check_same_thread": False},
+    # timeout: espera a vez de gravar em vez de dar "database is locked"
+    connect_args={"check_same_thread": False, "timeout": 20},
+    # Sem limite de conexões: um pedido usa duas (a dele e a da chave do login) e, com a
+    # turma entrando junta, as 15 do pool padrão acabavam e todos ficavam travados.
+    poolclass=NullPool,
 )
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 

@@ -6,7 +6,7 @@
  * @returns {Promise<string>} base64 JPEG
  */
 export function comprimirImagem(file, maxLado = 800, qualidade = 0.65) {
-  return new Promise(resolve => {
+  return new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
     img.onload = () => {
@@ -20,6 +20,7 @@ export function comprimirImagem(file, maxLado = 800, qualidade = 0.65) {
       URL.revokeObjectURL(url);
       resolve(canvas.toDataURL("image/jpeg", qualidade));
     };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("imagem inválida")); };
     img.src = url;
   });
 }
