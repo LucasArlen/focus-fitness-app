@@ -1,10 +1,12 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
 from auth import require_admin
 from database import get_db
 from models import AppConfig
-from convite import gerar_codigo
+from admin_auth import exigir_senha
+from convite import confere, gerar_codigo
+from schemas import SenhaIn
 
 router = APIRouter()
 
@@ -25,10 +27,13 @@ def get_invite(db: Session = Depends(get_db), _=Depends(require_admin)):
 
 
 @router.post("/invite/regenerate")
-def regenerate_invite(db: Session = Depends(get_db), _=Depends(require_admin)):
+def regenerate_invite(body: SenhaIn, request: Request, db: Session = Depends(get_db), _=Depends(require_admin)):
+    exigir_senha(db, request, body.senha)
     new_code = gerar_codigo()
     cfg = db.query(AppConfig).filter(AppConfig.key == "invite_code").first()
     if cfg:
+        while confere(new_code, cfg.value):
+            new_code = gerar_codigo()
         cfg.value = new_code
     else:
         db.add(AppConfig(key="invite_code", value=new_code))

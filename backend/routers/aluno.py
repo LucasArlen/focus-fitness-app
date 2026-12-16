@@ -357,21 +357,8 @@ def listar_backups(_=Depends(require_admin)):
     return {"backups": backup.listar(), "manter": backup.MANTER}
 
 
-def _confere_senha_admin(db: Session, request: Request, senha: str):
-    """Ação sensível: pede a senha do admin de novo (com o mesmo bloqueio de tentativas do login)."""
-    ip = admin_auth.ip_do_request(request)
-    espera = admin_auth.bloqueado_por(ip)
-    if espera:
-        raise HTTPException(429, f"Muitas tentativas erradas. Tente de novo em {-(-espera // 60)} min.")
-    _u, hash_ = admin_auth.credenciais(db)
-    if not admin_auth.confere_senha(senha, hash_ or ""):
-        admin_auth.registrar_falha(ip)
-        raise HTTPException(403, "Senha incorreta")
-    admin_auth.limpar_falhas(ip)
-
-
 def _confirmar_limpeza(db, request, body):
-    _confere_senha_admin(db, request, body.senha)
+    admin_auth.exigir_senha(db, request, body.senha)
     if body.confirmacao.strip() != "LIBERAR":
         raise HTTPException(400, 'Digite LIBERAR para confirmar')
 
@@ -429,7 +416,7 @@ def baixar_backup(body: SenhaIn, request: Request, db: Session = Depends(get_db)
     Exige a senha do admin de novo: o arquivo tem todos os dados, e um celular
     desbloqueado com o admin aberto não basta para levá-los.
     """
-    _confere_senha_admin(db, request, body.senha)
+    admin_auth.exigir_senha(db, request, body.senha)
     caminho = backup.pacote_download()
     return FileResponse(caminho, media_type="application/zip", filename=os.path.basename(caminho),
                         background=BackgroundTask(shutil.rmtree, os.path.dirname(caminho), True))

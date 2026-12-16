@@ -1681,7 +1681,12 @@ html.tema-claro .bottom-nav {
   margin: 0 14px;
 }
 
-.dash-qr-img { display: block; width: 220px; height: 220px; border-radius: 8px; }
+.dash-qr-img { display: block; width: min(100%, 240px); height: auto; image-rendering: pixelated; }
+.convite-estado { padding: 16px; text-align: center; }
+.convite-impressao, .convite-aviso { margin: 0 14px; font-size: 12px; text-align: center; color: var(--text-2); }
+.convite-aviso { color: var(--success); }
+.invite-regen-confirm label { width: 100%; font-size: 14px; }
+.invite-regen-confirm input { margin-top: 6px; font-size: 16px; }
 
 .dash-invite-code {
   display: flex;
@@ -1758,6 +1763,12 @@ html.tema-claro .bottom-nav {
   margin: 0 14px;
 }
 .invite-qr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  text-decoration: none;
+  text-align: center;
   flex: 1;
   padding: 9px 0;
   border-radius: 10px;

@@ -14,6 +14,9 @@ import secrets
 import threading
 import time
 
+from fastapi import HTTPException, Request
+from sqlalchemy.orm import Session
+
 from models import AppConfig
 
 ITERACOES = 260_000
@@ -141,3 +144,16 @@ def registrar_falha(ip: str):
 def limpar_falhas(ip: str):
     with _lock:
         _falhas.pop(ip, None)
+
+
+def exigir_senha(db: Session, request: Request, senha: str):
+    """Ação sensível: pede a senha do admin de novo (com o mesmo bloqueio de tentativas do login)."""
+    ip = ip_do_request(request)
+    espera = bloqueado_por(ip)
+    if espera:
+        raise HTTPException(429, f"Muitas tentativas erradas. Tente de novo em {-(-espera // 60)} min.")
+    _u, hash_ = credenciais(db)
+    if not confere_senha(senha, hash_ or ""):
+        registrar_falha(ip)
+        raise HTTPException(403, "Senha incorreta")
+    limpar_falhas(ip)

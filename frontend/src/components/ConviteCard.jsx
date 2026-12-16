@@ -1,31 +1,75 @@
 import { useEffect, useState } from "react";
 import { Download, Link2, RotateCcw, Share2, TriangleAlert } from "lucide-react";
+import { criarQrConvite, TAMANHO_QR } from "../utils/qrConvite";
 import { getInvite, regenerarConvite } from "../api/invite";
 
 /** Convite de novos alunos: QR, código, compartilhar e gerar novo (aba Alunos do admin). */
 export default function ConviteCard() {
-  const [inviteCode,     setInviteCode]     = useState("");
-  const [regenerando,    setRegenerando]    = useState(false);
+  const [convite, setConvite] = useState(null);
+  const [regenerando, setRegenerando] = useState(false);
   const [confirmarRegen, setConfirmarRegen] = useState(false);
-  const [linkCopiado,    setLinkCopiado]    = useState(false);
+  const [senha, setSenha] = useState("");
+  const [erro, setErro] = useState("");
+  const [aviso, setAviso] = useState("");
+  const [linkCopiado, setLinkCopiado] = useState(false);
+
+  function mostrarConvite({ code }) {
+    const url = new URL("/", window.location.origin);
+    url.searchParams.set("c", code);
+    let png = null;
+    try {
+      png = criarQrConvite(url.href);
+    } catch {
+      // O código digitável e o link continuam úteis se o navegador não gerar o PNG.
+    }
+    setConvite({ code, url: url.href, png });
+  }
 
   useEffect(() => {
-    getInvite().then(r => setInviteCode(r.code)).catch(() => {});
+    let ativo = true;
+    getInvite()
+      .then(dados => { if (ativo) mostrarConvite(dados); })
+      .catch(() => { if (ativo) setErro("Não foi possível carregar o convite."); });
+    return () => { ativo = false; };
   }, []);
 
-  const inviteUrl  = inviteCode ? `${window.location.origin}/?c=${inviteCode}` : "";
-  const qrImageUrl = inviteUrl
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=20&color=e8ff47&bgcolor=141414&data=${encodeURIComponent(inviteUrl)}`
-    : "";
-
-  async function handleRegenar() {
+  async function regenerar(e) {
+    e.preventDefault();
+    if (regenerando || !senha) return;
     setRegenerando(true);
+    setErro("");
     try {
-      const r = await regenerarConvite();
-      setInviteCode(r.code);
-    } catch { /* silencioso */ }
-    finally { setRegenerando(false); setConfirmarRegen(false); }
+      mostrarConvite(await regenerarConvite(senha));
+      setLinkCopiado(false);
+      setConfirmarRegen(false);
+      setAviso("Convite atualizado. Substitua o QR impresso pelo novo.");
+    } catch (err) {
+      if (err.status === 0 || err.status >= 500) {
+        // A resposta pode ter se perdido depois de a troca ter sido gravada.
+        setConvite(null);
+        setErro("Não foi possível confirmar a troca. Consulte o convite atual antes de imprimir.");
+      } else {
+        setErro(err.status === 403 ? "Senha incorreta. O convite continua válido." : err.message);
+      }
+    } finally {
+      setSenha("");
+      setRegenerando(false);
+    }
   }
+
+  if (!convite) {
+    return (
+      <div className="dash-card convite-estado" role="status">
+        {erro || "Carregando convite…"}
+        {erro && <button className="invite-qr-btn" onClick={() => {
+          setErro("");
+          getInvite().then(mostrarConvite).catch(() => setErro("Não foi possível carregar o convite."));
+        }}>Consultar convite</button>}
+      </div>
+    );
+  }
+
+  const { code: inviteCode, url: inviteUrl, png } = convite;
 
   async function compartilharLink() {
     try {
@@ -39,20 +83,6 @@ export default function ConviteCard() {
     }
   }
 
-  async function compartilharQR() {
-    try {
-      const blob = await fetch(qrImageUrl).then(r => r.blob());
-      const file = new File([blob], "qr-academia.png", { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ title: "QR Code — Focus Fitness", files: [file] });
-        return;
-      }
-    } catch { /* silencioso */ }
-    await compartilharLink();
-  }
-
-  if (!inviteCode) return null;
-
   return (
     <div className="dash-card">
       <div className="dash-card-header">
@@ -61,43 +91,59 @@ export default function ConviteCard() {
         <span className="dash-badge ok">Ativo</span>
       </div>
 
-      <div className="dash-qr-wrap">
-        <img className="dash-qr-img" src={qrImageUrl} alt="QR Code de convite" />
-      </div>
+      {png ? (
+        <div className="dash-qr-wrap">
+          <img className="dash-qr-img" src={png} alt="QR Code de convite para novos alunos" />
+        </div>
+      ) : (
+        <p className="invite-regen-aviso" role="alert">Não foi possível gerar a imagem. Use o código ou compartilhe o link.</p>
+      )}
 
       <div className="dash-invite-code">
         <span className="dash-invite-label">Código</span>
         <code className="dash-invite-valor">{/^[A-Z0-9]{6}$/.test(inviteCode) ? `${inviteCode.slice(0, 3)} ${inviteCode.slice(3)}` : inviteCode}</code>
       </div>
 
-      <div className="invite-qr-actions">
-        <button className="invite-qr-btn" onClick={compartilharLink}>
-          {linkCopiado ? "✓ Copiado" : <><Share2 size={14} aria-hidden="true" /> Compartilhar link</>}
-        </button>
-        <button className="invite-qr-btn" onClick={compartilharQR}>
-          <Download size={14} aria-hidden="true" /> Salvar QR
-        </button>
-      </div>
-
+      {aviso && <p className="convite-aviso" role="status">{aviso}</p>}
       {!confirmarRegen ? (
-        <button className="invite-toggle-qr" onClick={() => setConfirmarRegen(true)}>
-          <RotateCcw size={13} aria-hidden="true" /> Gerar novo código
-        </button>
-      ) : (
-        <div className="invite-regen-confirm">
-          <span className="invite-regen-aviso">
-            <TriangleAlert size={14} aria-hidden="true" /> O link e o QR atuais param de funcionar,
-            inclusive o QR impresso na academia e o convite salvo no celular de quem ainda não entrou.
-          </span>
-          <div className="invite-regen-acoes">
-            <button className="invite-qr-btn danger" onClick={handleRegenar} disabled={regenerando}>
-              {regenerando ? "..." : "Confirmar"}
+        <>
+          <div className="invite-qr-actions">
+            <button className="invite-qr-btn" onClick={compartilharLink}>
+              {linkCopiado ? "✓ Copiado" : <><Share2 size={14} aria-hidden="true" /> Compartilhar link</>}
             </button>
-            <button className="invite-cancelar" onClick={() => setConfirmarRegen(false)}>
+            {png && (
+              <a className="invite-qr-btn" href={png} download="focus-fitness-qr.png">
+                <Download size={14} aria-hidden="true" /> Salvar QR
+              </a>
+            )}
+          </div>
+          {png && <p className="convite-impressao">PNG para impressão · {TAMANHO_QR} × {TAMANHO_QR} px</p>}
+          <button className="invite-toggle-qr" onClick={() => { setConfirmarRegen(true); setAviso(""); }}>
+            <RotateCcw size={13} aria-hidden="true" /> Gerar novo código
+          </button>
+        </>
+      ) : (
+        <form className="invite-regen-confirm" onSubmit={regenerar} aria-busy={regenerando}>
+          <span className="invite-regen-aviso">
+            <TriangleAlert size={14} aria-hidden="true" /> O link e o QR atuais deixarão de funcionar,
+            inclusive o QR impresso na academia. Para imprimir outra cópia, cancele e use Salvar QR.
+          </span>
+          <label>Senha do admin
+            <input type="password" className="cred-input" autoComplete="current-password"
+              value={senha} disabled={regenerando} required
+              onChange={e => { setSenha(e.target.value); setErro(""); }} />
+          </label>
+          {erro && <p role="alert" className="cred-feedback erro">{erro}</p>}
+          <div className="invite-regen-acoes">
+            <button type="submit" className="invite-qr-btn danger" disabled={regenerando || !senha}>
+              {regenerando ? "Gerando…" : "Trocar código"}
+            </button>
+            <button type="button" className="invite-cancelar" disabled={regenerando}
+              onClick={() => { setConfirmarRegen(false); setSenha(""); setErro(""); }}>
               Cancelar
             </button>
           </div>
-        </div>
+        </form>
       )}
     </div>
   );
