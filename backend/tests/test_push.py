@@ -15,11 +15,26 @@ import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
+from routers.push import esperar_envios
+
 recebidos = []
+liberar = threading.Event()          # segura o celular "/lento" até o teste soltar
+
+
+def chegaram():
+    """O envio é em segundo plano: espera terminar antes de olhar o que chegou."""
+    esperar_envios(timeout=15)
+    return recebidos
+
+
+def limpar():
+    chegaram().clear()
 
 
 class ServicoPushFalso(BaseHTTPRequestHandler):
     def do_POST(self):
+        if self.path.endswith("/lento"):
+            liberar.wait(10)
         corpo = self.rfile.read(int(self.headers.get("content-length", 0)))
         recebidos.append({"caminho": self.path, "headers": {k.lower(): v for k, v in self.headers.items()}, "corpo": corpo})
         self.send_response(410 if self.path.endswith("/morto") else 201)   # 410 = celular desinstalou o app
@@ -47,7 +62,7 @@ def celular():
 
 
 def test_envio_chega_e_celular_decifra(client, admin, servico):
-    recebidos.clear()
+    limpar()
     chave, auth, keys = celular()
     vivo, morto = f"{servico}/push/vivo", f"{servico}/push/morto"
     for ep in (vivo, morto):
@@ -65,7 +80,7 @@ def test_envio_chega_e_celular_decifra(client, admin, servico):
 
     # inscrição morta (410) foi removida; a viva continua
     assert client.get("/api/admin/push", headers=admin).json()["inscritos"] >= 1
-    recebidos.clear()
+    limpar()
     client.post("/api/admin/push/teste", headers=admin)
     assert not any(m["caminho"].endswith("/morto") for m in recebidos)
     client.request("DELETE", "/api/push/unsubscribe", json={"endpoint": vivo, "keys": keys})
@@ -86,12 +101,12 @@ class Celular:
 def _msgs(cel):
     caminho = "/" + cel.ep.split("/", 3)[3]
     return [json.loads(http_ece.decrypt(m["corpo"], private_key=cel.chave, auth_secret=cel.auth, version="aes128gcm"))
-            for m in recebidos if m["caminho"] == caminho]
+            for m in chegaram() if m["caminho"] == caminho]
 
 
 def test_textos_de_aviso_evento_e_feriado(client, admin, servico):
     import datetime
-    recebidos.clear()
+    limpar()
     cel = Celular(client, servico, "avisos")
     fim = (datetime.date.today() + datetime.timedelta(days=3)).isoformat()
     criados = [
@@ -101,7 +116,8 @@ def test_textos_de_aviso_evento_e_feriado(client, admin, servico):
                                          "expira_em": fim}, headers=admin).json(),
         client.post("/api/avisos", json={"titulo": "Carnaval", "categoria": "feriado", "expira_em": fim}, headers=admin).json(),
     ]
-    evento, aviso, feriado = _msgs(cel)
+    # saem em paralelo: a ordem de chegada pode variar
+    evento, aviso, feriado = sorted(_msgs(cel), key=lambda m: ["Aul", "Avi", "Fer"].index(m["title"][:3]))
     assert evento["title"] == "Aulão de sábado" and evento["body"] == "Sábado às 9h · Toque para confirmar presença"
     assert aviso["title"] == "Aviso: Nova máquina de remo" and aviso["body"] == "Chegou hoje, já pode usar."
     assert feriado["title"] == "Feriado: Carnaval" and feriado["body"] == "Toque para ver os detalhes."
@@ -115,7 +131,7 @@ def test_textos_de_aviso_evento_e_feriado(client, admin, servico):
 def test_aviso_com_foto_vai_com_imagem(client, admin, servico):
     import base64, datetime
     from tests.test_fotos import DATA_URL
-    recebidos.clear()
+    limpar()
     cel = Celular(client, servico, "foto")
     fim = (datetime.date.today() + datetime.timedelta(days=3)).isoformat()
     a = client.post("/api/avisos", json={"titulo": "Com foto", "categoria": "aviso", "expira_em": fim, "foto": DATA_URL},
@@ -128,7 +144,7 @@ def test_aviso_com_foto_vai_com_imagem(client, admin, servico):
 
 def test_treino_publicado_diz_o_que_tem(client, admin, servico):
     import tempo
-    recebidos.clear()
+    limpar()
     cel = Celular(client, servico, "treino")
     import datetime
     data = (tempo.hoje() + datetime.timedelta(days=30)).isoformat()      # dia ainda sem treino → "novo"
@@ -156,7 +172,7 @@ def test_treino_publicado_diz_o_que_tem(client, admin, servico):
 
 
 def test_pontuacao_nao_notifica_e_ranking_e_pessoal(client, admin, servico, treino_hoje, novo_aluno):
-    recebidos.clear()
+    limpar()
     nome_a, h_a = novo_aluno("Ana Push")
     nome_b, h_b = novo_aluno("Bia Push")
     cel_a = Celular(client, servico, "ana", h_a)          # celulares com login de aluno
@@ -167,7 +183,7 @@ def test_pontuacao_nao_notifica_e_ranking_e_pessoal(client, admin, servico, trei
         client.delete(f"/api/pontuacao/{p['id']}", headers=admin)
     for nome, valor in ((nome_a, "71"), (nome_b, "66"), (nome_a, "72")):
         client.post(f"/api/desafio/{d['id']}/pontuacao", json={"aluno_nome": nome, "valor": valor}, headers=admin)
-    assert recebidos == []                                # lançar/corrigir pontuação não notifica ninguém
+    assert chegaram() == []                                # lançar/corrigir pontuação não notifica ninguém
 
     client.put(f"/api/desafio/{d['id']}/fechar", headers=admin)
     (a,), (b,), (c,) = _msgs(cel_a), _msgs(cel_b), _msgs(cel_c)
@@ -211,7 +227,7 @@ def test_notificacoes_por_categoria(client, admin, servico, treino_hoje, novo_al
         assert client.put(f"/api/admin/alunos/id/{aluno_id}/sexo", json={"sexo": sexo}, headers=admin).status_code == 200
         pessoas[nome] = (n, Celular(client, servico, nome.replace(" ", ""), h))
     visitante = Celular(client, servico, "semlogin")
-    recebidos.clear()
+    limpar()
 
     db = SessionLocal()
     try:
@@ -230,7 +246,7 @@ def test_notificacoes_por_categoria(client, admin, servico, treino_hoje, novo_al
         client.delete(f"/api/pontuacao/{p['id']}", headers=admin)
     for nome, valor in (("Homem A", "50"), ("Homem B", "40"), ("Mulher A", "30")):
         client.post(f"/api/desafio/{d['id']}/pontuacao", json={"aluno_nome": pessoas[nome][0], "valor": valor}, headers=admin)
-    recebidos.clear()
+    limpar()
     client.put(f"/api/desafio/{d['id']}/fechar", headers=admin)
     (a,), (b,), (f,), (v,) = (_msgs(c) for c in (*(pessoas[n][1] for n in ("Homem A", "Homem B", "Mulher A")), visitante))
     assert a["title"].endswith("você venceu no masculino!") and "2 participantes" in a["body"]
@@ -240,3 +256,34 @@ def test_notificacoes_por_categoria(client, admin, servico, treino_hoje, novo_al
     for _n, cel in pessoas.values():
         cel.sair()
     visitante.sair()
+
+
+def test_publicar_nao_espera_os_celulares(client, admin, servico):
+    import datetime
+    limpar()
+    liberar.clear()
+    cel = Celular(client, servico, "lento")
+    fim = (datetime.date.today() + datetime.timedelta(days=3)).isoformat()
+    try:
+        r = client.post("/api/avisos", json={"titulo": "Rápido", "categoria": "aviso", "expira_em": fim}, headers=admin)
+        assert r.status_code == 200
+        assert recebidos == []                           # respondeu com o envio ainda preso
+    finally:
+        liberar.set()
+    (msg,) = _msgs(cel)                                  # e a notificação chega depois
+    assert msg["title"] == "Aviso: Rápido"
+    client.delete(f"/api/avisos/{r.json()['id']}", headers=admin)
+    cel.sair()
+
+
+def test_inscricao_morta_sai_tambem_em_segundo_plano(client, admin, servico):
+    import datetime
+    from database import SessionLocal
+    from models import PushSubscription
+    cel = Celular(client, servico, "outro/morto")
+    fim = (datetime.date.today() + datetime.timedelta(days=3)).isoformat()
+    a = client.post("/api/avisos", json={"titulo": "Limpeza", "categoria": "aviso", "expira_em": fim}, headers=admin).json()
+    chegaram()
+    with SessionLocal() as db:
+        assert not db.query(PushSubscription).filter(PushSubscription.endpoint == cel.ep).count()
+    client.delete(f"/api/avisos/{a['id']}", headers=admin)

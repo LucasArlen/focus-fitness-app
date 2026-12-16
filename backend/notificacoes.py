@@ -2,6 +2,7 @@
 
 Regras:
 - título diz o assunto; o corpo diz o essencial e o que fazer;
+- o envio é em segundo plano: publicar não espera os celulares;
 - sem emoji/exclamação no título (o ícone e o nome do app já identificam);
 - tocar abre a tela certa (url com ?tela=);
 - pontuação lançada no Modo Aula NÃO notifica ninguém (virava spam);
@@ -23,10 +24,9 @@ def _seguro(func):
     @functools.wraps(func)
     def envolto(*args, **kwargs):
         try:
-            return func(*args, **kwargs)
+            func(*args, **kwargs)
         except Exception as e:
             print(f"[push] {func.__name__} falhou: {e}")
-            return {"enviados": 0}
     return envolto
 
 
@@ -68,17 +68,16 @@ def treino_publicado(db, treino):
     dia = "de hoje" if treino.data == hoje() else f"de {DIAS[treino.data.weekday()]}"
     titulo, opcoes = f"Treino {dia}", {"tag": "treino", "url": "/?tela=treino"}
     geral = _texto_treino(treino, None)
-    enviados, avisados = 0, set()
+    avisados = set()
     for sexo in ("M", "F"):
         texto = _texto_treino(treino, sexo)
         if texto == geral:
             continue
         ids = {i for (i,) in db.query(Aluno.id).filter(Aluno.sexo == sexo)}
         if ids:
-            enviados += enviar(db, titulo, texto, para=ids, **opcoes)["enviados"]
+            enviar(db, titulo, texto, para=ids, **opcoes)
             avisados |= ids
-    enviados += enviar(db, titulo, geral, exceto=avisados, **opcoes)["enviados"]
-    return {"enviados": enviados}
+    enviar(db, titulo, geral, exceto=avisados, **opcoes)
 
 
 # ── avisos ────────────────────────────────────────────────────────────────────
@@ -94,7 +93,7 @@ def aviso_criado(db, aviso):
     else:
         titulo = f"Aviso: {aviso.titulo}"
         corpo = _resumo(aviso.corpo) or "Toque para ver os detalhes."
-    return enviar(db, titulo, corpo, tag=f"aviso-{aviso.id}", url="/?tela=avisos", imagem=aviso.foto)
+    enviar(db, titulo, corpo, tag=f"aviso-{aviso.id}", url="/?tela=avisos", imagem=aviso.foto)
 
 
 # ── desafio ───────────────────────────────────────────────────────────────────
@@ -104,13 +103,12 @@ def ranking_fechado(db, desafio):
     """Resultado pessoal para quem participou, na categoria dele; os pódios para os demais."""
     validas = [p for p in desafio.pontuacoes if (p.valor or "").strip()]
     if not validas:
-        return {"enviados": 0}
+        return
     grupos = por_categoria(validas)
     separado = any(sexo for sexo, _ in grupos)
     url = "/?tela=desafio"
     tag = f"ranking-{desafio.id}"
     participantes = set()
-    enviados = 0
     podios = []
 
     for sexo, pontuacoes in grupos:
@@ -127,10 +125,9 @@ def ranking_fechado(db, desafio):
                 titulo = f"{desafio.nome}: você ficou em {pos}º{onde}"
             quantos = "1 participante" if total == 1 else f"{total} participantes"
             corpo = f"Seu resultado: {p.valor} · {quantos}. Toque para ver o ranking."
-            enviados += enviar(db, titulo, corpo, tag=tag, url=url, para={p.aluno_id})["enviados"]
+            enviar(db, titulo, corpo, tag=tag, url=url, para={p.aluno_id})
         podio = " · ".join(f"{i}º {_primeiro_nome(p.aluno_nome)} ({p.valor})" for i, p in enumerate(ranking[:3], start=1))
         nome_grupo = RANKING.get(sexo, "Sem categoria")
         podios.append(f"{nome_grupo}: {podio}" if separado else podio)
 
-    enviados += enviar(db, f"Ranking: {desafio.nome}", "\n".join(podios), tag=tag, url=url, exceto=participantes)["enviados"]
-    return {"enviados": enviados}
+    enviar(db, f"Ranking: {desafio.nome}", "\n".join(podios), tag=tag, url=url, exceto=participantes)

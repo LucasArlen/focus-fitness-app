@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 import datetime
 import os
 
@@ -102,7 +103,13 @@ if os.getenv("BACKUP_AUTOMATICO", "1") != "0":   # os testes desligam
 
 # ──────────────────────────────────────────────────────────────────────────────
 
-app = FastAPI(title="Quadro API")
+@asynccontextmanager
+async def _ciclo_de_vida(_app):
+    yield
+    push.esperar_envios(timeout=8)   # num deploy, termina as notificações que já estavam saindo
+
+
+app = FastAPI(title="Quadro API", lifespan=_ciclo_de_vida)
 
 app.add_middleware(
     CORSMiddleware,

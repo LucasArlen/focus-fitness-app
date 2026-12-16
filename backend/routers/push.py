@@ -1,5 +1,6 @@
 import json
 import os
+from concurrent.futures import ThreadPoolExecutor, wait
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
@@ -8,7 +9,7 @@ from sqlalchemy.orm import Session
 from fastapi.security import HTTPAuthorizationCredentials
 
 from auth import bearer, decode_token, require_admin
-from database import get_db
+from database import SessionLocal, get_db
 from models import AppConfig, PushSubscription
 
 router = APIRouter()
@@ -138,25 +139,69 @@ def _vapid(db: Session):
     return Vapid.from_pem(private_pem.encode())
 
 
+# Os envios saem em segundo plano: quem publica não espera cada celular responder.
+_envios = ThreadPoolExecutor(max_workers=8, thread_name_prefix="push")
+_pendentes = set()
+
+
+def esperar_envios(timeout: float | None = None):
+    """Espera o que já foi disparado terminar (desligamento do servidor e testes)."""
+    wait(list(_pendentes), timeout=timeout)
+
+
+def _enviar_um(endpoint: str, chaves: dict, dados: str, vapid) -> str:
+    """Manda para um celular, fora da requisição. Devolve "enviados", "falhas" ou "removidos"."""
+    from pywebpush import webpush, WebPushException
+    try:
+        webpush(
+            subscription_info={"endpoint": endpoint, "keys": chaves},
+            data=dados,
+            vapid_private_key=vapid,
+            vapid_claims={"sub": VAPID_EMAIL},
+            ttl=TTL_S,
+            headers={"Urgency": "high"},
+            timeout=10,
+        )
+        return "enviados"
+    except WebPushException as ex:
+        status = ex.response.status_code if ex.response is not None else None
+        if status not in (404, 410):
+            print(f"[push] falha ({status}) para {endpoint[:60]}...: {ex}")
+            return "falhas"
+    except Exception as e:
+        print(f"[push] erro para {endpoint[:60]}...: {e}")
+        return "falhas"
+
+    # 404/410: a inscrição não existe mais (app desinstalado etc.)
+    try:
+        with SessionLocal() as db:             # a sessão da requisição já pode ter fechado
+            db.query(PushSubscription).filter(PushSubscription.endpoint == endpoint).delete()
+            db.commit()
+        return "removidos"
+    except Exception as e:
+        print(f"[push] não removeu inscrição antiga: {e}")   # tenta de novo no próximo envio
+        return "falhas"
+
+
 def send_push_to_all(db: Session, title: str, body: str, tag: str = "notif") -> dict:
-    """Envia para todos os inscritos (atalho de enviar())."""
-    return enviar(db, title, body, tag=tag)
+    """Envia para todos os inscritos e espera o resultado."""
+    return enviar(db, title, body, tag=tag, aguardar=True)
 
 
 def enviar(db: Session, titulo: str, corpo: str, *, tag: str = "notif", url: str = "/",
            imagem: str | None = None, acoes: list | None = None,
-           para: set | None = None, exceto: set | None = None) -> dict:
-    """Envia uma notificação e remove inscrições que não existem mais.
+           para: set | None = None, exceto: set | None = None, aguardar: bool = False) -> dict:
+    """Dispara uma notificação em segundo plano e remove inscrições que não existem mais.
 
     url: tela que abre ao tocar.  imagem: foto grande (Android).
     acoes: botões [{"action", "title"}] (Android).
     para: só estes alunos (ids).  exceto: todos menos estes alunos.
     Nunca derruba a rota que chamou; erros vão para o log do servidor.
+    aguardar: espera terminar. Sem isso, só "inscritos" vem preenchido no resultado.
     Devolve {"inscritos", "enviados", "falhas", "removidos"}.
     """
     resultado = {"inscritos": 0, "enviados": 0, "falhas": 0, "removidos": 0}
     try:
-        from pywebpush import webpush, WebPushException
         vapid = _vapid(db)
     except Exception as e:
         print(f"[push] não foi possível preparar o envio: {e}")
@@ -174,35 +219,16 @@ def enviar(db: Session, titulo: str, corpo: str, *, tag: str = "notif", url: str
         payload["image"] = imagem
     if acoes:
         payload["actions"] = acoes
-    mortos = []
+    dados = json.dumps(payload)
+    futuros = []
     for sub in subs:
-        try:
-            webpush(
-                subscription_info={"endpoint": sub.endpoint, "keys": {"p256dh": sub.p256dh, "auth": sub.auth}},
-                data=json.dumps(payload),
-                vapid_private_key=vapid,
-                vapid_claims={"sub": VAPID_EMAIL},
-                ttl=TTL_S,
-                headers={"Urgency": "high"},
-                timeout=10,
-            )
-            resultado["enviados"] += 1
-        except WebPushException as ex:
-            status = ex.response.status_code if ex.response is not None else None
-            if status in (404, 410):          # inscrição não existe mais (app desinstalado etc.)
-                mortos.append(sub.endpoint)
-            else:
-                resultado["falhas"] += 1
-                print(f"[push] falha ({status}) para {sub.endpoint[:60]}...: {ex}")
-        except Exception as e:
-            resultado["falhas"] += 1
-            print(f"[push] erro para {sub.endpoint[:60]}...: {e}")
-
-    for ep in mortos:
-        db.query(PushSubscription).filter(PushSubscription.endpoint == ep).delete()
-    if mortos:
-        db.commit()
-    resultado["removidos"] = len(mortos)
+        f = _envios.submit(_enviar_um, sub.endpoint, {"p256dh": sub.p256dh, "auth": sub.auth}, dados, vapid)
+        _pendentes.add(f)
+        f.add_done_callback(_pendentes.discard)
+        futuros.append(f)
+    if aguardar:
+        for f in futuros:
+            resultado[f.result()] += 1
     return resultado
 
 
