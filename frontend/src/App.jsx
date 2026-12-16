@@ -103,6 +103,7 @@ export default function App() {
   });
   const [lancamento, setLancamento] = useState(null);
   const [adminView, setAdminView] = useState("dashboard");
+  const [dataEditor, setDataEditor] = useState(null);   // dia tocado no calendário do Painel; null = hoje
   const [role, setRole]           = useState(() => localStorage.getItem("role") || "guest");
   const { nome, apelido, foto, sexo, alunoId, salvar, salvarApelido, salvarFoto, limpar } = useAluno();
   const { claro, toggle: toggleTema } = useTema();
@@ -237,7 +238,7 @@ export default function App() {
       {view === "admin"     && !isAdmin && <Login onLogin={onLogin} lancamento={lancamento} />}
       {view === "admin"     && isAdmin  && adminView === "dashboard" && (
         <AdminDashboard
-          onEditarTreino={() => setAdminView("editor")}
+          onEditarTreino={data => { setDataEditor(data ?? null); setAdminView("editor"); }}
           onVerAlunos={() => setAdminView("alunos")}
           onModoAula={() => setAdminView("modoaula")}
           onVerComoAluno={() => setView("treino")}
@@ -246,6 +247,7 @@ export default function App() {
       )}
       {view === "admin"     && isAdmin  && adminView === "editor" && (
         <Admin
+          dataInicial={dataEditor}
           onLogout={onLogout}
           onVoltar={() => setAdminView("dashboard")}
         />

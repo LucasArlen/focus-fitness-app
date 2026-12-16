@@ -7,7 +7,7 @@ export const CATEGORIAS = [
   { id: "M", plural: "Homens",   ranking: "Masculino" },
   { id: "F", plural: "Mulheres", ranking: "Feminino" },
 ];
-const SEM = { id: "sem", plural: "Sem categoria", ranking: "Sem categoria" };
+const SEM = { id: "sem", plural: "Sem ranking", ranking: "Sem ranking" };
 
 export const categoria = (id) => CATEGORIAS.find(c => c.id === id);
 
@@ -22,7 +22,7 @@ export const itensDe = (itens, grupo) => grupo ? (itens ?? []).filter(i => (i.se
 
 /**
  * Rankings a mostrar. Vazio = ninguém tem categoria ainda: fica um ranking só, como antes.
- * "Sem categoria" só aparece enquanto houver alguém sem definir.
+ * "Sem ranking" só aparece enquanto houver alguém sem definir.
  */
 export function gruposDoRanking(...listas) {
   const itens = listas.flat();

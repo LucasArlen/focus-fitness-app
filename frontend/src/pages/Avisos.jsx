@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { comprimirImagem } from "../utils/imagem";
 import { getAvisos, criarAviso, deletarAviso, confirmarAviso } from "../api/aviso";
-import { Megaphone, CalendarDays, PartyPopper, Camera, Users, Inbox } from "lucide-react";
+import { Megaphone, CalendarDays, PartyPopper, Camera, Check, ChevronDown, Inbox, Plus, Trash2, Users } from "lucide-react";
 import PageHeader from "../components/PageHeader";
 import { dataLocal, dataDaquiA } from "../utils/data";
 
@@ -41,7 +41,7 @@ function AvisoCard({ aviso, isAdmin, alunoId, onDeletar, onConfirmar }) {
         </span>
         <span className="aviso-expira">até {formatarExpira(aviso.expira_em)}</span>
         {isAdmin && (
-          <button className="aviso-del-btn" onClick={() => onDeletar(aviso.id)} title="Excluir">✕</button>
+          <button className="aviso-del-btn" onClick={() => onDeletar(aviso)} aria-label={`Excluir ${aviso.titulo}`}><Trash2 size={16} aria-hidden="true" /></button>
         )}
       </div>
 
@@ -54,7 +54,7 @@ function AvisoCard({ aviso, isAdmin, alunoId, onDeletar, onConfirmar }) {
       {/* Status de confirmação — logo abaixo da data */}
       {aviso.categoria === "evento" && !isAdmin && jaConfirmou && (
         <div className="aviso-conf-confirmado">
-          <span className="aviso-conf-label">✓ Confirmado</span>
+          <span className="aviso-conf-label"><Check size={14} aria-hidden="true" /> Confirmado</span>
           <button className="aviso-conf-cancelar" onClick={() => onConfirmar(aviso.id)} title="Cancelar presença">✕</button>
         </div>
       )}
@@ -71,9 +71,9 @@ function AvisoCard({ aviso, isAdmin, alunoId, onDeletar, onConfirmar }) {
       {aviso.categoria === "evento" && (
         <div className="aviso-confs">
           {total > 0 && (
-            <button className="aviso-confs-toggle" onClick={() => setExpandirConfs(v => !v)}>
+            <button className="aviso-confs-toggle" aria-expanded={expandirConfs} onClick={() => setExpandirConfs(v => !v)}>
               <span className="aviso-confs-resumo"><Users size={13} /> {resumoConfs(aviso.confirmacoes)}</span>
-              <span className="aviso-confs-chevron">{expandirConfs ? "▴" : "▾"}</span>
+              <ChevronDown size={16} className={expandirConfs ? "backup-seta aberta" : "backup-seta"} aria-hidden="true" />
             </button>
           )}
           {expandirConfs && (
@@ -120,11 +120,14 @@ function AdminForm({ onCriado }) {
     const file = e.target.files?.[0];
     if (!file) return;
     // Comprime para máx 900px, qualidade 65% — reduz de ~2MB para ~50-80KB
-    const base64 = await comprimirImagem(file, 900, 0.65);
-    setFoto(base64);
+    try {
+      setFoto(await comprimirImagem(file, 900, 0.65));
+      setErro("");
+    } catch { setErro("Não foi possível abrir essa foto. Tente outra."); }
   }
 
-  async function salvar() {
+  async function salvar(e) {
+    e.preventDefault();
     if (!titulo.trim() || !expiraEm) { setErro("Título e validade são obrigatórios."); return; }
     setSalvando(true); setErro("");
     try {
@@ -149,89 +152,83 @@ function AdminForm({ onCriado }) {
   if (!aberto) {
     return (
       <button className="aviso-novo-btn" onClick={() => setAberto(true)}>
-        ＋ Novo aviso
+        <Plus size={17} aria-hidden="true" /> Novo aviso
       </button>
     );
   }
 
   return (
-    <div className="aviso-form">
-      <div className="aviso-form-header">
-        <span className="aviso-form-titulo">Novo aviso</span>
-        <button className="aviso-form-fechar" onClick={() => { resetar(); setAberto(false); }}>✕</button>
-      </div>
+    <form className="aviso-form" onSubmit={salvar}>
+      <h2 className="aviso-form-titulo">Novo aviso</h2>
 
-      <div className="aviso-form-cats">
+      <div className="aviso-form-cats" role="group" aria-label="Tipo">
         {Object.entries(CAT_CFG).map(([val, { label }]) => {
           const Icon = CAT_ICON[val] || Megaphone;
           return (
             <button
               key={val}
+              type="button"
+              aria-pressed={categoria === val}
               className={`aviso-cat-btn ${categoria === val ? "ativo" : ""}`}
               onClick={() => setCategoria(val)}
             >
-              <Icon size={13} /> {label}
+              <Icon size={15} aria-hidden="true" /> {label}
             </button>
           );
         })}
       </div>
 
-      <input
-        className="aviso-input"
-        placeholder="Título *"
-        value={titulo}
-        onChange={e => setTitulo(e.target.value)}
-        maxLength={120}
-      />
+      <label className="campo">
+        <span className="campo-rotulo">Título</span>
+        <input className="cred-input" value={titulo} maxLength={120} autoComplete="off"
+          placeholder={{ aviso: "Ex.: Nova máquina de remo", evento: "Ex.: Aulão de sábado", feriado: "Ex.: Fechado no feriado" }[categoria]}
+          onChange={e => setTitulo(e.target.value)} />
+      </label>
 
       {categoria === "evento" && (
-        <input
-          className="aviso-input"
-          placeholder="Quando? (ex: Sábado 17/05 às 10h)"
-          value={dataEvento}
-          onChange={e => setDataEvento(e.target.value)}
-          maxLength={80}
-        />
+        <label className="campo">
+          <span className="campo-rotulo">Quando</span>
+          <input className="cred-input" value={dataEvento} maxLength={80} autoComplete="off"
+            placeholder="Ex.: Sábado, 17/05, às 10h" onChange={e => setDataEvento(e.target.value)} />
+        </label>
       )}
 
-      <textarea
-        className="aviso-textarea"
-        placeholder="Descrição (opcional)"
-        value={corpo}
-        onChange={e => setCorpo(e.target.value)}
-        rows={3}
-      />
+      <label className="campo">
+        <span className="campo-rotulo">Descrição <span className="campo-opcional">opcional</span></span>
+        <textarea className="cred-input" rows={3} value={corpo} onChange={e => setCorpo(e.target.value)} />
+      </label>
 
-      <div className="aviso-form-row">
-        <label className="aviso-foto-label">
-          {foto ? "✓ Foto selecionada" : <><Camera size={13} /> Adicionar foto</>}
-          <input ref={fileRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleFoto} />
-        </label>
-        {foto && (
-          <button className="aviso-foto-remover" onClick={() => { setFoto(null); if (fileRef.current) fileRef.current.value = ""; }}>
-            Remover
+      <div className="campo">
+        <span className="campo-rotulo">Foto <span className="campo-opcional">opcional</span></span>
+        {foto && <img className="aviso-foto-preview" src={foto} alt="Foto escolhida" />}
+        <div className="form-acoes">
+          <button type="button" className="btn-contorno" onClick={() => fileRef.current?.click()}>
+            <Camera size={15} aria-hidden="true" /> {foto ? "Trocar" : "Escolher foto"}
           </button>
-        )}
-      </div>
-      {foto && <img className="aviso-foto-preview" src={foto} alt="Preview" />}
-
-      <div className="aviso-form-row aviso-form-row-expira">
-        <label className="aviso-expira-label">Válido até</label>
-        <input
-          className="aviso-input aviso-input-data"
-          type="date"
-          min={dataLocal()}
-          value={expiraEm}
-          onChange={e => setExpiraEm(e.target.value)}
-        />
+          {foto && (
+            <button type="button" className="btn-contorno" onClick={() => { setFoto(null); if (fileRef.current) fileRef.current.value = ""; }}>
+              Remover
+            </button>
+          )}
+        </div>
+        <input ref={fileRef} type="file" accept="image/*" hidden onChange={handleFoto} />
       </div>
 
-      {erro && <p className="aviso-erro">{erro}</p>}
+      <label className="campo">
+        <span className="campo-rotulo">Mostrar até</span>
+        <input className="cred-input" type="date" min={dataLocal()} value={expiraEm} onChange={e => setExpiraEm(e.target.value)} />
+        <span className="campo-dica">Depois desse dia, o aviso sai do app sozinho.</span>
+      </label>
 
-      <button className="aviso-salvar-btn" onClick={salvar} disabled={salvando || !titulo.trim() || !expiraEm}>
-        {salvando ? "Salvando..." : "Publicar aviso"}
-      </button>
-    </div>
+      {erro && <p role="alert" className="aviso-erro">{erro}</p>}
+
+      <div className="form-acoes">
+        <button type="button" className="btn-contorno" disabled={salvando} onClick={() => { resetar(); setAberto(false); }}>Cancelar</button>
+        <button type="submit" className="btn-publicar" disabled={salvando || !titulo.trim() || !expiraEm}>
+          {salvando ? "Publicando..." : "Publicar"}
+        </button>
+      </div>
+    </form>
   );
 }
 
@@ -248,11 +245,12 @@ export default function Avisos({ isAdmin, alunoId, nomeAluno, onLogoStart, onLog
       .finally(() => setCarregando(false));
   }, []);
 
-  async function handleDeletar(id) {
+  async function handleDeletar({ id, titulo }) {
+    if (!window.confirm(`Excluir "${titulo}"? O aviso sai do app de todos.`)) return;
     try {
       await deletarAviso(id);
       setAvisos(prev => prev.filter(a => a.id !== id));
-    } catch { /* silencioso */ }
+    } catch (err) { window.alert(err.message || "Não foi possível excluir."); }
   }
 
   async function handleConfirmar(id) {
@@ -265,7 +263,7 @@ export default function Avisos({ isAdmin, alunoId, nomeAluno, onLogoStart, onLog
           : (a.confirmacoes || []).filter(c => c.aluno_id !== alunoId);
         return { ...a, confirmacoes: confs };
       }));
-    } catch { /* silencioso */ }
+    } catch (err) { window.alert(err.message || "Não foi possível confirmar. Tente de novo."); }
   }
 
   function handleCriado(novo) {
@@ -290,7 +288,7 @@ export default function Avisos({ isAdmin, alunoId, nomeAluno, onLogoStart, onLog
           <div className="estado-vazio">
             <span className="estado-vazio-icon"><Inbox size="1em" aria-hidden="true" /></span>
             <p className="estado-vazio-titulo">Nenhum aviso por enquanto</p>
-            <p className="estado-vazio-sub">Fique de olho aqui para novidades, eventos e feriados.</p>
+            <p className="estado-vazio-sub">{isAdmin ? "Crie um aviso, evento ou feriado para os alunos." : "Fique de olho aqui para novidades, eventos e feriados."}</p>
           </div>
         )}
 

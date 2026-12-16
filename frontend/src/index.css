@@ -10,6 +10,7 @@
 }
 
 :root {
+  color-scheme: dark;   /* calendário, checkbox e rolagem seguem o tema */
   --bg:          #080808;
   --surface:     #141414;
   --surface2:    #1e1e1e;
@@ -45,6 +46,7 @@
 
 /* ── Tema claro ── */
 html.tema-claro {
+  color-scheme: light;
   --bg:          #f2f2f7;
   --surface:     #ffffff;
   --surface2:    #f0f0f5;
@@ -698,12 +700,12 @@ html.tema-claro .bottom-nav {
   text-transform: uppercase;
 }
 
-.admin-toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 4px 0 2px;
-}
+.admin-toolbar { display: flex; align-items: center; gap: 8px; padding: 4px 0 2px; }
+.admin-toolbar .date-sel { flex: 1; min-width: 0; min-height: 44px; }
+.admin-toolbar-acoes { display: flex; gap: 8px; }
+.admin-toolbar-acoes button { min-height: 44px; }
+.admin-toolbar-acoes .btn-icon { min-width: 44px; }
+.treino-picker .treino-picker-titulo { padding: 10px 12px 6px; font-size: 12px; font-weight: 600; color: var(--text-2); }
 
 /* ─────────────────────────────────────────────────────────────
    Admin — editor
@@ -894,10 +896,14 @@ html.tema-claro .bottom-nav {
 .ds-toggle input { display: none; }
 
 .ds-label {
-  font-size: 9px;
-  font-weight: 800;
-  border-radius: 4px;
-  padding: 4px 6px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: var(--radius-xs);
+  padding: 4px 10px;
   border: 1px solid var(--border);
   color: var(--text-3);
   background: var(--surface2);
@@ -984,7 +990,10 @@ html.tema-claro .bottom-nav {
 .input-desafio:focus { border-color: var(--accent); }
 .desafio-hint { font-size: 12px; color: var(--text-3); }
 
-.pontuacao-form { display: flex; gap: 7px; align-items: center; margin-bottom: 10px; }
+.pontuacao-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.pontuacao-form .input-exercicio { grid-column: 1 / -1; width: 100%; }
+.pontuacao-form input { min-height: 44px; font-size: 16px; }
+.pontuacao-form .input-pontuacao { width: 100%; }
 
 .input-pontuacao {
   width: 96px;
@@ -1532,7 +1541,9 @@ html.tema-claro .bottom-nav {
 .dash-badge.aberto  { background: var(--accent-dim);  border: 1px solid rgba(232,255,71,0.2); color: var(--accent); }
 .dash-badge.proximo { background: rgba(100,181,246,0.12); border: 1px solid rgba(100,181,246,0.3); color: var(--info); }
 
-.dash-treino-stats { display: flex; gap: 6px; padding: 0 14px; }
+.dash-treino { display: flex; flex-direction: column; gap: 8px; padding: 2px var(--card-pad); }
+.dash-treino + .dash-treino { padding-top: 14px; border-top: 1px solid var(--border); }
+.dash-treino-stats { display: flex; gap: 6px; }
 
 .dash-mini-stat {
   display: flex;
@@ -1546,7 +1557,7 @@ html.tema-claro .bottom-nav {
 .dash-mini-val   { font-size: 18px; font-weight: 900; color: var(--accent); }
 .dash-mini-label { font-size: 11px; color: var(--text-3); }
 
-.dash-blocos-chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 14px; }
+.dash-blocos-chips { display: flex; flex-wrap: wrap; gap: 5px; }
 
 .dash-bloco-chip {
   font-size: 11px;
@@ -1580,15 +1591,6 @@ html.tema-claro .bottom-nav {
 .dash-row   { display: flex; flex-direction: column; gap: 10px; }
 .dash-half  { flex: 1; min-width: 0; }
 
-.dash-numero {
-  font-size: 44px;
-  font-weight: 900;
-  color: var(--accent);
-  padding: 8px var(--card-pad) 4px;
-  line-height: 1;
-  letter-spacing: -1px;
-}
-
 .dash-nomes-list { display: flex; flex-wrap: wrap; gap: 5px; padding: 4px 14px 14px; }
 
 .dash-nome-pill {
@@ -1603,7 +1605,9 @@ html.tema-claro .bottom-nav {
 
 .dash-nome-pill.mais { color: var(--text-3); border-style: dashed; }
 
-.dash-desafio-nome { font-size: 12px; color: var(--text-2); padding: 0 var(--card-pad); line-height: 1.4; }
+.dash-desafio { display: flex; flex-direction: column; gap: 3px; padding: 0 var(--card-pad); }
+.dash-desafio-nome { font-size: 16px; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.dash-desafio-sub { font-size: 13px; color: var(--text-2); }
 .dash-vazio-hint   { font-size: 13px; color: var(--text-3); padding: 0 var(--card-pad); }
 
 .dash-refresh-btn {
@@ -1658,12 +1662,14 @@ html.tema-claro .bottom-nav {
 /* ── Credenciais admin ── */
 .cred-input {
   width: 100%;
+  min-height: 44px;
   padding: 10px 12px;
   background: var(--surface2);
   border: 1px solid var(--border);
   border-radius: 8px;
   color: var(--text);
-  font-size: 14px;
+  font-family: inherit;
+  font-size: 16px;   /* 16px: o iPhone não dá zoom ao focar */
   outline: none;
 }
 .cred-input:focus { border-color: var(--accent); }
@@ -1688,7 +1694,7 @@ html.tema-claro .bottom-nav {
 }
 
 .dash-qr-wrap {
-  background: #141414;
+  background: #fff;   /* o QR precisa de borda branca para o celular ler */
   border-radius: var(--radius);
   padding: 16px;
   border: 1px solid var(--border);
@@ -1702,8 +1708,6 @@ html.tema-claro .bottom-nav {
 .convite-estado { padding: 16px; text-align: center; }
 .convite-impressao, .convite-aviso { margin: 0 14px; font-size: 12px; text-align: center; color: var(--text-2); }
 .convite-aviso { color: var(--success); }
-.invite-regen-confirm label { width: 100%; font-size: 14px; }
-.invite-regen-confirm input { margin-top: 6px; font-size: 16px; }
 
 .dash-invite-code {
   display: flex;
@@ -1802,40 +1806,9 @@ html.tema-claro .bottom-nav {
 .invite-qr-btn.danger:hover  { border-color: var(--danger); }
 .invite-qr-btn:disabled      { opacity: 0.4; cursor: not-allowed; }
 
-.invite-cancelar {
-  background: none;
-  border: none;
-  color: var(--text-3);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 8px 12px;
-  transition: color .15s;
-}
-.invite-cancelar:hover { color: var(--text-2); }
-
-.invite-regen-confirm {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  margin: 0 14px;
-  background: var(--surface2);
-  border: 1px solid rgba(255,82,82,0.25);
-  border-radius: 12px;
-  padding: 12px 14px;
-}
-.invite-regen-aviso {
-  font-size: 12px;
-  color: var(--danger);
-  text-align: center;
-}
-.invite-regen-acoes {
-  display: flex;
-  gap: 8px;
-  width: 100%;
-  align-items: center;
-}
+.invite-regen-confirm { display: flex; flex-direction: column; gap: 14px; margin: 0 var(--card-pad); padding-top: 14px; border-top: 1px solid var(--border); }
+.invite-regen-aviso { display: flex; gap: 8px; font-size: 13px; line-height: 1.45; color: var(--danger); }
+.invite-regen-aviso svg { flex-shrink: 0; margin-top: 2px; }
 
 .dash-invite-regen {
   background: var(--surface2);
@@ -2503,14 +2476,7 @@ html.tema-claro .bottom-nav {
   border-bottom: 1px solid var(--border);
 }
 
-.desafio-presentes-label {
-  font-size: 10px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  color: var(--text-3);
-  margin: 0;
-}
+.desafio-presentes-label { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--text); }
 
 .desafio-presentes-chips {
   display: flex;
@@ -2607,19 +2573,6 @@ html.tema-claro .bottom-nav {
   margin: 0;
 }
 
-.modoaula-desmarcar {
-  background: transparent;
-  border: none;
-  color: var(--text-3);
-  font-size: 11px;
-  padding: 0 4px;
-  cursor: pointer;
-  opacity: 0.85;
-  transition: opacity .15s, color .15s;
-  flex-shrink: 0;
-}
-.modoaula-desmarcar:hover { opacity: 1; color: var(--danger, #e05); }
-
 .modoaula-busca-wrap {
   position: relative;
 }
@@ -2691,11 +2644,6 @@ html.tema-claro .bottom-nav {
 }
 .modoaula-add-score:hover { border-color: var(--accent); color: var(--accent); }
 
-.modoaula-score-wrap {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
 .modoaula-score-val {
   background: rgba(76,217,100,0.12);
   border: 1px solid rgba(76,217,100,0.3);
@@ -2715,18 +2663,6 @@ html.tema-claro .bottom-nav {
   font-weight: 800;
   color: var(--success);
 }
-
-.modoaula-del {
-  background: none;
-  border: none;
-  color: var(--text-3);
-  font-size: 14px;
-  cursor: pointer;
-  padding: 4px;
-  line-height: 1;
-  transition: color .12s;
-}
-.modoaula-del:hover { color: var(--danger); }
 
 .modoaula-edit-wrap {
   display: flex;
@@ -3104,14 +3040,8 @@ html.tema-claro .bottom-nav {
   cursor: pointer;
 }
 .date-sel:focus { border-color: var(--accent); }
-.date-sel::-webkit-calendar-picker-indicator { filter: invert(1) opacity(.5); cursor: pointer; }
 
-.date-sel-badge {
-  font-size: 12px;
-  color: var(--success);
-  font-weight: 600;
-  align-self: center;
-}
+.date-sel-badge { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: var(--success); }
 
 /* ── Tira da semana (dashboard admin) ── */
 .semana-strip {
@@ -3592,11 +3522,6 @@ html.tema-claro .bottom-nav {
   font-size: 13px;
   color: var(--text-2);
 }
-.aviso-confs-chevron {
-  font-size: 11px;
-  color: var(--text-3);
-}
-
 .aviso-confs-lista {
   display: flex;
   flex-wrap: wrap;
@@ -3638,23 +3563,7 @@ html.tema-claro .bottom-nav {
   gap: 10px;
 }
 
-.aviso-form-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 2px;
-}
-
 .aviso-form-titulo { font-size: 15px; font-weight: 700; color: var(--text); }
-
-.aviso-form-fechar {
-  background: none;
-  border: none;
-  color: var(--text-3);
-  font-size: 18px;
-  cursor: pointer;
-  line-height: 1;
-}
 
 .aviso-form-cats {
   display: flex;
@@ -3679,88 +3588,12 @@ html.tema-claro .bottom-nav {
   background: var(--accent-dim);
 }
 
-.aviso-input {
-  width: 100%;
-  padding: 11px 14px;
-  background: var(--surface2);
-  border: 1px solid var(--border-hi);
-  border-radius: var(--radius-sm);
-  color: var(--text);
-  font-size: 14px;
-  outline: none;
-  transition: border-color 0.15s;
-}
-.aviso-input:focus { border-color: var(--accent); }
-.aviso-input-data  { width: auto; color-scheme: dark; }
-
-.aviso-textarea {
-  width: 100%;
-  padding: 11px 14px;
-  background: var(--surface2);
-  border: 1px solid var(--border-hi);
-  border-radius: var(--radius-sm);
-  color: var(--text);
-  font-size: 14px;
-  resize: vertical;
-  outline: none;
-  font-family: inherit;
-  line-height: 1.5;
-  transition: border-color 0.15s;
-}
-.aviso-textarea:focus { border-color: var(--accent); }
-
-.aviso-form-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.aviso-form-row-expira { justify-content: space-between; }
-
-.aviso-expira-label { font-size: 13px; color: var(--text-2); }
-
-.aviso-foto-label {
-  font-size: 13px;
-  color: var(--text-2);
-  cursor: pointer;
-  padding: 8px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface2);
-  transition: border-color 0.15s;
-}
-.aviso-foto-label:hover { border-color: var(--border-hi); }
-
-.aviso-foto-remover {
-  background: none;
-  border: none;
-  color: var(--danger);
-  font-size: 13px;
-  cursor: pointer;
-}
-
 .aviso-foto-preview {
   width: 100%;
   border-radius: var(--radius-sm);
   max-height: 180px;
   object-fit: cover;
 }
-
-.aviso-salvar-btn {
-  width: 100%;
-  padding: 14px;
-  background: var(--accent-fill);
-  border: none;
-  border-radius: var(--radius);
-  color: #000;
-  font-size: 15px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: opacity 0.15s;
-  margin-top: 2px;
-}
-.aviso-salvar-btn:disabled { opacity: 0.4; cursor: default; }
-.aviso-salvar-btn:not(:disabled):active { opacity: 0.85; }
 
 .aviso-erro {
   font-size: 13px;
@@ -3907,12 +3740,12 @@ svg.lucide { vertical-align: -0.15em; flex-shrink: 0; }
 
 /* Edição do aluno (components/EditarAluno.jsx) */
 .editar-aluno { display: flex; flex-direction: column; gap: 16px; padding: 6px 0 18px; }
-.editar-aluno-campo { display: flex; flex-direction: column; gap: 6px; }
-.editar-aluno-rotulo { font-size: 13px; font-weight: 600; color: var(--text); }
-.editar-aluno-dica { font-size: 12px; color: var(--text-3); line-height: 1.4; }
-.editar-aluno .cred-input { min-height: 44px; font-size: 16px; }   /* 16px: o iPhone não dá zoom ao focar */
-.editar-aluno-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.editar-aluno-acoes button { min-height: 44px; }
+.campo { display: flex; flex-direction: column; gap: 6px; }
+.campo-rotulo { font-size: 13px; font-weight: 600; color: var(--text); }
+.campo-dica { font-size: 12px; color: var(--text-3); line-height: 1.4; }
+.campo-opcional { font-weight: 400; color: var(--text-3); }
+.form-acoes { display: flex; gap: 8px; }
+.form-acoes button { flex: 1; min-height: 44px; }
 .editar-aluno-acesso {
   display: flex;
   flex-wrap: wrap;
@@ -4022,8 +3855,8 @@ button.aviso-seguranca { cursor: pointer; }
 /* ── Área de toque mínima no admin (o ícone continua do mesmo tamanho) ───
    Antes havia botões de 17x15 px (✕ do Modo Aula), 23x23 (apagar aviso),
    26x24 (✎/🔑 da lista de alunos) — fáceis de errar com o dedo. */
-.modoaula-desmarcar,
-.modoaula-del,
+.modoaula-ok,
+.modoaula-cancel,
 .aviso-del-btn,
 .btn-ver-senha,
 .chamada-edit-apelido,
@@ -4153,7 +3986,7 @@ button.aviso-seguranca { cursor: pointer; }
   font-weight: 700;
   cursor: pointer;
 }
-.dash-treino-de { font-size: 12px; font-weight: 700; color: var(--accent); padding: 12px var(--card-pad) 6px; }
+.dash-treino-de { font-size: 13px; font-weight: 700; color: var(--accent); }
 
 .desafio-carga { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--text-2); }
 .desafio-carga-card { padding: 12px var(--card-pad) 0; margin: 0; }
@@ -4165,3 +3998,32 @@ button.aviso-seguranca { cursor: pointer; }
 .modoaula-row { flex-wrap: wrap; }
 .modoaula-nome { min-width: 0; }
 .modoaula-categoria { flex-basis: 100%; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); }
+
+/* ── Acabamento das telas do admin ────────────────────────────────────── */
+.btn-contorno.perigo { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
+.ajustes-corpo { gap: 14px; }
+.ajustes-corpo .btn-publicar { min-height: 44px; }
+textarea.cred-input { resize: vertical; line-height: 1.45; }
+.btn-add-linha, .btn-add-bloco, .aviso-novo-btn, .dash-action-btn, .dash-preview-btn, .dash-refresh-btn,
+.btn-fechar-desafio, .btn-compartilhar-rank, .aviso-cat-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.aviso-cat-badge, .aviso-conf-label, .aviso-confs-resumo, .dash-chamada-sug { display: inline-flex; align-items: center; gap: 6px; }
+.aviso-cat-btn { min-height: 44px; }
+.aviso-form { gap: 16px; }
+.aviso-del-btn { margin: -10px -8px -10px 0; }
+.desafio-encerrar { padding: 4px 14px 14px; }
+.desafio-confirm-acoes button { min-height: 44px; }
+
+/* Modo Aula: tocar no nome mostra as ações */
+.modoaula-row { padding: 6px 12px; min-height: 58px; }
+.modoaula-aluno { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; background: none; border: none; font: inherit; text-align: left; cursor: pointer; }
+.modoaula-aluno .modoaula-nome { flex: 0 1 auto; }
+.modoaula-acoes { flex-basis: 100%; display: flex; gap: 8px; padding-bottom: 6px; }
+.modoaula-acoes button { flex: 1; font-size: 13px; padding: 8px 10px; }
+.modoaula-categoria { padding-bottom: 6px; }
+.ranking-seletor .opcao { padding: 8px 4px; white-space: nowrap; }
+.btn-compartilhar-rank, .dash-preview-btn { border-color: color-mix(in srgb, var(--accent) 40%, transparent); }

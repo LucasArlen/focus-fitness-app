@@ -57,22 +57,22 @@ export default function EditarAluno({ aluno, onSalvo, onFechar }) {
 
   return (
     <form className="editar-aluno" onSubmit={salvar}>
-      <label className="editar-aluno-campo">
-        <span className="editar-aluno-rotulo">Apelido</span>
+      <label className="campo">
+        <span className="campo-rotulo">Apelido</span>
         <input className="cred-input" value={apelido} maxLength={30} autoComplete="off"
           placeholder="Opcional" disabled={salvando} onChange={e => setApelido(e.target.value)} />
-        <span className="editar-aluno-dica">Aparece junto do nome no ranking.</span>
+        <span className="campo-dica">Aparece junto do nome no ranking.</span>
       </label>
 
-      <div className="editar-aluno-campo">
-        <span className="editar-aluno-rotulo">Ranking</span>
+      <div className="campo">
+        <span className="campo-rotulo">Ranking</span>
         <Opcoes rotulo={`Ranking de ${aluno.nome}`} valor={sexo} onEscolher={setSexo} disabled={salvando}
           opcoes={CATEGORIAS.map(c => ({ id: c.id, label: c.ranking }))} />
       </div>
 
       {erro && <p role="alert" className="cred-feedback erro">{erro}</p>}
 
-      <div className="editar-aluno-acoes">
+      <div className="form-acoes">
         <button type="button" className="btn-contorno" onClick={onFechar} disabled={salvando}>Cancelar</button>
         <button type="submit" className="btn-publicar" disabled={salvando || !(mudouApelido || mudouSexo)}>
           {salvando ? "Salvando..." : "Salvar"}
@@ -82,15 +82,15 @@ export default function EditarAluno({ aluno, onSalvo, onFechar }) {
       <div className="editar-aluno-acesso">
         {codigo ? (
           <div role="status">
-            <p className="editar-aluno-rotulo">Código de acesso</p>
+            <p className="campo-rotulo">Código de acesso</p>
             <p className="editar-aluno-codigo">{codigo.replace(/(\d{3})(\d{3})/, "$1 $2")}</p>
-            <p className="editar-aluno-dica">{primeiroNome} digita no celular novo, junto com o nome. Vale 15 min, uma vez.</p>
+            <p className="campo-dica">{primeiroNome} digita no celular novo, junto com o nome. Vale 15 min, uma vez.</p>
           </div>
         ) : (
           <>
             <div>
-              <p className="editar-aluno-rotulo">Trocou de celular?</p>
-              <p className="editar-aluno-dica">Gere um código para {primeiroNome} entrar no aparelho novo.</p>
+              <p className="campo-rotulo">Trocou de celular?</p>
+              <p className="campo-dica">Gere um código para {primeiroNome} entrar no aparelho novo.</p>
             </div>
             <button type="button" className="btn-contorno" onClick={gerarCodigo} disabled={gerando}>
               <KeyRound size={15} aria-hidden="true" /> {gerando ? "Gerando..." : "Gerar código"}

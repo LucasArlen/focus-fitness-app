@@ -63,17 +63,18 @@ export default function BackupCard() {
           </p>
 
           <form className="backup-baixar" onSubmit={baixar}>
-            <p className="ajustes-sub">O arquivo tem todos os dados do app. Confirme a senha do admin para baixar.</p>
+            <p className="ajustes-sub">O arquivo tem todos os dados do app, por isso pede a senha.</p>
+            <span className="campo-rotulo">Senha do admin</span>
             <div className="input-senha-wrap">
               <input
                 className="cred-input"
                 type={verSenha ? "text" : "password"}
-                placeholder="Senha do admin"
+                aria-label="Senha do admin"
                 value={senha}
                 onChange={e => { setSenha(e.target.value); setMsg(null); }}
                 autoComplete="current-password"
               />
-              <button type="button" className="btn-ver-senha" onClick={() => setVerSenha(v => !v)}>
+              <button type="button" className="btn-ver-senha" aria-label={verSenha ? "Esconder senha" : "Mostrar senha"} onClick={() => setVerSenha(v => !v)}>
                 {verSenha ? <EyeOff size={15} /> : <Eye size={15} />}
               </button>
             </div>

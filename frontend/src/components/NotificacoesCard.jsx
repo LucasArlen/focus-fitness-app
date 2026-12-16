@@ -39,13 +39,16 @@ export default function NotificacoesCard() {
       </div>
       <div className="ajustes-corpo">
         <p className="ajustes-sub">
-          Avisam alunos inscritos quando sai treino, aviso, pontuação e ranking.
+          Os alunos recebem quando sai treino, aviso, resultado e ranking.
           {" "}Neste celular: <strong>{permissao === "granted" ? "ativadas" : permissao === "denied" ? "bloqueadas" : permissao === "unsupported" ? "não suportadas" : "desativadas"}</strong>.
         </p>
-        {permissao !== "granted" && permissao !== "unsupported" && (
-          <button className="dash-action-btn" onClick={ativar} disabled={ocupado}>
-            {ocupado ? "..." : "Ativar neste celular"}
+        {permissao === "default" && (
+          <button className="btn-contorno" onClick={ativar} disabled={ocupado}>
+            {ocupado ? "Ativando..." : "Ativar neste celular"}
           </button>
+        )}
+        {permissao === "denied" && !msg && (
+          <p className="campo-dica">Para receber aqui, libere as notificações deste app nas configurações do celular.</p>
         )}
         {msg && <p className="cred-feedback erro">{msg}</p>}
       </div>

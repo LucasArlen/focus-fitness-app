@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getChamada, marcarPresenca, desmarcarPresenca } from "../api/presenca";
 import { getDesafioHoje, postPontuacao, deletePontuacao, fecharDesafio } from "../api/desafio";
-import { Users, Trophy, Flag } from "lucide-react";
+import { Check, ChevronDown, Flag, Plus, Trophy, Trash2, UserMinus, Users, X } from "lucide-react";
 import { putSexoAluno } from "../api/aluno";
 import PageHeader from "../components/PageHeader";
 import Opcoes from "../components/Opcoes";
@@ -12,7 +12,8 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
   const [desafio,   setDesafio]   = useState(null);
   const [busca,     setBusca]     = useState("");
   const [marcando,  setMarcando]  = useState(null);
-  const [editando,  setEditando]  = useState(null); // nome do aluno com campo aberto
+  const [editando,  setEditando]  = useState(null); // aluno_id com o campo de resultado aberto
+  const [aberto,    setAberto]    = useState(null); // aluno_id com as ações à mostra
   const [valorEdit, setValorEdit] = useState("");
   const [salvando,  setSalvando]  = useState(null);
   const [confirmandoFechar, setConfirmandoFechar] = useState(false);
@@ -40,24 +41,25 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
     ? chamada.filter(a => !a.presente && a.nome.toLowerCase().includes(buscaNorm)).slice(0, 5)
     : [];
 
-  async function marcarAluno({ nome, aluno_id }) {
+  async function marcarAluno({ aluno_id }) {
     setBusca("");
-    setMarcando(nome);
+    setMarcando(aluno_id);
     try {
       await marcarPresenca(aluno_id);
       const nova = await getChamada();
       setChamada(nova);
-    } catch { /* silencioso */ }
+    } catch (err) { window.alert(err.message); }
     finally { setMarcando(null); inputRef.current?.focus(); }
   }
 
-  async function desmarcarAluno({ nome, aluno_id }) {
-    setMarcando(nome);
+  async function desmarcarAluno({ aluno_id }) {
+    setMarcando(aluno_id);
     try {
       await desmarcarPresenca(aluno_id);
       const nova = await getChamada();
       setChamada(nova);
-    } catch { /* silencioso */ }
+      setAberto(null);
+    } catch (err) { window.alert(err.message); }
     finally { setMarcando(null); }
   }
 
@@ -67,21 +69,22 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
     if (p.aluno_id) scoreMap[p.aluno_id] = p;
   });
 
-  function abrirEdicao(nome, valorAtual = "") {
-    setEditando(nome);
+  function abrirEdicao(aluno_id, valorAtual = "") {
+    setAberto(null);
+    setEditando(aluno_id);
     setValorEdit(valorAtual);
   }
 
   async function salvarScore({ nome, aluno_id }) {
     if (!valorEdit.trim() || !desafio) return;
-    setSalvando(nome);
+    setSalvando(aluno_id);
     try {
       await postPontuacao(desafio.id, nome, valorEdit.trim(), aluno_id);
       const d = await getDesafioHoje();
       setDesafio(d);
       setEditando(null);
       setValorEdit("");
-    } catch { /* silencioso */ }
+    } catch (err) { window.alert(err.message); }
     finally { setSalvando(null); }
   }
 
@@ -98,7 +101,8 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
       await deletePontuacao(id);
       const d = await getDesafioHoje();
       setDesafio(d);
-    } catch { /* silencioso */ }
+      setAberto(null);
+    } catch (err) { window.alert(err.message); }
   }
 
   async function fechar() {
@@ -106,7 +110,7 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
       await fecharDesafio(desafio.id);
       await carregar();
       setConfirmandoFechar(false);
-    } catch { /* silencioso */ }
+    } catch (err) { window.alert(err.message); }
   }
 
   const totalComScore = Object.keys(scoreMap).length;
@@ -121,7 +125,7 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
         extra={<>
           <span className="dash-badge ok">{presentes.length}/{chamada.length}</span>
           {onVerAlunos && (
-            <button className="btn-logout" onClick={onVerAlunos} title="Ver todos os alunos"><Users size={16} aria-hidden="true" /></button>
+            <button className="btn-logout" onClick={onVerAlunos} title="Ver todos os alunos" aria-label="Ver todos os alunos"><Users size={16} aria-hidden="true" /></button>
           )}
         </>}
       />
@@ -142,12 +146,12 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
             <div className="dash-chamada-sugestoes">
               {sugestoes.map(a => (
                 <button
-                  key={a.nome}
+                  key={a.aluno_id}
                   className="dash-chamada-sug"
-                  disabled={marcando === a.nome}
+                  disabled={marcando === a.aluno_id}
                   onClick={() => marcarAluno(a)}
                 >
-                  {marcando === a.nome ? "…" : "✓"} {a.nome}
+                  <Plus size={15} aria-hidden="true" /> {a.nome}
                 </button>
               ))}
             </div>
@@ -166,7 +170,7 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
             </span>
             {desafio.fechado
               ? <span className="dash-badge ok">Encerrado</span>
-              : totalComScore > 0 && <span className="dash-badge aberto">{totalComScore} anotados</span>
+              : totalComScore > 0 && <span className="dash-badge aberto">{totalComScore} {totalComScore === 1 ? "anotado" : "anotados"}</span>
             }
           </div>
         )}
@@ -174,24 +178,23 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
         {/* ── Lista de presentes ── */}
         {presentes.length === 0 ? (
           <p className="dash-vazio-hint" style={{ textAlign: "center", paddingTop: 24 }}>
-            Nenhum aluno marcado ainda.
+            Ninguém chegou ainda. Busque o nome acima para marcar presença.
           </p>
         ) : (
           <div className="modoaula-lista">
             {presentes.map(a => {
               const score = scoreMap[a.aluno_id];
-              const editando_ = editando === a.nome;
+              const editando_ = editando === a.aluno_id;
+              const aberto_   = aberto === a.aluno_id;
 
               return (
-                <div key={a.nome} className={`modoaula-row ${score ? "tem-score" : ""} ${editando_ ? "editando" : ""}`}>
-                  <button
-                    className="modoaula-desmarcar"
-                    disabled={marcando === a.nome}
-                    onClick={() => desmarcarAluno(a)}
-                    title="Desmarcar presença"
-                  >✕</button>
-                  <span className="modoaula-ordem">{a.ordem_chegada}º</span>
-                  <span className="modoaula-nome">{a.nome}</span>
+                <div key={a.aluno_id} className={`modoaula-row ${score ? "tem-score" : ""} ${editando_ ? "editando" : ""}`}>
+                  <button type="button" className="modoaula-aluno" aria-expanded={aberto_}
+                    onClick={() => { setEditando(null); setAberto(aberto_ ? null : a.aluno_id); }}>
+                    <span className="modoaula-ordem">{a.ordem_chegada}º</span>
+                    <span className="modoaula-nome">{a.nome}</span>
+                    {!editando_ && <ChevronDown size={16} className={aberto_ ? "backup-seta aberta" : "backup-seta"} aria-hidden="true" />}
+                  </button>
 
                   {/* Sem desafio ou desafio encerrado */}
                   {(!desafio || desafio.fechado) && score && (
@@ -216,31 +219,42 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
                         />
                         <button
                           className="modoaula-ok"
-                          disabled={salvando === a.nome || !valorEdit.trim()}
+                          aria-label="Salvar resultado"
+                          disabled={salvando === a.aluno_id || !valorEdit.trim()}
                           onClick={() => salvarScore(a)}
                         >
-                          {salvando === a.nome ? "…" : "✓"}
+                          {salvando === a.aluno_id ? "…" : <Check size={18} aria-hidden="true" />}
                         </button>
-                        <button className="modoaula-cancel" onClick={() => { setEditando(null); setValorEdit(""); }}>
-                          ✕
+                        <button className="modoaula-cancel" aria-label="Cancelar" onClick={() => { setEditando(null); setValorEdit(""); }}>
+                          <X size={18} aria-hidden="true" />
                         </button>
                       </div>
                     ) : score ? (
-                      <div className="modoaula-score-wrap">
-                        <button
-                          className="modoaula-score-val"
-                          onClick={() => abrirEdicao(a.nome, score.valor)}
-                          title="Toque para corrigir"
-                        >
-                          {score.valor}
-                        </button>
-                        <button className="modoaula-del" onClick={() => removerScore(score.id)}>✕</button>
-                      </div>
+                      <button
+                        className="modoaula-score-val"
+                        onClick={() => abrirEdicao(a.aluno_id, score.valor)}
+                        title="Toque para corrigir"
+                      >
+                        {score.valor}
+                      </button>
                     ) : (
-                      <button className="modoaula-add-score" onClick={() => abrirEdicao(a.nome)}>
-                        + anotar
+                      <button className="modoaula-add-score" onClick={() => abrirEdicao(a.aluno_id)}>
+                        Anotar
                       </button>
                     )
+                  )}
+
+                  {aberto_ && (
+                    <div className="modoaula-acoes">
+                      {score && !desafio.fechado && (
+                        <button type="button" className="btn-contorno" onClick={() => removerScore(score.id)}>
+                          <Trash2 size={15} aria-hidden="true" /> Apagar resultado
+                        </button>
+                      )}
+                      <button type="button" className="btn-contorno" disabled={marcando === a.aluno_id} onClick={() => desmarcarAluno(a)}>
+                        <UserMinus size={15} aria-hidden="true" /> Tirar presença
+                      </button>
+                    </div>
                   )}
 
                   {desafio && !desafio.fechado && !a.sexo && (

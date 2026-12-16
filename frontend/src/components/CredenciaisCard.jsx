@@ -14,7 +14,9 @@ export default function CredenciaisCard({ usuarioAtual, senhaMin = 8, onTrocada 
   const usuario = credUser.trim() || usuarioAtual || "";
   const pronto  = senhaAtual && usuario && credPass.length >= senhaMin && !salvando;
 
-  async function salvar() {
+  async function salvar(e) {
+    e.preventDefault();
+    if (!pronto) return;
     setSalvando(true);
     setStatus(null);
     try {
@@ -30,20 +32,23 @@ export default function CredenciaisCard({ usuarioAtual, senhaMin = 8, onTrocada 
     }
   }
 
-  const campoSenha = (placeholder, valor, setValor, autoComplete) => (
-    <div className="input-senha-wrap">
-      <input
-        className="cred-input"
-        type={verSenha ? "text" : "password"}
-        placeholder={placeholder}
-        value={valor}
-        onChange={e => { setValor(e.target.value); setStatus(null); }}
-        autoComplete={autoComplete}
-      />
-      <button type="button" className="btn-ver-senha" onClick={() => setVerSenha(v => !v)}>
-        {verSenha ? <EyeOff size={15} /> : <Eye size={15} />}
-      </button>
-    </div>
+  const campoSenha = (rotulo, valor, setValor, autoComplete, dica) => (
+    <label className="campo">
+      <span className="campo-rotulo">{rotulo}</span>
+      <div className="input-senha-wrap">
+        <input
+          className="cred-input"
+          type={verSenha ? "text" : "password"}
+          value={valor}
+          onChange={e => { setValor(e.target.value); setStatus(null); }}
+          autoComplete={autoComplete}
+        />
+        <button type="button" className="btn-ver-senha" aria-label={verSenha ? "Esconder senha" : "Mostrar senha"} onClick={() => setVerSenha(v => !v)}>
+          {verSenha ? <EyeOff size={15} /> : <Eye size={15} />}
+        </button>
+      </div>
+      {dica && <span className="campo-dica">{dica}</span>}
+    </label>
   );
 
   return (
@@ -53,28 +58,25 @@ export default function CredenciaisCard({ usuarioAtual, senhaMin = 8, onTrocada 
         <span className="dash-card-titulo">Login do admin</span>
       </div>
 
-      <div className="ajustes-corpo">
-        <p className="ajustes-sub">
-          Usuário atual: <strong>{usuarioAtual || "—"}</strong>. Ao trocar a senha, o admin sai dos outros aparelhos.
-        </p>
+      <form className="ajustes-corpo" onSubmit={salvar}>
+        <p className="ajustes-sub">Ao trocar a senha, o admin sai dos outros aparelhos.</p>
+        <label className="campo">
+          <span className="campo-rotulo">Usuário</span>
+          <input className="cred-input" type="text" autoComplete="username" autoCapitalize="none"
+            placeholder={usuarioAtual || "admin"} value={credUser}
+            onChange={e => { setCredUser(e.target.value); setStatus(null); }} />
+          <span className="campo-dica">Deixe vazio para manter o atual.</span>
+        </label>
         {campoSenha("Senha atual", senhaAtual, setSenhaAtual, "current-password")}
-        <input
-          className="cred-input"
-          type="text"
-          placeholder={`Novo usuário (deixe vazio para manter "${usuarioAtual || "admin"}")`}
-          value={credUser}
-          onChange={e => { setCredUser(e.target.value); setStatus(null); }}
-          autoComplete="off"
-        />
-        {campoSenha(`Nova senha (mínimo ${senhaMin} caracteres)`, credPass, setCredPass, "new-password")}
-        {credPass && credPass.length < senhaMin && (
-          <p className="cred-feedback erro">Faltam {senhaMin - credPass.length} caracteres.</p>
-        )}
-        {status && <p className={`cred-feedback ${status.tipo}`}>{status.msg}</p>}
-        <button className="dash-action-btn" disabled={!pronto} onClick={salvar}>
+        {campoSenha("Senha nova", credPass, setCredPass, "new-password",
+          credPass && credPass.length < senhaMin
+            ? `Faltam ${senhaMin - credPass.length} caracteres.`
+            : `Pelo menos ${senhaMin} caracteres.`)}
+        {status && <p role="status" className={`cred-feedback ${status.tipo}`}>{status.msg}</p>}
+        <button type="submit" className="btn-publicar" disabled={!pronto}>
           {salvando ? "Salvando..." : "Salvar"}
         </button>
-      </div>
+      </form>
     </div>
   );
 }

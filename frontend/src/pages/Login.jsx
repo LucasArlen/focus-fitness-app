@@ -52,26 +52,31 @@ export default function Login({ onLogin, lancamento }) {
         )}
         <div className="bloco-card login-card">
           <form className="login-form" onSubmit={entrar}>
-            <input
-              className="input-exercicio"
-              placeholder="Usuário"
-              value={username}
-              onChange={e => setUsername(e.target.value)}
-              autoComplete="username"
-            />
-            <div className="input-senha-wrap">
+            <label className="campo">
+              <span className="campo-rotulo">Usuário</span>
               <input
-                className="input-exercicio"
-                type={verSenha ? "text" : "password"}
-                placeholder="Senha"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                autoComplete="current-password"
+                className="cred-input"
+                autoCapitalize="none"
+                value={username}
+                onChange={e => setUsername(e.target.value)}
+                autoComplete="username"
               />
-              <button type="button" className="btn-ver-senha" onClick={() => setVerSenha(v => !v)}>
-                {verSenha ? <EyeOff size={15} /> : <Eye size={15} />}
-              </button>
-            </div>
+            </label>
+            <label className="campo">
+              <span className="campo-rotulo">Senha</span>
+              <div className="input-senha-wrap">
+                <input
+                  className="cred-input"
+                  type={verSenha ? "text" : "password"}
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                />
+                <button type="button" className="btn-ver-senha" aria-label={verSenha ? "Esconder senha" : "Mostrar senha"} onClick={() => setVerSenha(v => !v)}>
+                  {verSenha ? <EyeOff size={15} /> : <Eye size={15} />}
+                </button>
+              </div>
+            </label>
             {erro && <p className="login-erro">{erro}</p>}
             <button className="btn-publicar" type="submit" disabled={carregando}>
               {carregando ? "Entrando..." : "Entrar"}

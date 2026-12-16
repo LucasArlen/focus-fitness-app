@@ -124,23 +124,24 @@ export default function ConviteCard() {
         </>
       ) : (
         <form className="invite-regen-confirm" onSubmit={regenerar} aria-busy={regenerando}>
-          <span className="invite-regen-aviso">
-            <TriangleAlert size={14} aria-hidden="true" /> O link e o QR atuais deixarão de funcionar,
-            inclusive o QR impresso na academia. Para imprimir outra cópia, cancele e use Salvar QR.
-          </span>
-          <label>Senha do admin
+          <p className="invite-regen-aviso">
+            <TriangleAlert size={16} aria-hidden="true" />
+            <span>O link e o QR atuais param de funcionar, inclusive o impresso na academia. Se quer só outra cópia, cancele e use Salvar QR.</span>
+          </p>
+          <label className="campo">
+            <span className="campo-rotulo">Senha do admin</span>
             <input type="password" className="cred-input" autoComplete="current-password"
               value={senha} disabled={regenerando} required
               onChange={e => { setSenha(e.target.value); setErro(""); }} />
           </label>
           {erro && <p role="alert" className="cred-feedback erro">{erro}</p>}
-          <div className="invite-regen-acoes">
-            <button type="submit" className="invite-qr-btn danger" disabled={regenerando || !senha}>
-              {regenerando ? "Gerando…" : "Trocar código"}
-            </button>
-            <button type="button" className="invite-cancelar" disabled={regenerando}
+          <div className="form-acoes">
+            <button type="button" className="btn-contorno" disabled={regenerando}
               onClick={() => { setConfirmarRegen(false); setSenha(""); setErro(""); }}>
               Cancelar
+            </button>
+            <button type="submit" className="btn-contorno perigo" disabled={regenerando || !senha}>
+              {regenerando ? "Trocando…" : "Trocar código"}
             </button>
           </div>
         </form>

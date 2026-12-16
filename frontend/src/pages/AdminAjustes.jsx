@@ -39,7 +39,7 @@ export default function AdminAjustes({ onLogout, onLiberado }) {
         {seg?.senha_padrao && (
           <div className="aviso-seguranca">
             <ShieldAlert size={18} aria-hidden="true" />
-            <span>Você ainda usa a <strong>senha padrão</strong>, que está no código público do app. Troque abaixo antes de liberar o app.</span>
+            <span>Você ainda usa a <strong>senha padrão</strong>, que está no código público do app. Troque abaixo.</span>
           </div>
         )}
 

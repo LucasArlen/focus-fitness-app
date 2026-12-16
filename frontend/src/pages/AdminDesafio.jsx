@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { deletePontuacao, fecharDesafio, getDesafioHoje, postPontuacao } from "../api/desafio";
 import { getRankingMensal, getEvolucaoAluno } from "../api/ranking";
 import { getChamada } from "../api/presenca";
-import { Trophy, Share2, Medal, User, CircleCheck, Flag, CalendarDays, ChartColumn } from "lucide-react";
-import { capitalizar } from "../utils/texto";
+import { Trophy, Share2, Medal, User, CircleCheck, Flag, CalendarDays, ChartColumn, ChevronLeft, ChevronRight, X } from "lucide-react";
 import Medalha from "../components/Medalha";
 import PageHeader from "../components/PageHeader";
 import { mesLocal } from "../utils/data";
@@ -137,8 +136,9 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
     finally { setSalvando(false); }
   }
 
-  async function remover(id) {
-    await deletePontuacao(id).catch(err => alert(err.message));
+  async function remover(p) {
+    if (!window.confirm(`Apagar o resultado de ${p.aluno_nome} (${p.valor})?`)) return;
+    await deletePontuacao(p.id).catch(err => alert(err.message));
     carregarHoje(); carregarAnual();
   }
 
@@ -317,7 +317,7 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
               <div className="estado-vazio">
                 <span className="estado-vazio-icon"><Trophy size="1em" aria-hidden="true" /></span>
                 <p className="estado-vazio-titulo">Nenhum desafio hoje</p>
-                <p className="estado-vazio-sub">Publique um treino com desafio na aba Admin.</p>
+                <p className="estado-vazio-sub">{isAdmin ? "Para criar um, edite o treino no Painel." : "Quando tiver desafio no treino, ele aparece aqui."}</p>
               </div>
             )}
 
@@ -348,7 +348,7 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
                     {presentesSemScore.length > 0 && (
                       <div className="desafio-presentes">
                         <p className="desafio-presentes-label">
-                          Presentes sem pontuação ({presentesSemScore.length})
+                          Falta anotar ({presentesSemScore.length})
                         </p>
                         <div className="desafio-presentes-chips">
                           {presentesSemScore.map(a => (
@@ -365,28 +365,32 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
                     )}
 
                     {presentesSemScore.length === 0 && chamada.filter(a => a.presente).length > 0 && (
-                      <p className="desafio-todos-ok"><CircleCheck size={15} aria-hidden="true" /> Todos os presentes foram pontuados</p>
+                      <p className="desafio-todos-ok"><CircleCheck size={15} aria-hidden="true" /> Todos os presentes já têm resultado</p>
                     )}
 
                     {/* Formulário */}
                     <form className="pontuacao-form" onSubmit={adicionar}>
+                      <datalist id="alunos-desafio">
+                        {chamada.map(a => <option key={a.aluno_id} value={a.nome} />)}
+                      </datalist>
                       <input
                         ref={nomeRef}
                         className="input-exercicio"
-                        placeholder="Nome do aluno"
+                        list="alunos-desafio" autoComplete="off"
+                        placeholder="Nome do aluno" aria-label="Nome do aluno"
                         value={novoNome}
                         onChange={e => setNovoNome(e.target.value)}
                       />
                       <input
                         ref={valorRef}
                         className="input-pontuacao"
-                        placeholder={desafio.menor_melhor ? "Ex.: 3:45" : "Reps"}
+                        placeholder={desafio.menor_melhor ? "Tempo (3:45)" : "Repetições"} aria-label="Resultado"
                         value={novoValor}
                         onChange={e => setNovoValor(e.target.value)}
                         inputMode={desafio.menor_melhor ? "text" : "numeric"}
                       />
-                      <button className="btn-publicar" type="submit" disabled={salvando}>
-                        {salvando ? "..." : "OK"}
+                      <button className="btn-publicar" type="submit" disabled={salvando || !novoNome.trim() || !novoValor.trim()}>
+                        {salvando ? "Salvando..." : "Anotar"}
                       </button>
                     </form>
                     {perguntarSexo && (
@@ -412,8 +416,8 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
                           {apelidoMap[p.aluno_id] && <span className="apelido-sub" style={{ fontSize: 10, textAlign: "center" }}>{apelidoMap[p.aluno_id]}</span>}
                           <span className="podio-valor">{p.valor}</span>
                           {isAdmin && !desafio.fechado && (
-                            <button className="btn-icon danger podio-del"
-                              onClick={() => remover(p.id)}>✕</button>
+                            <button className="btn-icon danger podio-del" aria-label={`Apagar resultado de ${p.aluno_nome}`}
+                              onClick={() => remover(p)}><X size={14} aria-hidden="true" /></button>
                           )}
                         </div>
                       ))}
@@ -431,8 +435,8 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
                             </div>
                             <span className="ranking-valor">{p.valor}</span>
                             {isAdmin && !desafio.fechado && (
-                              <button className="btn-icon danger" style={{ marginLeft: "auto" }}
-                                onClick={() => remover(p.id)}>✕</button>
+                              <button className="btn-icon danger" style={{ marginLeft: "auto" }} aria-label={`Apagar resultado de ${p.aluno_nome}`}
+                                onClick={() => remover(p)}><X size={15} aria-hidden="true" /></button>
                             )}
                           </li>
                         ))}
@@ -441,13 +445,13 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
                   </>
                 ) : (
                   <p className="estado-hint" style={{ padding: "16px 14px" }}>
-                    {nomeGrupo && pontuacoes.length > 0 ? `Ninguém pontuou no ${nomeGrupo.toLowerCase()} ainda.` : "Nenhuma pontuação lançada ainda."}
+                    {nomeGrupo && pontuacoes.length > 0 ? (grupo === "sem" ? "Todos os resultados de hoje já têm ranking." : `Ninguém no ${nomeGrupo.toLowerCase()} ainda.`) : "Nenhum resultado ainda."}
                   </p>
                 )}
 
                 {/* Encerrar desafio */}
                 {isAdmin && !desafio.fechado && pontuacoes.length > 0 && (
-                  <div style={{ padding: "0 14px 14px" }}>
+                  <div className="desafio-encerrar">
                     {!confirmandoFechar ? (
                       <button className="btn-fechar-desafio" onClick={() => setConfirmandoFechar(true)}>
                         <Flag size={15} aria-hidden="true" /> Encerrar e publicar ranking
@@ -539,10 +543,6 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
               </div>
             )}
 
-            <p className="data-header" style={{ textAlign: "center", paddingTop: 4 }}>
-              Ranking de {nomeAtual}
-            </p>
-
             {estadoAnual === "carregando" && (
               <div className="estado-vazio"><span className="estado-vazio-icon">⏳</span></div>
             )}
@@ -550,8 +550,8 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
             {estadoAnual === "ok" && anual.length === 0 && (
               <div className="estado-vazio">
                 <span className="estado-vazio-icon"><ChartColumn size="1em" aria-hidden="true" /></span>
-                <p className="estado-vazio-titulo">Nenhum dado ainda</p>
-                <p className="estado-vazio-sub">Lance pontuações nos desafios do dia para formar o ranking.</p>
+                <p className="estado-vazio-titulo">Ninguém no ranking de {nomeAtual} ainda</p>
+                <p className="estado-vazio-sub">O ranking soma os resultados dos desafios do mês.</p>
               </div>
             )}
 
@@ -559,7 +559,7 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
               <div className="bloco-card desafio-card">
                 <div className="bloco-header">
                   <div className="bloco-accent" />
-                  <span className="bloco-nome"><Trophy size={14} aria-hidden="true" /> {capitalizar(nomeAtual)}</span>
+                  <span className="bloco-nome"><Trophy size={14} aria-hidden="true" /> Ranking de {nomeAtual}</span>
                 </div>
                 <ol className="ranking-list ranking-rest" style={{ paddingTop: 12, paddingBottom: 12, maxHeight: 400 }}>
                   {anual.map((a, i) => (
@@ -579,7 +579,7 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
                         <p className="ranking-valor">{a.total.toFixed(0)} reps</p>
                         <p style={{ fontSize: 11, color: "var(--text-2)" }}>melhor: {a.melhor.toFixed(0)}</p>
                       </div>
-                      <span style={{ color: "var(--text-3)", fontSize: 12, marginLeft: 6 }}>›</span>
+                      <ChevronRight size={16} color="var(--text-3)" style={{ flexShrink: 0 }} aria-hidden="true" />
                     </li>
                   ))}
                 </ol>
@@ -592,7 +592,7 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
         {aba === "anual" && alunoSelecionado && (
           <div className="bloco-card">
             <div className="bloco-header">
-              <button className="btn-icon" onClick={() => setAlunoSelecionado(null)}>‹</button>
+              <button className="btn-icon" aria-label="Voltar ao ranking" onClick={() => setAlunoSelecionado(null)}><ChevronLeft size={18} aria-hidden="true" /></button>
               <div className="bloco-accent" />
               <span className="bloco-nome">{alunoSelecionado}</span>
             </div>
@@ -602,7 +602,7 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
                   {evolucao.map((e, i) => (
                     <li key={i} className="linha-item" style={{ cursor: "default" }}>
                       <div className="linha-row">
-                        <div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
                           <p className="exercicio">{e.desafio}</p>
                           <p style={{ fontSize: 12, color: "var(--text-2)" }}>{fmt(e.data)}</p>
                         </div>

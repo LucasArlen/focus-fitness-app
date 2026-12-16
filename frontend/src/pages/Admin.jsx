@@ -3,7 +3,7 @@ import { postTreino, getTreinoPorData } from "../api/treino";
 import { getHistorico, getTreino } from "../api/ranking";
 import { getBanco } from "../api/banco";
 import { capitalizar } from "../utils/texto";
-import { Trophy, Clapperboard } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Clapperboard, History, Plus, Trophy, X } from "lucide-react";
 import PageHeader from "../components/PageHeader";
 import { dataLocal } from "../utils/data";
 import Opcoes from "../components/Opcoes";
@@ -39,7 +39,7 @@ function apiParaEstado(treino) {
   };
 }
 
-export default function Admin({ onLogout, onVoltar }) {
+export default function Admin({ dataInicial, onLogout, onVoltar }) {
   const hoje = dataLocal();
   const [blocos, setBlocos]           = useState([novoBloco()]);
   const [desafioNome, setDesafioNome] = useState("");
@@ -50,14 +50,14 @@ export default function Admin({ onLogout, onVoltar }) {
   const [salvando, setSalvando]       = useState(false);
   const [msg, setMsg]                 = useState(null);
   const [temTreino, setTemTreino]     = useState(false);
-  const [dataSel, setDataSel]         = useState(hoje);
+  const [dataSel, setDataSel]         = useState(dataInicial || hoje);
   const [pickerAberto,   setPickerAberto]   = useState(false);
   const [pickerItens,    setPickerItens]    = useState([]);
   const [pickerLoad,     setPickerLoad]     = useState(false);
   const pickerRef = useRef(null);
 
   function carregarData(data) {
-    setBlocos([novoBloco()]); setDesafioNome(""); setCargas({ M: "", F: "" }); setTemTreino(false); setMsg(null);
+    setBlocos([novoBloco()]); setDesafioNome(""); setDesafioMenorMelhor(false); setCargas({ M: "", F: "" }); setTemTreino(false); setMsg(null);
     getTreinoPorData(data)
       .then(t => { const { blocos: b, desafioNome: d, desafioMenorMelhor: mm, cargas: c } = apiParaEstado(t); setCargas(c); setBlocos(b); setDesafioNome(d); setDesafioMenorMelhor(mm); setTemTreino(true); })
       .catch(() => {});
@@ -65,7 +65,7 @@ export default function Admin({ onLogout, onVoltar }) {
 
   useEffect(() => {
     getBanco().then(b => setBanco(b.map(e => e.nome))).catch(() => {});
-    carregarData(hoje);
+    carregarData(dataSel);
   // roda só ao abrir o editor: carrega o treino do dia em que ele foi aberto
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -95,11 +95,15 @@ export default function Admin({ onLogout, onVoltar }) {
   }
 
   const addBloco    = () => setBlocos(p => [...p, novoBloco(separado ? aba : null)]);
-  const removeBloco = id => setBlocos(p => {
-    const resto = p.filter(b => b.id !== id);
-    // cada treino do dia fica com pelo menos um bloco, senão o dia deixaria de ter dois
-    return separado && !resto.some(b => b.publico === aba) ? [...resto, novoBloco(aba)] : resto;
-  });
+  const removeBloco = id => {
+    const bloco = blocos.find(b => b.id === id);
+    if (temConteudo([bloco]) && !window.confirm(`Remover o bloco ${bloco.nome.trim() || "sem nome"} e os exercícios dele?`)) return;
+    setBlocos(p => {
+      const resto = p.filter(b => b.id !== id);
+      // cada treino do dia fica com pelo menos um bloco, senão o dia deixaria de ter dois
+      return separado && !resto.some(b => b.publico === aba) ? [...resto, novoBloco(aba)] : resto;
+    });
+  };
   const updateBloco = (id, campo, val) => setBlocos(p => p.map(b => b.id === id ? { ...b, [campo]: val } : b));
   const moverBloco  = (id, dir) => setBlocos(p => {
     const vizinho = visiveis[visiveis.findIndex(b => b.id === id) + dir];
@@ -196,19 +200,20 @@ export default function Admin({ onLogout, onVoltar }) {
           <input
             type="date"
             className="date-sel"
+            aria-label="Dia do treino"
             value={dataSel}
             onChange={e => { setDataSel(e.target.value); carregarData(e.target.value); }}
           />
-          {temTreino && <span className="date-sel-badge">✓ Treino salvo</span>}
-          <div style={{ display: "flex", gap: 8 }}>
+          <div className="admin-toolbar-acoes">
             <div style={{ position: "relative" }} ref={pickerRef}>
               <button
                 className={`btn-icon ${pickerAberto ? "ativo" : ""}`}
-                title="Carregar treino anterior"
+                title="Usar um treino anterior" aria-label="Usar um treino anterior" aria-expanded={pickerAberto}
                 onClick={abrirPicker}
-              >⎘</button>
+              ><History size={17} aria-hidden="true" /></button>
               {pickerAberto && (
                 <div className="treino-picker">
+                  <p className="treino-picker-titulo">Usar um treino anterior</p>
                   {pickerLoad && <p className="treino-picker-vazio">Carregando...</p>}
                   {!pickerLoad && pickerItens.length === 0 && (
                     <p className="treino-picker-vazio">Nenhum treino anterior.</p>
@@ -231,8 +236,10 @@ export default function Admin({ onLogout, onVoltar }) {
           </div>
         </div>
 
-        {msg && (
-          <p className={msg.tipo === "ok" ? "msg-ok" : "login-erro"}>{msg.texto}</p>
+        {msg ? (
+          <p role={msg.tipo === "ok" ? "status" : "alert"} className={msg.tipo === "ok" ? "msg-ok" : "login-erro"}>{msg.texto}</p>
+        ) : temTreino && (
+          <p className="date-sel-badge"><Check size={14} aria-hidden="true" /> {dataSel > hoje ? "Treino deste dia já agendado" : "Treino deste dia já publicado"}</p>
         )}
 
         {/* Datalist para autocomplete */}
@@ -266,16 +273,16 @@ export default function Admin({ onLogout, onVoltar }) {
               <input className="input-bloco-nome" placeholder="Nome do bloco…"
                 value={bloco.nome} onChange={e => updateBloco(bloco.id, "nome", e.target.value)} />
               <div className="admin-bloco-actions">
-                <button className="btn-icon" onClick={() => moverBloco(bloco.id, -1)} disabled={idx === 0}>↑</button>
-                <button className="btn-icon" onClick={() => moverBloco(bloco.id, 1)} disabled={idx === visiveis.length - 1}>↓</button>
-                <button className="btn-icon danger" onClick={() => removeBloco(bloco.id)}>✕</button>
+                <button className="btn-icon" aria-label="Subir bloco" onClick={() => moverBloco(bloco.id, -1)} disabled={idx === 0}><ArrowUp size={16} aria-hidden="true" /></button>
+                <button className="btn-icon" aria-label="Descer bloco" onClick={() => moverBloco(bloco.id, 1)} disabled={idx === visiveis.length - 1}><ArrowDown size={16} aria-hidden="true" /></button>
+                <button className="btn-icon danger" aria-label="Remover bloco" onClick={() => removeBloco(bloco.id)}><X size={16} aria-hidden="true" /></button>
               </div>
             </div>
 
             <label className="toggle-sugestao">
               <input type="checkbox" checked={bloco.sugestao}
                 onChange={e => updateBloco(bloco.id, "sugestao", e.target.checked)} />
-              <span>Bloco de sugestão (colapsável)</span>
+              <span>Opcional (o aluno toca para abrir)</span>
             </label>
 
             <div className="admin-linhas">
@@ -284,19 +291,19 @@ export default function Admin({ onLogout, onVoltar }) {
                   <div className="admin-linha">
                     <input list="banco" className="input-exercicio" placeholder="Exercício"
                       value={linha.exercicio} onChange={e => updateLinha(bloco.id, linha.id, "exercicio", e.target.value)} />
-                    <input className="input-serie" placeholder="Série"
+                    <input className="input-serie" placeholder="Séries (ex.: 4x 10)"
                       value={linha.serie} onChange={e => updateLinha(bloco.id, linha.id, "serie", e.target.value)} />
                     <label className="ds-toggle" title="Drop Set">
                       <input type="checkbox" checked={linha.dropset}
                         onChange={e => updateLinha(bloco.id, linha.id, "dropset", e.target.checked)} />
-                      <span className={`ds-label ${linha.dropset ? "ativo" : ""}`}>DS</span>
+                      <span className={`ds-label ${linha.dropset ? "ativo" : ""}`}>Drop set</span>
                     </label>
                     <button
                       className={`btn-icon video-toggle ${linha.video_url ? "tem-video" : ""}`}
-                      title="Vídeo de demonstração"
+                      title="Vídeo de demonstração" aria-label="Vídeo de demonstração"
                       onClick={() => updateLinha(bloco.id, linha.id, "_videoAberto", !linha._videoAberto)}
-                    ><Clapperboard size="1em" aria-hidden="true" /></button>
-                    <button className="btn-icon danger" onClick={() => removeLinha(bloco.id, linha.id)}>✕</button>
+                    ><Clapperboard size={16} aria-hidden="true" /></button>
+                    <button className="btn-icon danger" aria-label="Remover exercício" onClick={() => removeLinha(bloco.id, linha.id)}><X size={16} aria-hidden="true" /></button>
                   </div>
                   {linha._videoAberto && (
                     <input
@@ -309,20 +316,20 @@ export default function Admin({ onLogout, onVoltar }) {
                   )}
                 </div>
               ))}
-              <button className="btn-add-linha" onClick={() => addLinha(bloco.id)}>+ exercício</button>
+              <button className="btn-add-linha" onClick={() => addLinha(bloco.id)}><Plus size={15} aria-hidden="true" /> Exercício</button>
             </div>
           </div>
         ))}
 
-        <button className="btn-add-bloco" onClick={addBloco}>+ Novo bloco</button>
+        <button className="btn-add-bloco" onClick={addBloco}><Plus size={16} aria-hidden="true" /> Novo bloco</button>
 
         <div className="bloco-card admin-desafio">
           <div className="bloco-header">
             <div className="bloco-accent" />
-            <span className="bloco-nome"><Trophy size={14} aria-hidden="true" /> Desafio do Dia</span>
+            <span className="bloco-nome"><Trophy size={14} aria-hidden="true" /> Desafio do dia</span>
           </div>
-          <div style={{ padding: "12px 14px" }}>
-            <input list="banco" className="input-desafio" placeholder="Ex: Agachamento c/ Salto — max repetições"
+          <div>
+            <input list="banco" className="input-desafio" placeholder="Ex.: Agachamento com salto"
               value={desafioNome} onChange={e => setDesafioNome(e.target.value)} />
             {desafioNome.trim() && (
               <label className="desafio-tempo-opcao">
@@ -340,7 +347,7 @@ export default function Admin({ onLogout, onVoltar }) {
                 ))}
               </div>
             )}
-            <p className="desafio-hint">Pontuações são lançadas na aba Desafio após publicar.</p>
+            <p className="desafio-hint">{desafioNome.trim() ? "Os resultados são anotados no Modo Aula ou na aba Desafio." : "Deixe vazio se não tiver desafio."}</p>
           </div>
         </div>
       </main>

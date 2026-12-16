@@ -68,7 +68,7 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
     try {
       const r = await putStatus({ ativo: novoAtivo, status: novoVal });
       setStatus(r);
-    } catch { /* silencioso */ }
+    } catch (err) { window.alert(err.message || "Não foi possível atualizar o movimento."); }
     finally { setSalvandoStatus(false); }
   }
 
@@ -119,7 +119,7 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
                 <button
                   key={dia.data}
                   className={`semana-dia ${dia.data === hojeStr ? "hoje" : ""} ${dia.tem_treino ? "tem-treino" : ""}`}
-                  onClick={onEditarTreino}
+                  onClick={() => onEditarTreino(dia.data)}
                   title={dia.tem_treino ? `${dia.total_blocos} bloco(s)` : "Sem treino"}
                 >
                   <span className="semana-dia-label">{label}</span>
@@ -146,7 +146,7 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
               {(temSeparacao(treino.blocos) ? CATEGORIAS : [{ id: null }]).map(c => {
               const blocos = blocosPara(treino.blocos, c.id);
               return (
-              <div key={c.id ?? "unico"}>
+              <div key={c.id ?? "unico"} className="dash-treino">
               {c.plural && <p className="dash-treino-de">{c.plural}</p>}
               <div className="dash-treino-stats">
                 <div className="dash-mini-stat">
@@ -179,7 +179,7 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
             <p className="dash-vazio-hint">Nenhum treino publicado hoje.</p>
           )}
 
-          <button className="dash-action-btn" onClick={onEditarTreino}>
+          <button className="dash-action-btn" onClick={() => onEditarTreino()}>
             {treino ? <><Pencil size={15} aria-hidden="true" /> Editar treino</> : <><Plus size={15} aria-hidden="true" /> Criar treino</>}
           </button>
         </div>
@@ -229,16 +229,20 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
           <div className="dash-card dash-half">
             <div className="dash-card-header">
               <span className="dash-card-icon"><Trophy size={18} /></span>
-              <span className="dash-card-titulo">Desafio</span>
-            </div>
-            {desafio ? (
-              <>
-                <p className="dash-numero">{pontuacoes}</p>
-                <p className="dash-desafio-nome">{desafio.nome}</p>
+              <span className="dash-card-titulo">Desafio de hoje</span>
+              {desafio && (
                 <span className={`dash-badge ${desafio.fechado ? "ok" : "aberto"}`}>
                   {desafio.fechado ? "Encerrado" : "Aberto"}
                 </span>
-              </>
+              )}
+            </div>
+            {desafio ? (
+              <div className="dash-desafio">
+                <p className="dash-desafio-nome">{desafio.nome}</p>
+                <p className="dash-desafio-sub">
+                  {pontuacoes === 0 ? "Nenhum resultado anotado" : `${pontuacoes} ${pontuacoes === 1 ? "resultado anotado" : "resultados anotados"}`}
+                </p>
+              </div>
             ) : (
               <p className="dash-vazio-hint">Sem desafio hoje.</p>
             )}
@@ -247,9 +251,9 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
           <div className="dash-card dash-half">
             <div className="dash-card-header">
               <span className="dash-card-icon"><MapPin size={18} /></span>
-              <span className="dash-card-titulo">Status</span>
+              <span className="dash-card-titulo">Movimento da academia</span>
               <label className="status-toggle-wrap" style={{ marginLeft: "auto" }}>
-                <input type="checkbox" className="status-toggle-input"
+                <input type="checkbox" className="status-toggle-input" aria-label="Mostrar o movimento aos alunos"
                   checked={status.ativo} disabled={salvandoStatus}
                   onChange={e => atualizarStatus(e.target.checked, status.status)} />
                 <span className={`status-toggle-track ${status.ativo ? "on" : ""}`}>
@@ -279,7 +283,7 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
               )}
               </>
             ) : (
-              <p className="dash-vazio-hint" style={{ paddingBottom: 8, fontSize: 12 }}>
+              <p className="dash-vazio-hint">
                 {status.expirado
                   ? "Saiu do ar por falta de atualização. Ative para informar de novo."
                   : "Ative para exibir aos alunos."}
