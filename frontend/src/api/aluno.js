@@ -1,7 +1,7 @@
 import { apiFetch } from "./client";
 
-export const cadastrarAluno = (nome, invite_code, codigo, sexo) =>
-  apiFetch("/aluno/cadastro", { method: "POST", body: JSON.stringify({ nome, invite_code, codigo, sexo }) });
+export const cadastrarAluno = (nome, invite_code, codigo) =>
+  apiFetch("/aluno/cadastro", { method: "POST", body: JSON.stringify({ nome, invite_code, codigo }) });
 
 export const getFrequencia = () => apiFetch("/aluno/frequencia");
 
@@ -15,7 +15,7 @@ export const gerarCodigoAcesso = () =>
 export const gerarCodigoAcessoAdmin = (id) =>
   apiFetch(`/admin/alunos/id/${id}/codigo`, { method: "POST" });
 
-/** Admin: corrige a categoria (treino e ranking) do aluno. sexo: "M", "F" ou null. */
+/** Admin: define em qual ranking o aluno entra. sexo: "M", "F" ou null. */
 export const putSexoAluno = (id, sexo) =>
   apiFetch(`/admin/alunos/id/${id}/sexo`, { method: "PUT", body: JSON.stringify({ sexo }) });
 

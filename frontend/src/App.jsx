@@ -104,7 +104,7 @@ export default function App() {
   const [lancamento, setLancamento] = useState(null);
   const [adminView, setAdminView] = useState("dashboard");
   const [role, setRole]           = useState(() => localStorage.getItem("role") || "guest");
-  const { nome, apelido, foto, sexo, alunoId, salvar, salvarSexo, salvarApelido, salvarFoto, limpar } = useAluno();
+  const { nome, apelido, foto, sexo, alunoId, salvar, salvarApelido, salvarFoto, limpar } = useAluno();
   const { claro, toggle: toggleTema } = useTema();
   const pressTimer                = useRef(null);
 
@@ -224,7 +224,6 @@ export default function App() {
           apelido={apelido}
           foto={foto}
           sexo={sexo}
-          onEscolherSexo={salvarSexo}
           onVerTreino={() => setView("treino")}
           onVerAvisos={() => setView("avisos")}
           onVerPerfil={() => setView("perfil")}

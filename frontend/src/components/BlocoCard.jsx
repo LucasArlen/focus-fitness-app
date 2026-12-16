@@ -212,7 +212,7 @@ function LinhaItem({ linha, reacao, onToggle }) {
 }
 
 // ── BlocoCard ────────────────────────────────────────────────────────────────
-export default function BlocoCard({ bloco, etiqueta }) {
+export default function BlocoCard({ bloco }) {
   const linhaIds = bloco.linhas.map(l => l.id);
   const [reacoes, setReacoes] = useState({});
 
@@ -247,7 +247,6 @@ export default function BlocoCard({ bloco, etiqueta }) {
       <div className="bloco-header">
         <div className="bloco-accent" />
         <span className="bloco-nome">{bloco.nome}</span>
-        {etiqueta && <span className="bloco-etiqueta">{etiqueta}</span>}
       </div>
       <ul className="linha-list">
         {bloco.linhas.map(linha => (

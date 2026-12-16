@@ -11,7 +11,9 @@ import Icone from "../components/Icone";
 import { STATUS_ICONE } from "../utils/icones";
 import PageHeader from "../components/PageHeader";
 import Opcoes from "../components/Opcoes";
-import { blocosPara, categoria, CATEGORIAS, temSeparacao, textoCarga } from "../utils/categorias";
+import { blocosPara, CATEGORIAS, temSeparacao, textoCarga } from "../utils/categorias";
+
+const TREINO_VISTO = "treino_visto";   // "M" | "F"
 
 const STATUS_CFG = {
   fechado:   { label: "Academia fechada", cor: "var(--danger)",  bg: "color-mix(in srgb, var(--danger) 7%, transparent)",  borda: "color-mix(in srgb, var(--danger) 25%, transparent)" },
@@ -128,8 +130,12 @@ export default function Hoje({ sexo, onLogoStart, onLogoEnd, onVerDesafio }) {
   const [treino,        setTreino]        = useState(null);
   const [estado,        setEstado]        = useState("carregando");
   const [treinoRelativo,setTreinoRelativo]= useState("hoje"); // "hoje" | "proximo" | "ultimo"
-  const [outra, setOutra] = useState(null);   // categoria aberta no botão; começa na do aluno
-  const vendo = outra ?? sexo ?? null;
+  // Dia com dois treinos: abre no ranking do aluno ou no que ele viu da última vez neste celular.
+  const [escolhido, setEscolhido] = useState(() => sexo || localStorage.getItem(TREINO_VISTO) || null);
+  function escolherTreino(id) {
+    localStorage.setItem(TREINO_VISTO, id);
+    setEscolhido(id);
+  }
   const academia = useStatusAcademia();
   const statusAcad = academia?.status;
 
@@ -156,6 +162,7 @@ export default function Hoje({ sexo, onLogoStart, onLogoEnd, onVerDesafio }) {
       });
   }, []);
 
+  const separado = temSeparacao(treino?.blocos);
   const cfg = statusAcad ? STATUS_CFG[statusAcad] : null;
 
   return (
@@ -208,14 +215,18 @@ export default function Hoje({ sexo, onLogoStart, onLogoEnd, onVerDesafio }) {
             )}
             {treinoRelativo === "hoje" && <PresencasHoje />}
 
-            {temSeparacao(treino.blocos) && (
-              <Opcoes rotulo="Treino de" valor={vendo} onEscolher={setOutra}
-                opcoes={CATEGORIAS.map(c => ({ id: c.id, label: c.plural }))} />
+            {separado && (
+              <div className="escolher-treino">
+                {!escolhido && <p className="escolher-treino-titulo">{treinoRelativo === "hoje" ? "Hoje são" : "Neste dia são"} dois treinos. Qual é o seu?</p>}
+                <Opcoes rotulo="Treino de" valor={escolhido} onEscolher={escolherTreino}
+                  opcoes={CATEGORIAS.map(c => ({ id: c.id, label: c.plural }))} />
+              </div>
             )}
-            {blocosPara(treino.blocos, vendo).map(bloco => {
-              const Card = bloco.sugestao ? SugestaoCard : BlocoCard;
-              return <Card key={bloco.id} bloco={bloco} etiqueta={vendo ? null : categoria(bloco.publico)?.plural} />;
-            })}
+            {(!separado || escolhido) && blocosPara(treino.blocos, separado ? escolhido : null).map(bloco =>
+              bloco.sugestao
+                ? <SugestaoCard key={bloco.id} bloco={bloco} />
+                : <BlocoCard key={bloco.id} bloco={bloco} />
+            )}
             {treino.desafio && (
               <button className="desafio-teaser" onClick={onVerDesafio}>
                 <span className="desafio-teaser-icon"><Trophy size="1em" aria-hidden="true" /></span>

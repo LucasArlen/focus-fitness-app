@@ -7,9 +7,7 @@ import { Trophy, Clapperboard } from "lucide-react";
 import PageHeader from "../components/PageHeader";
 import { dataLocal } from "../utils/data";
 import Opcoes from "../components/Opcoes";
-import { CATEGORIAS, categoria } from "../utils/categorias";
-
-const PUBLICOS = [{ id: null, label: "Todos" }, ...CATEGORIAS.map(c => ({ id: c.id, label: c.plural }))];
+import { CATEGORIAS, categoria, temSeparacao } from "../utils/categorias";
 
 function fmtData(data) {
   const [a, m, d] = data.split("-");
@@ -19,15 +17,22 @@ function fmtData(data) {
 
 let nextId = 1000;
 const uid = () => ++nextId;
-const novoBloco = () => ({ id: uid(), nome: "", sugestao: false, publico: null, linhas: [] });
+const novoBloco = (publico = null) => ({ id: uid(), nome: "", sugestao: false, publico, linhas: [] });
+const copiarBloco = (b, publico) => ({ ...b, id: uid(), publico, linhas: b.linhas.map(l => ({ ...l, id: uid() })) });
+const temConteudo = blocos => blocos.some(b => b.nome.trim() || b.linhas.some(l => l.exercicio.trim()));
+
+/** Dia com dois treinos: cada bloco é de um deles (o que era comum vira uma cópia em cada). */
+const separarBlocos = blocos => CATEGORIAS.flatMap(c =>
+  blocos.filter(b => !b.publico || b.publico === c.id).map(b => copiarBloco(b, c.id)));
 const novaLinha = () => ({ id: uid(), exercicio: "", serie: "", dropset: false, video_url: "" });
 
 function apiParaEstado(treino) {
-  return {
-    blocos: treino.blocos.map(b => ({
+  const blocos = treino.blocos.map(b => ({
       id: uid(), nome: b.nome, sugestao: b.sugestao, publico: b.publico ?? null,
       linhas: b.linhas.map(l => ({ id: uid(), exercicio: l.exercicio, serie: l.serie, dropset: l.dropset, video_url: l.video_url || "" })),
-    })),
+    }));
+  return {
+    blocos: temSeparacao(blocos) ? separarBlocos(blocos) : blocos,
     desafioNome: treino.desafio?.nome || "",
     desafioMenorMelhor: !!treino.desafio?.menor_melhor,
     cargas: { M: treino.desafio?.carga_m || "", F: treino.desafio?.carga_f || "" },
@@ -40,6 +45,7 @@ export default function Admin({ onLogout, onVoltar }) {
   const [desafioNome, setDesafioNome] = useState("");
   const [desafioMenorMelhor, setDesafioMenorMelhor] = useState(false);   // desafio de tempo
   const [cargas, setCargas]           = useState({ M: "", F: "" });       // carga do desafio por categoria
+  const [aba, setAba]                 = useState("M");     // treino aberto quando o dia tem dois
   const [banco, setBanco]             = useState([]);
   const [salvando, setSalvando]       = useState(false);
   const [msg, setMsg]                 = useState(null);
@@ -65,16 +71,40 @@ export default function Admin({ onLogout, onVoltar }) {
   }, []);
 
   /* ── Blocos ── */
-  const addBloco    = () => setBlocos(p => [...p, novoBloco()]);
-  const removeBloco = id => setBlocos(p => p.filter(b => b.id !== id));
+  const separado = temSeparacao(blocos);
+  const visiveis = separado ? blocos.filter(b => b.publico === aba) : blocos;
+  const outraAba = aba === "M" ? "F" : "M";
+
+  function escolherModo(dois) {
+    if (dois === separado) return;
+    if (dois) { setBlocos(separarBlocos(blocos)); setAba("M"); return; }
+    const nome = categoria(aba).plural.toLowerCase();
+    if (temConteudo(blocos.filter(b => b.publico === outraAba)) &&
+        !window.confirm(`Voltar para um treino só?\n\nFica o treino de ${nome}, que está aberto. O outro sai.`)) return;
+    setBlocos(visiveis.map(b => ({ ...b, publico: null })));
+  }
+
+  // recomeça o treino aberto a partir do outro, para mudar só o que for diferente
+  function copiarDoOutro() {
+    if (temConteudo(visiveis) &&
+        !window.confirm(`Trocar o treino de ${categoria(aba).plural.toLowerCase()} por uma cópia do de ${categoria(outraAba).plural.toLowerCase()}?`)) return;
+    setBlocos(p => {
+      const outro = p.filter(b => b.publico === outraAba);
+      return [...outro, ...outro.map(b => copiarBloco(b, aba))];
+    });
+  }
+
+  const addBloco    = () => setBlocos(p => [...p, novoBloco(separado ? aba : null)]);
+  const removeBloco = id => setBlocos(p => {
+    const resto = p.filter(b => b.id !== id);
+    // cada treino do dia fica com pelo menos um bloco, senão o dia deixaria de ter dois
+    return separado && !resto.some(b => b.publico === aba) ? [...resto, novoBloco(aba)] : resto;
+  });
   const updateBloco = (id, campo, val) => setBlocos(p => p.map(b => b.id === id ? { ...b, [campo]: val } : b));
-  // copia para a outra categoria, logo abaixo, para mudar só o que for diferente
-  const duplicarBloco = id => setBlocos(p => p.flatMap(b => b.id !== id ? [b] : [b, {
-    ...b, id: uid(), publico: b.publico === "M" ? "F" : "M", linhas: b.linhas.map(l => ({ ...l, id: uid() })),
-  }]));
   const moverBloco  = (id, dir) => setBlocos(p => {
-    const idx = p.findIndex(b => b.id === id), arr = [...p], alvo = idx + dir;
-    if (alvo < 0 || alvo >= arr.length) return p;
+    const vizinho = visiveis[visiveis.findIndex(b => b.id === id) + dir];
+    if (!vizinho) return p;
+    const arr = [...p], idx = p.findIndex(b => b.id === id), alvo = p.findIndex(b => b.id === vizinho.id);
     [arr[idx], arr[alvo]] = [arr[alvo], arr[idx]]; return arr;
   });
 
@@ -114,6 +144,14 @@ export default function Admin({ onLogout, onVoltar }) {
   async function publicar() {
     const blocosValidos = blocos.filter(b => b.nome.trim());
     if (!blocosValidos.length) { setMsg({ tipo: "erro", texto: "Adicione pelo menos um bloco com nome." }); return; }
+    const vazio = separado && CATEGORIAS.find(c => !blocosValidos.some(b => b.publico === c.id));
+    if (vazio) {
+      setAba(vazio.id);
+      setMsg({ tipo: "erro", texto: `Falta montar o treino de ${vazio.plural.toLowerCase()}.` });
+      return;
+    }
+    // homens primeiro, depois mulheres, cada um na sua ordem
+    blocosValidos.sort((a, b) => (a.publico === "F") - (b.publico === "F"));
     setSalvando(true); setMsg(null);
     try {
       await postTreino({
@@ -179,7 +217,7 @@ export default function Admin({ onLogout, onVoltar }) {
                     <button key={t.id} className="treino-picker-item" onClick={() => carregarTreino(t.id)}>
                       <span className="treino-picker-data">{fmtData(t.data)}</span>
                       <span className="treino-picker-info">
-                        {t.total_blocos} blocos · {t.total_exercicios} ex.
+                        {t.separado ? "Homens e mulheres" : `${t.total_blocos} blocos · ${t.total_exercicios} ex.`}
                         {t.desafio_nome && <> · <Trophy size={12} aria-hidden="true" /></>}
                       </span>
                     </button>
@@ -202,26 +240,36 @@ export default function Admin({ onLogout, onVoltar }) {
           {banco.map(nome => <option key={nome} value={nome} />)}
         </datalist>
 
-        {blocos.map((bloco, idx) => (
+        <div className="treino-modo">
+          <Opcoes rotulo="Treinos do dia" valor={separado} onEscolher={escolherModo}
+            opcoes={[{ id: false, label: "Um treino" }, { id: true, label: "Homens e mulheres" }]} />
+          {separado && (
+            <>
+              <div className="treino-abas" role="tablist" aria-label="Treino aberto">
+                {CATEGORIAS.map(c => (
+                  <button key={c.id} type="button" role="tab" aria-selected={aba === c.id}
+                    className={`treino-aba ${aba === c.id ? "ativo" : ""}`} onClick={() => setAba(c.id)}>
+                    Treino de {c.plural.toLowerCase()}
+                  </button>
+                ))}
+              </div>
+              <button type="button" className="btn-copiar-treino" onClick={copiarDoOutro}>
+                Copiar do treino de {categoria(outraAba).plural.toLowerCase()}
+              </button>
+            </>
+          )}
+        </div>
+
+        {visiveis.map((bloco, idx) => (
           <div key={bloco.id} className={`bloco-card admin-bloco ${bloco.sugestao ? "sugestao-card" : ""}`}>
             <div className="admin-bloco-header">
               <input className="input-bloco-nome" placeholder="Nome do bloco…"
                 value={bloco.nome} onChange={e => updateBloco(bloco.id, "nome", e.target.value)} />
               <div className="admin-bloco-actions">
                 <button className="btn-icon" onClick={() => moverBloco(bloco.id, -1)} disabled={idx === 0}>↑</button>
-                <button className="btn-icon" onClick={() => moverBloco(bloco.id, 1)} disabled={idx === blocos.length - 1}>↓</button>
+                <button className="btn-icon" onClick={() => moverBloco(bloco.id, 1)} disabled={idx === visiveis.length - 1}>↓</button>
                 <button className="btn-icon danger" onClick={() => removeBloco(bloco.id)}>✕</button>
               </div>
-            </div>
-
-            <div className="bloco-publico">
-              <Opcoes pequeno rotulo="Para quem é o bloco" valor={bloco.publico} opcoes={PUBLICOS}
-                onEscolher={v => updateBloco(bloco.id, "publico", v)} />
-              {bloco.publico && (
-                <button type="button" className="btn-duplicar-bloco" onClick={() => duplicarBloco(bloco.id)}>
-                  Copiar para {categoria(bloco.publico === "M" ? "F" : "M").plural.toLowerCase()}
-                </button>
-              )}
             </div>
 
             <label className="toggle-sugestao">

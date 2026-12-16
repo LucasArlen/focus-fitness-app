@@ -1,13 +1,15 @@
 """Treino e ranking por categoria: "M" (homens / masculino) e "F" (mulheres / feminino).
 
-None quer dizer "vale para todos" num bloco e "ainda não escolheu" num aluno.
+No dia em que o admin monta dois treinos, cada bloco é de um deles; nos outros dias o
+bloco fica sem categoria e vale para todos. No aluno, None = o instrutor ainda não
+definiu em qual ranking ele entra (definido uma vez, ao anotar o primeiro resultado).
 """
 PLURAL = {"M": "Homens", "F": "Mulheres"}
 RANKING = {"M": "Masculino", "F": "Feminino"}
 
 
 def vale_para(bloco, sexo) -> bool:
-    """O bloco aparece para esse aluno? Quem ainda não escolheu vê todos."""
+    """O bloco aparece para esse aluno? Sem categoria definida, vê todos."""
     return not sexo or not bloco.publico or bloco.publico == sexo
 
 

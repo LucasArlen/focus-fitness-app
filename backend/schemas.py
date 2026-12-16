@@ -81,6 +81,7 @@ class TreinoResumoOut(BaseModel):
     nomes_blocos: List[str]
     desafio_nome: Optional[str] = None
     desafio_menor_melhor: bool = False
+    separado: bool = False               # um treino para homens e outro para mulheres
     meu_resultado: Optional[str] = None
     presente: Optional[bool] = None
     model_config = {"from_attributes": True}
@@ -124,7 +125,6 @@ class AlunoIn(BaseModel):
     nome: str
     invite_code: Optional[str] = None
     codigo: Optional[str] = None  # código de acesso, quando o nome já tem dono
-    sexo: Optional[Sexo] = None   # opcional: apps antigos e o login silencioso não mandam
 
 
 class AdminLoginIn(BaseModel):
@@ -192,7 +192,6 @@ class SexoIn(BaseModel):
 
 
 class PerfilIn(BaseModel):
-    sexo: Optional[Sexo] = None
     apelido: Optional[str] = None
     foto: Optional[str] = None
 

@@ -89,7 +89,9 @@ export default function Historico({ alunoId, sexo, onLogoStart, onLogoEnd }) {
                 <div className="hist-info">
                   <p className="hist-data">{fmt(item.data)}</p>
                   <p className="hist-blocos">
-                    {item.total_blocos} bloco{item.total_blocos !== 1 ? "s" : ""} · {item.total_exercicios} exercício{item.total_exercicios !== 1 ? "s" : ""}
+                    {item.separado && !sexo
+                      ? "Homens e mulheres"
+                      : `${item.total_blocos} bloco${item.total_blocos !== 1 ? "s" : ""} · ${item.total_exercicios} exercício${item.total_exercicios !== 1 ? "s" : ""}`}
                   </p>
                 </div>
                 <div className="hist-lado">
@@ -139,7 +141,7 @@ export default function Historico({ alunoId, sexo, onLogoStart, onLogoEnd }) {
 
                       {blocosPara(treino.blocos, sexo).map(b => (
                         <div key={b.id} className="hist-bloco">
-                          <p className="hist-bloco-nome">{b.nome}</p>
+                          <p className="hist-bloco-nome">{b.nome}{!sexo && b.publico && ` · ${categoria(b.publico).plural}`}</p>
                           {b.linhas.map(l => (
                             <div key={l.id} className="hist-linha">
                               <span className="hist-exercicio">{l.exercicio}</span>

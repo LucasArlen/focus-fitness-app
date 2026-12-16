@@ -181,7 +181,7 @@ export default function Perfil({ alunoId, frequencia, nome, apelido, sexo, onSal
           </div>
           {sexo && (
             <div className="perfil-row">
-              <span className="perfil-label">Treino e ranking</span>
+              <span className="perfil-label">Ranking</span>
               <span className="perfil-value-readonly">{categoria(sexo)?.ranking}</span>
             </div>
           )}

@@ -1,11 +1,19 @@
-"""Treino, desafio e ranking separados para homens e mulheres."""
+"""Dia com dois treinos (homens e mulheres), cargas do desafio e ranking por categoria."""
 import sqlite3
 
 import tempo
 
 
-def entrar(client, convite, nome, **extra):
-    return client.post("/api/aluno/cadastro", json={"nome": nome, "invite_code": convite, **extra})
+def entrar(client, admin, convite, nome, sexo=None):
+    """Aluno novo; a categoria é o instrutor que define."""
+    r = client.post("/api/aluno/cadastro", json={"nome": nome, "invite_code": convite}).json()
+    if sexo:
+        definir(client, admin, r["aluno_id"], sexo)
+    return r
+
+
+def definir(client, admin, aluno_id, sexo):
+    return client.put(f"/api/admin/alunos/id/{aluno_id}/sexo", json={"sexo": sexo}, headers=admin)
 
 
 def publicar(client, admin, **extra):
@@ -19,37 +27,21 @@ def publicar(client, admin, **extra):
     return r.json()
 
 
-def test_escolhe_no_cadastro_e_so_o_admin_corrige(client, admin, convite):
-    r = entrar(client, convite, "Cadastro Com Categoria", sexo="F").json()
-    assert r["sexo"] == "F"
+def test_so_o_instrutor_define_a_categoria(client, admin, convite):
+    r = client.post("/api/aluno/cadastro", json={"nome": "Categoria Do Instrutor", "invite_code": convite, "sexo": "F"}).json()
+    assert r["sexo"] is None                                                        # não se escolhe no cadastro
     h = {"Authorization": f"Bearer {r['access_token']}"}
-    assert client.get("/api/aluno/perfil", headers=h).json()["sexo"] == "F"
-    assert client.patch("/api/aluno/perfil", json={"sexo": "M"}, headers=h).status_code == 403
-    assert client.patch("/api/aluno/perfil", json={"sexo": "F"}, headers=h).status_code == 200
+    client.patch("/api/aluno/perfil", json={"sexo": "F"}, headers=h)                # nem no perfil
+    assert client.get("/api/aluno/perfil", headers=h).json()["sexo"] is None
 
     rota = f"/api/admin/alunos/id/{r['aluno_id']}/sexo"
-    assert client.put(rota, json={"sexo": "M"}, headers=h).status_code == 401      # aluno não usa a rota do admin
+    assert client.put(rota, json={"sexo": "M"}, headers=h).status_code == 401
     assert client.put(rota, json={"sexo": "X"}, headers=admin).status_code == 422
-    assert client.put(rota, json={"sexo": "M"}, headers=admin).json()["sexo"] == "M"
+    assert definir(client, admin, r["aluno_id"], "M").json()["sexo"] == "M"
     assert client.post("/api/aluno/renovar", headers=h).json()["sexo"] == "M"       # chega ao celular sozinho
 
 
-def test_app_antigo_entra_sem_categoria_e_escolhe_depois(client, convite):
-    r = entrar(client, convite, "App Antigo").json()
-    assert r["sexo"] is None
-    h = {"Authorization": f"Bearer {r['access_token']}"}
-    assert client.patch("/api/aluno/perfil", json={"sexo": "M"}, headers=h).json()["sexo"] == "M"
-
-
-def test_outro_celular_nao_troca_a_categoria(client, convite):
-    r = entrar(client, convite, "Dois Celulares", sexo="F").json()
-    h = {"Authorization": f"Bearer {r['access_token']}"}
-    codigo = client.post("/api/aluno/codigo", headers=h).json()["codigo"]
-    assert entrar(client, convite, "Dois Celulares", sexo="M").status_code == 409    # sem código não entra nem altera
-    assert entrar(client, convite, "Dois Celulares", sexo="M", codigo=codigo).json()["sexo"] == "F"
-
-
-def test_blocos_e_cargas(client, admin, convite):
+def test_dois_treinos_no_dia_e_cargas(client, admin, convite):
     t = publicar(client, admin, desafio_carga_m=" 40 kg ", desafio_carga_f="25 kg")
     assert [b["publico"] for b in t["blocos"]] == [None, "M", "F"]
     d = client.get("/api/desafio/hoje").json()
@@ -57,20 +49,25 @@ def test_blocos_e_cargas(client, admin, convite):
 
     # o histórico conta só o que vale para o aluno
     for nome, sexo, blocos, exercicios in (("Hist H", "M", 2, 3), ("Hist M", "F", 2, 2), ("Hist S", None, 3, 4)):
-        h = {"Authorization": f"Bearer {entrar(client, convite, nome, sexo=sexo).json()['access_token']}"}
+        h = {"Authorization": f"Bearer {entrar(client, admin, convite, nome, sexo)['access_token']}"}
         item = client.get("/api/aluno/historico", headers=h).json()[0]
         assert (item["total_blocos"], item["total_exercicios"]) == (blocos, exercicios)
+        assert item["separado"] is True
 
     t = publicar(client, admin)                                                      # tirar a carga limpa
     assert t["desafio"]["carga_m"] is None and t["desafio"]["carga_f"] is None
+
+    publicar(client, admin, blocos=[{"nome": "Único", "linhas": []}])                # voltar para um treino só
+    item = client.get("/api/treino/historico").json()[0]
+    assert item["separado"] is False and item["total_blocos"] == 1
 
 
 def test_ranking_leva_a_categoria_do_cadastro(client, admin, convite):
     publicar(client, admin)
     d = client.get("/api/desafio/hoje").json()
     lancar = lambda **c: client.post(f"/api/desafio/{d['id']}/pontuacao", json=c, headers=admin).json()
-    ela = entrar(client, convite, "Rank Ela", sexo="F").json()
-    sem = entrar(client, convite, "Rank Sem").json()
+    ela = entrar(client, admin, convite, "Rank Ela", "F")
+    sem = entrar(client, admin, convite, "Rank Sem")
 
     assert lancar(aluno_id=ela["aluno_id"], valor="30", sexo="M")["sexo"] == "F"     # o cadastro manda
     assert lancar(aluno_id=sem["aluno_id"], valor="20")["sexo"] is None
@@ -81,7 +78,7 @@ def test_ranking_leva_a_categoria_do_cadastro(client, admin, convite):
     assert (mensal["Rank Ela"], mensal["Rank Sem"], mensal["Visitante Rank"]) == ("F", None, "M")
 
     # corrigir o aluno corrige os resultados já lançados
-    client.put(f"/api/admin/alunos/id/{sem['aluno_id']}/sexo", json={"sexo": "M"}, headers=admin)
+    definir(client, admin, sem["aluno_id"], "M")
     pontos = {p["aluno_nome"]: p["sexo"] for p in client.get("/api/desafio/hoje").json()["pontuacoes"]}
     assert pontos["Rank Sem"] == "M"
     anual = {r["nome"]: r["sexo"] for r in client.get("/api/ranking/anual").json()}

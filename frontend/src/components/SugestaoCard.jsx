@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-export default function SugestaoCard({ bloco, etiqueta }) {
+export default function SugestaoCard({ bloco }) {
   const [aberto, setAberto] = useState(false);
 
   return (
@@ -10,7 +10,6 @@ export default function SugestaoCard({ bloco, etiqueta }) {
           <div className="bloco-accent" />
           <span className="bloco-nome">{bloco.nome}</span>
           <span className="opcional-tag">Opcional</span>
-          {etiqueta && <span className="bloco-etiqueta">{etiqueta}</span>}
         </div>
         <span className={`sugestao-chevron ${aberto ? "aberto" : ""}`}>▼</span>
       </button>

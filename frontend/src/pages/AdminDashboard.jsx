@@ -6,6 +6,7 @@ import { getChamada, marcarPresenca } from "../api/presenca";
 import { getStatus, putStatus } from "../api/academia";
 import { capitalizar } from "../utils/texto";
 import { horaCurta } from "../utils/data";
+import { blocosPara, CATEGORIAS, temSeparacao } from "../utils/categorias";
 import Icone from "../components/Icone";
 import { STATUS_ICONE } from "../utils/icones";
 import PageHeader from "../components/PageHeader";
@@ -74,7 +75,6 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
   const hoje = capitalizar(new Date().toLocaleDateString("pt-BR", {
     weekday: "long", day: "numeric", month: "long",
   }));
-  const totalExercicios = treino?.blocos.reduce((a, b) => a + b.linhas.length, 0) ?? 0;
   const pontuacoes      = desafio?.pontuacoes?.length ?? 0;
 
   const totalPresentes = chamada.filter(a => a.presente).length;
@@ -143,13 +143,18 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
 
           {treino ? (
             <>
+              {(temSeparacao(treino.blocos) ? CATEGORIAS : [{ id: null }]).map(c => {
+              const blocos = blocosPara(treino.blocos, c.id);
+              return (
+              <div key={c.id ?? "unico"}>
+              {c.plural && <p className="dash-treino-de">{c.plural}</p>}
               <div className="dash-treino-stats">
                 <div className="dash-mini-stat">
-                  <span className="dash-mini-val">{treino.blocos.length}</span>
-                  <span className="dash-mini-label">blocos</span>
+                  <span className="dash-mini-val">{blocos.length}</span>
+                  <span className="dash-mini-label">{blocos.length === 1 ? "bloco" : "blocos"}</span>
                 </div>
                 <div className="dash-mini-stat">
-                  <span className="dash-mini-val">{totalExercicios}</span>
+                  <span className="dash-mini-val">{blocos.reduce((a, b) => a + b.linhas.length, 0)}</span>
                   <span className="dash-mini-label">exercícios</span>
                 </div>
                 {treino.desafio && (
@@ -160,12 +165,15 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
                 )}
               </div>
               <div className="dash-blocos-chips">
-                {treino.blocos.map(b => (
+                {blocos.map(b => (
                   <span key={b.id} className={`dash-bloco-chip ${b.sugestao ? "sugestao" : ""}`}>
                     {b.nome}
                   </span>
                 ))}
               </div>
+              </div>
+              );
+              })}
             </>
           ) : (
             <p className="dash-vazio-hint">Nenhum treino publicado hoje.</p>

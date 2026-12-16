@@ -75,7 +75,7 @@ class Aluno(Base):
     pin_hash = Column(Text, nullable=True)  # legado — não utilizado
     apelido = Column(Text, nullable=True)
     foto    = Column(Text, nullable=True)   # base64 JPEG compressed
-    sexo    = Column(Text, nullable=True)   # "M" ou "F": treino e ranking que segue; None = não escolheu
+    sexo    = Column(Text, nullable=True)   # "M" ou "F": ranking em que entra, definido pelo instrutor; None = ainda não definido
     criado_em = Column(DateTime, default=datetime.datetime.utcnow)
     # Login: o primeiro celular "reivindica" o nome; outros celulares precisam
     # de um código de acesso temporário (gerado no app do aluno ou pelo admin).

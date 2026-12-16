@@ -49,8 +49,13 @@ def _primeiro_nome(nome):
 # ── treino ────────────────────────────────────────────────────────────────────
 
 def _texto_treino(treino, sexo):
-    blocos = _lista([b.nome for b in treino.blocos if not b.sugestao and vale_para(b, sexo)])
-    partes = [blocos] if blocos else []
+    def blocos_de(s):
+        return _lista([b.nome for b in treino.blocos if not b.sugestao and vale_para(b, s)])
+
+    if not sexo and any(b.publico for b in treino.blocos):      # dois treinos e não sabemos qual é o dele
+        partes = ["Treinos diferentes para homens e mulheres"]
+    else:
+        partes = [blocos_de(sexo)] if blocos_de(sexo) else []
     if treino.desafio:
         carga = carga_de(treino.desafio, sexo)
         partes.append(f"Desafio: {treino.desafio.nome}" + (f" ({carga})" if carga else ""))

@@ -4113,13 +4113,27 @@ button.aviso-seguranca { cursor: pointer; }
 .opcoes-pequeno { width: auto; }
 .opcoes-pequeno .opcao { flex: 0 1 auto; min-height: 36px; padding: 6px 12px; font-size: 12px; }
 
-.onboarding-categoria { display: flex; flex-direction: column; gap: 8px; }
-.escolher-categoria { display: flex; flex-direction: column; gap: 10px; border-color: var(--accent); }
-.escolher-categoria-titulo { font-size: 15px; font-weight: 700; }
+.escolher-treino { display: flex; flex-direction: column; gap: 8px; }
+.escolher-treino-titulo { font-size: 15px; font-weight: 700; text-align: center; padding-top: 6px; }
 .inicio-podio-titulo { font-size: 12px; font-weight: 700; color: var(--accent); padding: 10px 0 4px; }
 
-.bloco-publico { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.btn-duplicar-bloco {
+/* editor: um ou dois treinos no dia */
+.treino-modo { display: flex; flex-direction: column; gap: 8px; }
+.treino-abas { display: flex; border-bottom: 1px solid var(--border); margin-top: 4px; }
+.treino-aba {
+  flex: 1;
+  min-height: 44px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.treino-aba.ativo { color: var(--accent); border-bottom-color: var(--accent); }
+.btn-copiar-treino {
+  align-self: flex-end;
   min-height: 36px;
   padding: 6px 4px;
   background: none;
@@ -4129,15 +4143,7 @@ button.aviso-seguranca { cursor: pointer; }
   font-weight: 700;
   cursor: pointer;
 }
-.bloco-etiqueta {
-  margin-left: auto;
-  padding: 3px 8px;
-  border-radius: var(--radius-xs);
-  background: var(--surface3);
-  color: var(--text-2);
-  font-size: 11px;
-  font-weight: 700;
-}
+.dash-treino-de { font-size: 12px; font-weight: 700; color: var(--accent); padding: 12px var(--card-pad) 6px; }
 
 .desafio-carga { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--text-2); }
 .desafio-carga-card { padding: 12px var(--card-pad) 0; margin: 0; }

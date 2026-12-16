@@ -140,8 +140,7 @@ def cadastrar_aluno(body: AlunoIn, db: Session = Depends(get_db)):
     # "ana silva" e "Ána Silva" são o mesmo cadastro que "Ana Silva"
     aluno = achar_aluno(db, body.nome)
     if not aluno:
-        aluno = Aluno(nome=nome, nome_chave=chave_nome(nome), pin_hash=None, reivindicado=True,
-                      sexo=body.sexo)
+        aluno = Aluno(nome=nome, nome_chave=chave_nome(nome), pin_hash=None, reivindicado=True)
         db.add(aluno)
         try:
             db.commit()
@@ -155,7 +154,6 @@ def cadastrar_aluno(body: AlunoIn, db: Session = Depends(get_db)):
 
     if not aluno.reivindicado:
         aluno.reivindicado = True
-        aluno.sexo = aluno.sexo or body.sexo
         db.commit()
         return _token_aluno(aluno)
 
@@ -163,9 +161,6 @@ def cadastrar_aluno(body: AlunoIn, db: Session = Depends(get_db)):
         raise HTTPException(409, "Esse nome já está cadastrado. Digite o código de acesso.")
     if not _codigo_confere(aluno, body.codigo, db):
         raise HTTPException(403, "Código de acesso inválido ou expirado.")
-    if body.sexo and not aluno.sexo:
-        aluno.sexo = body.sexo
-        db.commit()
     return _token_aluno(aluno)
 
 
@@ -253,11 +248,6 @@ def update_perfil(body: PerfilIn, db: Session = Depends(get_db), user=Depends(re
     aluno = db.get(Aluno, int(user["sub"]))
     if not aluno:
         raise HTTPException(404, "Aluno não encontrado")
-    if body.sexo and body.sexo != aluno.sexo:
-        # O aluno escolhe uma vez; trocar depois mexeria no ranking já disputado.
-        if aluno.sexo:
-            raise HTTPException(403, "Para corrigir a categoria, fale com o instrutor.")
-        aluno.sexo = body.sexo
     if body.apelido is not None:
         aluno.apelido = body.apelido.strip() or None
     if body.foto is not None:
@@ -266,7 +256,7 @@ def update_perfil(body: PerfilIn, db: Session = Depends(get_db), user=Depends(re
             fotos.apagar(aluno.foto)
         aluno.foto = nova
     db.commit()
-    return {"ok": True, "foto": aluno.foto, "sexo": aluno.sexo}
+    return {"ok": True, "foto": aluno.foto}
 
 
 @router.get("/alunos")
@@ -319,7 +309,7 @@ def apelido_por_id(aluno_id: int, body: ApelidoIn, db: Session = Depends(get_db)
 
 @router.put("/admin/alunos/id/{aluno_id}/sexo")
 def sexo_por_id(aluno_id: int, body: SexoIn, db: Session = Depends(get_db), _=Depends(require_admin)):
-    """Admin: corrige a categoria (treino e ranking masculino/feminino) do aluno."""
+    """Admin: define em qual ranking (masculino/feminino) o aluno entra. Vale para os resultados já lançados."""
     aluno = aluno_por_id(db, aluno_id)
     aluno.sexo = body.sexo
     db.commit()

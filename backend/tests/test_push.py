@@ -207,7 +207,8 @@ def test_notificacoes_por_categoria(client, admin, servico, treino_hoje, novo_al
     pessoas = {}
     for nome, sexo in (("Homem A", "M"), ("Homem B", "M"), ("Mulher A", "F")):
         n, h = novo_aluno(nome)
-        assert client.patch("/api/aluno/perfil", json={"sexo": sexo}, headers=h).status_code == 200
+        aluno_id = client.post("/api/aluno/renovar", headers=h).json()["aluno_id"]
+        assert client.put(f"/api/admin/alunos/id/{aluno_id}/sexo", json={"sexo": sexo}, headers=admin).status_code == 200
         pessoas[nome] = (n, Celular(client, servico, nome.replace(" ", ""), h))
     visitante = Celular(client, servico, "semlogin")
     recebidos.clear()
@@ -222,7 +223,7 @@ def test_notificacoes_por_categoria(client, admin, servico, treino_hoje, novo_al
     (m,), (f,), (v,) = (_msgs(c) for c in (pessoas["Homem A"][1], pessoas["Mulher A"][1], visitante))
     assert m["body"] == "Aquecimento e Peito · Desafio: Supino (40 kg)"
     assert f["body"] == "Aquecimento e Glúteo · Desafio: Supino (25 kg)"
-    assert v["body"] == "Aquecimento, Peito e Glúteo · Desafio: Supino"
+    assert v["body"] == "Treinos diferentes para homens e mulheres · Desafio: Supino"
 
     d = client.get("/api/desafio/hoje").json()
     for p in d["pontuacoes"]:

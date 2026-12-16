@@ -39,7 +39,7 @@ export function useAluno() {
   const [nome,    setNome]    = useState(() => localStorage.getItem(NOME_KEY)    || "");
   const [apelido, setApelido] = useState(() => localStorage.getItem(APELIDO_KEY) || "");
   const [foto,    setFotoState] = useState(() => localStorage.getItem(FOTO_KEY)  || "");
-  const [sexo,    setSexo]    = useState(() => localStorage.getItem(SEXO_KEY) || null);   // "M" | "F" | null
+  const [sexo,    setSexo]    = useState(() => localStorage.getItem(SEXO_KEY) || null);   // ranking definido pelo instrutor: "M" | "F" | null
 
   const salvarSexo = useCallback((novo) => {
     if (novo) localStorage.setItem(SEXO_KEY, novo);
@@ -84,5 +84,5 @@ export function useAluno() {
   // displayNome: apelido if set, else nome
   const displayNome = apelido || nome;
 
-  return { alunoId, nome, apelido, foto, sexo, displayNome, salvar, salvarSexo, salvarApelido, salvarFoto, limpar };
+  return { alunoId, nome, apelido, foto, sexo, displayNome, salvar, salvarApelido, salvarFoto, limpar };
 }

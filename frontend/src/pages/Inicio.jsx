@@ -9,8 +9,7 @@ import Icone from "../components/Icone";
 import Medalha from "../components/Medalha";
 import { STATUS_ICONE, AVISO_ICONE } from "../utils/icones";
 import PageHeader from "../components/PageHeader";
-import EscolherCategoria from "../components/EscolherCategoria";
-import { blocosPara, gruposDoRanking, itensDe } from "../utils/categorias";
+import { blocosPara, gruposDoRanking, itensDe, temSeparacao } from "../utils/categorias";
 
 const STATUS_CFG = {
   vazio:     { label: "bem vazia", cor: "var(--info)" },
@@ -31,7 +30,7 @@ function fmt(dataStr) {
     .toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" }));
 }
 
-export default function Inicio({ frequencia, nome, apelido, foto, sexo, onEscolherSexo, onVerTreino, onVerAvisos, onVerPerfil, onLogoStart, onLogoEnd }) {
+export default function Inicio({ frequencia, nome, apelido, foto, sexo, onVerTreino, onVerAvisos, onVerPerfil, onLogoStart, onLogoEnd }) {
   const [treino,        setTreino]       = useState(null);
   const [treinoEstado,  setTreinoEstado] = useState("carregando");
   const [treinoRelativo,setTreinoRelativo]= useState("hoje"); // "hoje" | "proximo" | "ultimo"
@@ -111,8 +110,6 @@ export default function Inicio({ frequencia, nome, apelido, foto, sexo, onEscolh
           <span className="inicio-perfil-chevron"><ChevronRight size={18} /></span>
         </div>
 
-        {nome && !sexo && <EscolherCategoria onEscolher={onEscolherSexo} />}
-
         {/* ── STATUS DA ACADEMIA ── */}
         {acadStatus && STATUS_CFG[acadStatus] && (
           <div className="inicio-status-pill" style={{ color: STATUS_CFG[acadStatus].cor, borderColor: `color-mix(in srgb, ${STATUS_CFG[acadStatus].cor} 27%, transparent)` }}>
@@ -141,7 +138,9 @@ export default function Inicio({ frequencia, nome, apelido, foto, sexo, onEscolh
           {treinoEstado === "ok" && treino && (
             <>
               <p className="inicio-card-sub">
-                {fmt(treino.data)} · {blocos.length} bloco{blocos.length !== 1 ? "s" : ""} · {totalExercicios} exercício{totalExercicios !== 1 ? "s" : ""}
+                {fmt(treino.data)} · {!sexo && temSeparacao(treino.blocos)
+                  ? "Homens e mulheres"
+                  : `${blocos.length} bloco${blocos.length !== 1 ? "s" : ""} · ${totalExercicios} exercício${totalExercicios !== 1 ? "s" : ""}`}
                 {treino.desafio && <> · <Trophy size={12} aria-hidden="true" style={{ verticalAlign: "-1px" }} /></>}
               </p>
               <p className="inicio-card-cta">

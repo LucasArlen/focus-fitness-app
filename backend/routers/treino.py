@@ -63,6 +63,7 @@ def _historico(db, limite, cadastro, aluno):
             nomes_blocos=[b.nome for b in blocos],
             desafio_nome=t.desafio.nome if t.desafio else None,
             desafio_menor_melhor=bool(t.desafio and t.desafio.menor_melhor),
+            separado=any(b.publico for b in t.blocos),
             meu_resultado=meu_resultado,
             presente=presente,
         ))
