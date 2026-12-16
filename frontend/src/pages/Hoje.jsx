@@ -5,7 +5,7 @@ import { getPresencas } from "../api/presenca";
 import BlocoCard from "../components/BlocoCard";
 import SugestaoCard from "../components/SugestaoCard";
 import { getVapidKey, subscribePush, urlBase64ToUint8Array } from "../api/push";
-import { Bell, Users, Hourglass, Coffee, CalendarDays, Trophy } from "lucide-react";
+import { Bell, Users, Hourglass, Coffee, CalendarDays, ChevronDown, ChevronRight, Trophy, WifiOff, X } from "lucide-react";
 import { capitalizar } from "../utils/texto";
 import Icone from "../components/Icone";
 import { STATUS_ICONE } from "../utils/icones";
@@ -78,11 +78,11 @@ function NotifBanner() {
   return (
     <div className="notif-banner">
       <span className="notif-banner-icon"><Bell size={16} /></span>
-      <span className="notif-banner-texto">Aviso quando o treino for publicado</span>
+      <span className="notif-banner-texto">Receba um aviso quando o treino sair</span>
       <button className="notif-banner-btn" onClick={ativar} disabled={carregando}>
-        {carregando ? "..." : "Ativar"}
+        {carregando ? "Ativando..." : "Ativar"}
       </button>
-      <button className="notif-banner-fechar" onClick={dispensar} aria-label="Fechar">✕</button>
+      <button className="notif-banner-fechar" onClick={dispensar} aria-label="Fechar"><X size={18} aria-hidden="true" /></button>
     </div>
   );
 }
@@ -108,13 +108,13 @@ function PresencasHoje() {
   if (total === 0) return null;
 
   return (
-    <div className="vou-strip" onClick={() => setExpandido(e => !e)} style={{ cursor: "pointer" }}>
-      <div className="vou-strip-main">
+    <div className="vou-strip">
+      <button type="button" className="vou-strip-main" aria-expanded={expandido} onClick={() => setExpandido(e => !e)}>
         <span className="vou-strip-texto">
-          <Users size={14} /> {total} {total === 1 ? "pessoa está" : "pessoas estão"} treinando hoje
+          <Users size={14} /> {total} {total === 1 ? "pessoa treinando" : "pessoas treinando"} hoje
         </span>
-        <span className="vou-strip-chevron">{expandido ? "▴" : "▾"}</span>
-      </div>
+        <ChevronDown size={18} className={expandido ? "backup-seta aberta" : "backup-seta"} aria-hidden="true" />
+      </button>
       {expandido && (
         <div className="vou-strip-nomes">
           {presencas.nomes.map(n => (
@@ -158,7 +158,7 @@ export default function Hoje({ sexo, onLogoStart, onLogoEnd, onVerDesafio }) {
             const rel = t.data === hoje ? "hoje" : t.data > hoje ? "proximo" : "ultimo";
             setTreino(t); setTreinoRelativo(rel); setEstado("ok");
           })
-          .catch(() => setEstado("vazio"));
+          .catch(err => setEstado(err.status === 404 ? "vazio" : "erro"));
       });
   }, []);
 
@@ -195,6 +195,15 @@ export default function Hoje({ sexo, onLogoStart, onLogoEnd, onVerDesafio }) {
           <div className="estado-vazio">
             <span className="estado-vazio-icon"><Coffee size="1em" aria-hidden="true" /></span>
             <p className="estado-vazio-titulo">Nenhum treino publicado ainda</p>
+            <p className="estado-vazio-sub">Quando o instrutor publicar, o treino aparece aqui.</p>
+          </div>
+        )}
+
+        {estado === "erro" && (
+          <div className="estado-vazio">
+            <span className="estado-vazio-icon"><WifiOff size="1em" aria-hidden="true" /></span>
+            <p className="estado-vazio-titulo">Não deu para carregar</p>
+            <p className="estado-vazio-sub">Verifique sua internet e abra o app de novo.</p>
           </div>
         )}
 
@@ -204,13 +213,13 @@ export default function Hoje({ sexo, onLogoStart, onLogoEnd, onVerDesafio }) {
             {treinoRelativo === "proximo" && (
               <div className="ultimo-treino-banner">
                 <CalendarDays size={16} aria-hidden="true" />
-                <span>Sem treino hoje — próximo treino: <strong>{formatarData(treino.data)}</strong></span>
+                <span>Sem treino hoje. O próximo é <strong>{formatarData(treino.data)}</strong></span>
               </div>
             )}
             {treinoRelativo === "ultimo" && (
               <div className="ultimo-treino-banner">
                 <CalendarDays size={16} aria-hidden="true" />
-                <span>Sem treino hoje — mostrando o último: <strong>{formatarData(treino.data)}</strong></span>
+                <span>Sem treino hoje. Este é o último: <strong>{formatarData(treino.data)}</strong></span>
               </div>
             )}
             {treinoRelativo === "hoje" && <PresencasHoje />}
@@ -235,7 +244,7 @@ export default function Hoje({ sexo, onLogoStart, onLogoEnd, onVerDesafio }) {
                   {textoCarga(treino.desafio, sexo) && <span className="desafio-carga">{textoCarga(treino.desafio, sexo)}</span>}
                 </span>
                 <span className="desafio-teaser-cta">
-                  {treino.desafio.pontuacoes?.length > 0 ? "Ver ranking →" : "Ver desafio →"}
+                  {treino.desafio.pontuacoes?.length > 0 ? "Ver ranking" : "Ver desafio"} <ChevronRight size={16} aria-hidden="true" />
                 </span>
               </button>
             )}

@@ -4,6 +4,7 @@ import { apiFetch } from "../api/client";
 import PageHeader from "../components/PageHeader";
 import ConviteCard from "../components/ConviteCard";
 import EditarAluno from "../components/EditarAluno";
+import Avatar from "../components/Avatar";
 import { categoria } from "../utils/categorias";
 
 /**
@@ -70,9 +71,7 @@ export default function AdminAlunosAba() {
                   <div key={aluno_id} className={`aluno-aba-item ${editando ? "aberto" : ""}`}>
                     <button type="button" className="aluno-aba-linha" aria-expanded={editando}
                       onClick={() => setAberto(editando ? null : aluno_id)}>
-                      <span className="aluno-aba-avatar" aria-hidden="true">
-                        {foto ? <img src={foto} alt="" loading="lazy" /> : nome[0].toUpperCase()}
-                      </span>
+                      <Avatar foto={foto} nome={nome} />
                       <span className="aluno-aba-texto">
                         <span className="aluno-aba-nome">{nome}{apelido && <span className="aluno-aba-apelido"> ({apelido})</span>}</span>
                         <span className="aluno-aba-sub">

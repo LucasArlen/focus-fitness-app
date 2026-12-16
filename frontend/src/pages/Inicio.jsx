@@ -7,11 +7,14 @@ import { Dumbbell, Megaphone, Trophy, Calendar, Flame, ChevronRight } from "luci
 import { capitalizar } from "../utils/texto";
 import Icone from "../components/Icone";
 import Medalha from "../components/Medalha";
+import Avatar from "../components/Avatar";
+import useFotosRanking from "../hooks/useFotosRanking";
 import { STATUS_ICONE, AVISO_ICONE } from "../utils/icones";
 import PageHeader from "../components/PageHeader";
 import { blocosPara, gruposDoRanking, itensDe, temSeparacao } from "../utils/categorias";
 
 const STATUS_CFG = {
+  fechado:   { label: "fechada", cor: "var(--danger)" },
   vazio:     { label: "bem vazia", cor: "var(--info)" },
   tranquilo: { label: "tranquila", cor: "var(--success)" },
   cheio:     { label: "cheia", cor: "var(--warning)" },
@@ -36,11 +39,12 @@ export default function Inicio({ frequencia, nome, apelido, foto, sexo, onVerTre
   const [treinoRelativo,setTreinoRelativo]= useState("hoje"); // "hoje" | "proximo" | "ultimo"
   const [ranking,       setRanking]      = useState([]);
   const [avisos,        setAvisos]       = useState([]);
+  const fotos = useFotosRanking();
   const academia = useStatusAcademia();
   const acadStatus = academia?.status;
 
   const streak      = frequencia?.treinos_seguidos;
-  const presencasMes = frequencia?.mes ?? "—";
+  const presencasMes = frequencia?.mes;
 
   function dataHoje() {
     const d = new Date();
@@ -62,7 +66,7 @@ export default function Inicio({ frequencia, nome, apelido, foto, sexo, onVerTre
             const rel = t.data === hoje ? "hoje" : t.data > hoje ? "proximo" : "ultimo";
             setTreino(t); setTreinoRelativo(rel); setTreinoEstado("ok");
           })
-          .catch(() => setTreinoEstado("vazio"));
+          .catch(err => setTreinoEstado(err.status === 404 ? "vazio" : "erro"));
       });
 
     getRankingMensal()
@@ -90,13 +94,8 @@ export default function Inicio({ frequencia, nome, apelido, foto, sexo, onVerTre
       <main className="feed">
 
         {/* ── PERFIL ── */}
-        <div className="inicio-perfil-card" onClick={onVerPerfil}>
-          <div className="inicio-perfil-avatar">
-            {foto
-              ? <img src={foto} alt={nome} className="inicio-perfil-avatar-img" />
-              : (nome || "?")[0].toUpperCase()
-            }
-          </div>
+        <button type="button" className="inicio-perfil-card" onClick={onVerPerfil}>
+          <Avatar foto={foto} nome={nome} tamanho={52} />
           <div className="inicio-perfil-info">
             <p className="inicio-perfil-nome">{nome || "Aluno"}</p>
             {apelido && <span className="apelido-sub">{apelido}</span>}
@@ -104,11 +103,13 @@ export default function Inicio({ frequencia, nome, apelido, foto, sexo, onVerTre
               {streak > 0 && (
                 <span className="inicio-stat-pill streak"><Flame size={12} /> {streak} {streak === 1 ? "treino seguido" : "treinos seguidos"}</span>
               )}
-              <span className="inicio-stat-pill"><Calendar size={12} /> {presencasMes} este mês</span>
+              {presencasMes != null && (
+                <span className="inicio-stat-pill"><Calendar size={12} /> {presencasMes} {presencasMes === 1 ? "treino" : "treinos"} no mês</span>
+              )}
             </div>
           </div>
-          <span className="inicio-perfil-chevron"><ChevronRight size={18} /></span>
-        </div>
+          <span className="inicio-perfil-chevron"><ChevronRight size={18} aria-hidden="true" /></span>
+        </button>
 
         {/* ── STATUS DA ACADEMIA ── */}
         {acadStatus && STATUS_CFG[acadStatus] && (
@@ -120,14 +121,15 @@ export default function Inicio({ frequencia, nome, apelido, foto, sexo, onVerTre
         )}
 
         {/* ── TREINO DE HOJE ── */}
-        <div
+        <button type="button"
           className={`inicio-card ${treinoEstado === "ok" ? "clicavel" : ""}`}
-          onClick={treinoEstado === "ok" ? onVerTreino : undefined}
+          disabled={treinoEstado !== "ok"}
+          onClick={onVerTreino}
         >
           <div className="inicio-card-header">
             <span className="inicio-card-icon"><Dumbbell size={18} /></span>
             <span className="inicio-card-titulo">
-              {treinoRelativo === "proximo" ? "Próximo treino" : "Treino de hoje"}
+              {{ hoje: "Treino de hoje", proximo: "Próximo treino", ultimo: "Último treino" }[treinoRelativo]}
             </span>
             {treinoEstado === "ok" && treinoRelativo === "hoje"    && <span className="dash-badge ok"      style={{ marginLeft: "auto" }}>Publicado</span>}
             {treinoEstado === "ok" && treinoRelativo === "proximo" && <span className="dash-badge proximo" style={{ marginLeft: "auto" }}>Em breve</span>}
@@ -141,12 +143,10 @@ export default function Inicio({ frequencia, nome, apelido, foto, sexo, onVerTre
                 {fmt(treino.data)} · {!sexo && temSeparacao(treino.blocos)
                   ? "Homens e mulheres"
                   : `${blocos.length} bloco${blocos.length !== 1 ? "s" : ""} · ${totalExercicios} exercício${totalExercicios !== 1 ? "s" : ""}`}
-                {treino.desafio && <> · <Trophy size={12} aria-hidden="true" style={{ verticalAlign: "-1px" }} /></>}
+                {treino.desafio && " · com desafio"}
               </p>
               <p className="inicio-card-cta">
-                {treinoRelativo === "hoje"    ? "Ver treino →"          :
-                 treinoRelativo === "proximo" ? "Ver próximo treino →"  :
-                                               "Ver último treino →"}
+                Ver treino <ChevronRight size={16} aria-hidden="true" />
               </p>
             </>
           )}
@@ -155,10 +155,14 @@ export default function Inicio({ frequencia, nome, apelido, foto, sexo, onVerTre
             <p className="inicio-card-sub">Nenhum treino publicado ainda.</p>
           )}
 
+          {treinoEstado === "erro" && (
+            <p className="inicio-card-sub">Não deu para carregar. Verifique sua internet.</p>
+          )}
+
           {treinoEstado === "carregando" && (
             <p className="inicio-card-sub">Carregando...</p>
           )}
-        </div>
+        </button>
 
         {/* ── CAMPEÃO DO MÊS ── */}
         {podios.length > 0 && (
@@ -171,8 +175,9 @@ export default function Inicio({ frequencia, nome, apelido, foto, sexo, onVerTre
               <div key={g.id ?? "geral"}>
                 {g.ranking && <p className="inicio-podio-titulo">{g.ranking}</p>}
                 {g.itens.map((a, i) => (
-                  <div key={a.aluno_id ?? a.nome} className={`inicio-campeao ${i ? `inicio-campeao-${i + 1}` : ""}`}>
+                  <div key={a.aluno_id ?? a.nome} className="inicio-campeao">
                     <span className="inicio-campeao-medal"><Medalha pos={i} /></span>
+                    <Avatar foto={fotos[a.aluno_id]} nome={a.nome} tamanho={34} />
                     <span className="inicio-campeao-nome">{a.nome.split(" ")[0]}</span>
                     <span className="inicio-campeao-reps">{a.total.toFixed(0)} reps</span>
                   </div>
@@ -188,17 +193,17 @@ export default function Inicio({ frequencia, nome, apelido, foto, sexo, onVerTre
             <div className="inicio-card-header">
               <span className="inicio-card-icon"><Megaphone size={18} /></span>
               <span className="inicio-card-titulo">Avisos</span>
-              <button className="inicio-ver-mais" onClick={e => { e.stopPropagation(); onVerAvisos(); }}>
-                Ver todos →
+              <button className="inicio-ver-mais" onClick={onVerAvisos}>
+                Ver todos <ChevronRight size={16} aria-hidden="true" />
               </button>
             </div>
             {avisosPreview.map(a => {
               const cfg = CAT_CFG[a.categoria] || CAT_CFG.aviso;
               return (
-                <div key={a.id} className="inicio-aviso-item" onClick={onVerAvisos}>
+                <button type="button" key={a.id} className="inicio-aviso-item" onClick={onVerAvisos}>
                   <span className="inicio-aviso-emoji" style={{ color: cfg.cor }}><Icone de={AVISO_ICONE[a.categoria] || AVISO_ICONE.aviso} /></span>
                   <span className="inicio-aviso-titulo">{a.titulo}</span>
-                </div>
+                </button>
               );
             })}
           </div>

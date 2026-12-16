@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { cadastrarAluno } from "../api/aluno";
 import QrScanner from "./QrScanner";
-import { Hand, CircleCheck, Camera } from "lucide-react";
+import { CircleCheck, QrCode } from "lucide-react";
 
 /** Lê ?c= da URL e limpa o parâmetro sem recarregar a página. */
 function lerCodigoConvite() {
@@ -56,7 +56,7 @@ export default function Onboarding({ onConfirm, onAdmin }) {
     e.preventDefault();
     if (nome.trim().length < 2) return;
     if (!codigoEfetivo) {
-      setErro("Escaneie o QR code, use o link compartilhado ou digite o código.");
+      setErro("Digite o código do convite ou leia o QR code.");
       return;
     }
     if (precisaCodigo && codigoAcesso.length !== 6) {
@@ -82,7 +82,7 @@ export default function Onboarding({ onConfirm, onAdmin }) {
         localStorage.removeItem("invite_code");
         setInviteCode("");
         setCodigoDig("");
-        setErro("Esse convite não vale mais. Escaneie o QR code atual da academia ou digite o código novo (peça ao instrutor).");
+        setErro("Esse convite não vale mais. Peça o código ou o QR code novo ao instrutor.");
       } else {
         setErro("Algo deu errado. Tente novamente.");
       }
@@ -95,77 +95,80 @@ export default function Onboarding({ onConfirm, onAdmin }) {
     return <QrScanner onScan={handleScan} onClose={() => setQrAberto(false)} />;
   }
 
+  function trocarConvite() {
+    setInviteCode("");
+    localStorage.removeItem("invite_code");
+  }
+
   return (
     <div className="onboarding-overlay">
       <div className="onboarding-inner">
-        <div
-          className="onboarding-logo"
-          onMouseDown={logoStart} onMouseUp={logoEnd}
-          onMouseLeave={logoEnd} onTouchStart={logoStart} onTouchEnd={logoEnd}
-          style={{ userSelect: "none" }}
-        >Focus Fitness</div>
+        <header className="onboarding-topo">
+          <div className="onboarding-marca" style={{ userSelect: "none" }}
+            onMouseDown={logoStart} onMouseUp={logoEnd}
+            onMouseLeave={logoEnd} onTouchStart={logoStart} onTouchEnd={logoEnd}>
+            <img src="/android/launchericon-192x192.png" alt="Focus Fitness" width="96" height="96" draggable="false" />
+          </div>
+          <h1 className="onboarding-titulo">Entrar no app</h1>
+          <p className="onboarding-sub">Treino do dia, desafios e avisos da academia.</p>
+        </header>
 
-        <div className="onboarding-body">
-          <span className="onboarding-icon"><Hand size="1em" aria-hidden="true" /></span>
-          <h1 className="onboarding-titulo">Bem-vindo!</h1>
-          <p className="onboarding-sub">Como você quer ser chamado no ranking?</p>
-
-          <form className="onboarding-form" onSubmit={handleSubmit}>
-            {/* Nome */}
+        <form className="onboarding-form" onSubmit={handleSubmit}>
+          <label className="campo">
+            <span className="campo-rotulo">Nome e sobrenome</span>
             <input
-              className="onboarding-input"
-              placeholder="Seu nome completo"
+              className="cred-input"
+              placeholder="Ex.: Ana Souza"
               value={nome}
               onChange={e => {
                 setNome(e.target.value);
                 if (precisaCodigo) { setPrecisaCodigo(false); setCodigoAcesso(""); setErro(""); }
               }}
-              autoFocus
               maxLength={40}
-              autoComplete="off"
+              autoComplete="name"
               autoCapitalize="words"
             />
+          </label>
 
-            {/* Código de acesso */}
-            {inviteCode ? (
-              <div className="onboarding-codigo-ok">
-                <span><CircleCheck size={15} aria-hidden="true" /> Convite da academia salvo</span>
-                <button type="button" className="onboarding-trocar-codigo"
-                  onClick={() => { setInviteCode(""); localStorage.removeItem("invite_code"); }}>
-                  Trocar
-                </button>
+          {inviteCode ? (
+            <div className="campo">
+              <span className="campo-rotulo">Convite da academia</span>
+              <div className="onboarding-convite-ok">
+                <span><CircleCheck size={16} aria-hidden="true" /> Convite recebido</span>
+                <button type="button" onClick={trocarConvite}>Trocar</button>
               </div>
-            ) : (
-              <div className="onboarding-codigo-wrap">
-                <button type="button" className="onboarding-qr-btn" onClick={() => setQrAberto(true)}>
-                  <Camera size={16} aria-hidden="true" /> Escanear QR code
-                </button>
-                <div className="onboarding-ou"><span />ou<span /></div>
+            </div>
+          ) : (
+            <div className="campo">
+              <label className="campo-rotulo" htmlFor="convite">Convite da academia</label>
+              <div className="onboarding-convite">
                 <input
-                  className="onboarding-input onboarding-codigo-input"
-                  placeholder="Ou digite o código (ex.: ABC 234)"
+                  id="convite"
+                  className="cred-input"
+                  placeholder="Código"
                   value={codigoDigitado}
                   onChange={e => setCodigoDig(e.target.value.trim())}
                   autoComplete="off"
                   autoCapitalize="characters"
                   spellCheck={false}
+                  aria-describedby="convite-dica"
                 />
+                <button type="button" className="btn-contorno" onClick={() => setQrAberto(true)}>
+                  <QrCode size={18} aria-hidden="true" /> Ler QR code
+                </button>
               </div>
-            )}
+              <span className="campo-dica" id="convite-dica">Peça o código ou o QR code ao instrutor.</span>
+            </div>
+          )}
 
-            {/* Código de acesso: nome já cadastrado em outro celular */}
-            {precisaCodigo && (
-              <div className="onboarding-acesso">
-                <p className="onboarding-acesso-titulo">
-                  <strong>{nome.trim()}</strong> já tem cadastro
-                </p>
-                <p className="onboarding-acesso-sub">
-                  Para entrar neste celular, digite o código de acesso.
-                  Gere no app do seu celular antigo (Perfil → Entrar em outro celular)
-                  ou peça ao instrutor.
-                </p>
+          {/* Nome já cadastrado em outro celular */}
+          {precisaCodigo && (
+            <div className="onboarding-acesso">
+              <p className="onboarding-acesso-titulo"><strong>{nome.trim()}</strong> já tem cadastro</p>
+              <label className="campo">
+                <span className="campo-rotulo">Código de acesso</span>
                 <input
-                  className="onboarding-input onboarding-acesso-input"
+                  className="cred-input onboarding-acesso-input"
                   placeholder="000000"
                   value={codigoAcesso}
                   onChange={e => setCodigoAcesso(e.target.value.replace(/\D/g, "").slice(0, 6))}
@@ -173,25 +176,24 @@ export default function Onboarding({ onConfirm, onAdmin }) {
                   autoComplete="one-time-code"
                   autoFocus
                 />
-                <p className="onboarding-acesso-sub">
-                  Não é você? Use outro nome (ex.: com sobrenome).
-                </p>
-              </div>
-            )}
+              </label>
+              <p className="campo-dica">
+                <strong>É você?</strong> Peça o código ao instrutor ou gere no celular antigo, em Perfil, Entrar em outro celular.
+              </p>
+              <p className="campo-dica"><strong>Não é você?</strong> Escreva seu nome com outro sobrenome.</p>
+            </div>
+          )}
 
-            {erro && <p className="onboarding-erro">{erro}</p>}
+          {erro && <p className="onboarding-erro" role="alert">{erro}</p>}
 
-            <button
-              className="btn-publicar onboarding-btn"
-              type="submit"
-              disabled={nome.trim().length < 2 || !codigoEfetivo || salvando || (precisaCodigo && codigoAcesso.length !== 6)}
-            >
-              {salvando ? "Entrando..." : "Entrar →"}
-            </button>
-          </form>
-        </div>
-
-        <p className="onboarding-hint">Seu nome aparece no ranking dos desafios.</p>
+          <button
+            className="btn-publicar onboarding-btn"
+            type="submit"
+            disabled={nome.trim().length < 2 || !codigoEfetivo || salvando || (precisaCodigo && codigoAcesso.length !== 6)}
+          >
+            {salvando ? "Entrando..." : "Entrar"}
+          </button>
+        </form>
       </div>
     </div>
   );

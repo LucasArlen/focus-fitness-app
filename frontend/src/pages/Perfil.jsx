@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getPerfil, updatePerfil, gerarCodigoAcesso } from "../api/aluno";
-import { Bell, Calendar, Flame, KeyRound, Trophy, Smartphone, Save } from "lucide-react";
+import { Bell, Camera, Flame, KeyRound, LogOut, Trophy, Share, Smartphone } from "lucide-react";
 
 // ── Detecção de ambiente de instalação ──────────────────────────────────────
 const _standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
@@ -18,6 +18,7 @@ function useInstallPrompt() {
   return [prompt, () => setPrompt(null)];
 }
 import { ativarPush } from "../api/push";
+import Avatar from "../components/Avatar";
 import { getEvolucaoAluno } from "../api/ranking";
 import PageHeader from "../components/PageHeader";
 import { categoria } from "../utils/categorias";
@@ -38,7 +39,7 @@ function getNotifEstado() {
 }
 
 function comprimirFoto(file) {
-  return new Promise(resolve => {
+  return new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
     img.onload = () => {
@@ -54,19 +55,20 @@ function comprimirFoto(file) {
       URL.revokeObjectURL(url);
       resolve(canvas.toDataURL("image/jpeg", 0.72));
     };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("imagem inválida")); };
     img.src = url;
   });
 }
 
-export default function Perfil({ alunoId, frequencia, nome, apelido, sexo, onSalvarApelido, onSalvarFoto, onTrocarNome, onVoltar, onLogoStart, onLogoEnd }) {
+export default function Perfil({ alunoId, frequencia, nome, apelido, foto: fotoSalva, sexo, onSalvarApelido, onSalvarFoto, onTrocarNome, onVoltar, onLogoStart, onLogoEnd }) {
   const [apelidoServidor, setApelidoServidor] = useState(apelido || null);
-  const [foto,      setFoto]      = useState(null);
-  const [carregando,setCarregando]= useState(true);
+  const [foto,      setFoto]      = useState(fotoSalva || null);
   const [salvando,  setSalvando]  = useState(false);
   const [fotoAlterada, setFotoAlterada] = useState(false);
   const [erroSalvar,setErroSalvar]= useState("");
   const [notif,     setNotif]     = useState(getNotifEstado);
   const [notifLoad, setNotifLoad] = useState(false);
+  const [erroNotif, setErroNotif] = useState("");
   const [evolucao,  setEvolucao]  = useState([]);
   const [codigo,    setCodigo]    = useState(null);   // { codigo, validade_min }
   const [gerandoCodigo, setGerandoCodigo] = useState(false);
@@ -91,10 +93,10 @@ export default function Perfil({ alunoId, frequencia, nome, apelido, sexo, onSal
     getPerfil()
       .then(p => {
         if (p.apelido) { setApelidoServidor(p.apelido); onSalvarApelido(p.apelido); }
-        if (p.foto)    { setFoto(p.foto); onSalvarFoto?.(p.foto); }
+        setFoto(p.foto || null);
+        onSalvarFoto?.(p.foto || null);
       })
-      .catch(() => {})
-      .finally(() => setCarregando(false));
+      .catch(() => {});
     if (nome) {
       getEvolucaoAluno(nome, alunoId).then(setEvolucao).catch(() => {});
     }
@@ -103,16 +105,31 @@ export default function Perfil({ alunoId, frequencia, nome, apelido, sexo, onSal
   async function escolherFoto(e) {
     const file = e.target.files?.[0];
     if (!file) return;
-    const base64 = await comprimirFoto(file);
-    setFoto(base64);
-    setFotoAlterada(true);
+    e.target.value = "";                       // permite escolher a mesma foto de novo
+    setErroSalvar("");
+    try {
+      setFoto(await comprimirFoto(file));
+      setFotoAlterada(true);
+    } catch {
+      setErroSalvar("Não foi possível abrir essa imagem. Escolha outra.");
+    }
   }
 
-  async function salvar() {
+  function cancelarFoto() {
+    setFoto(fotoSalva || null);
+    setFotoAlterada(false);
+    setErroSalvar("");
+  }
+
+  function removerFoto() {
+    if (window.confirm("Remover sua foto? Nos rankings vai aparecer só a inicial do seu nome.")) salvar("");
+  }
+
+  async function salvar(nova) {       // "" remove a foto
     setSalvando(true);
     setErroSalvar("");
     try {
-      const r = await updatePerfil({ foto: foto || null });
+      const r = await updatePerfil({ foto: nova });
       const salva = r?.foto ?? null;          // endereço do arquivo no servidor
       setFoto(salva);
       onSalvarFoto?.(salva);
@@ -126,25 +143,20 @@ export default function Perfil({ alunoId, frequencia, nome, apelido, sexo, onSal
 
   async function ativarNotif() {
     setNotifLoad(true);
+    setErroNotif("");
     try {
       const r = await ativarPush();
       if (r !== "granted") { setNotif(r === "denied" ? "denied" : "unsupported"); return; }
       localStorage.removeItem("notif_dismissed");
       setNotif("granted");
     } catch {
-      setNotif("dismissed");
+      setErroNotif("Não foi possível ativar. Tente de novo.");
     } finally {
       setNotifLoad(false);
     }
   }
 
-  function dispensarNotif() {
-    localStorage.setItem("notif_dismissed", "1");
-    setNotif("dismissed");
-  }
-
   const [installPrompt, clearPrompt] = useInstallPrompt();
-  const inicial = (nome || "?")[0].toUpperCase();
   const freq    = frequencia?.mes ?? "—";
   const streak  = frequencia?.treinos_seguidos;
 
@@ -153,54 +165,36 @@ export default function Perfil({ alunoId, frequencia, nome, apelido, sexo, onSal
       <PageHeader titulo="Perfil" onVoltar={onVoltar} voltarLabel="Início" onLogoStart={onLogoStart} onLogoEnd={onLogoEnd} />
 
       <main className="feed">
-        {/* ── Avatar + nome ── */}
+        {/* ── Foto + nome ── */}
         <div className="perfil-hero">
-          <div className="perfil-avatar-wrap" onClick={() => fileRef.current?.click()}>
-            {foto
-              ? <img className="perfil-avatar" src={foto} alt="avatar" />
-              : <div className="perfil-avatar perfil-avatar-placeholder">
-                  <span className="perfil-avatar-inicial">{inicial}</span>
-                </div>
-            }
-            <span className="perfil-avatar-edit">✎</span>
-          </div>
+          <button type="button" className="perfil-avatar-wrap" aria-label={foto ? "Trocar foto" : "Adicionar foto"}
+            onClick={() => fileRef.current?.click()}>
+            <Avatar foto={foto} nome={nome} tamanho={96} />
+            <span className="perfil-avatar-edit"><Camera size={16} aria-hidden="true" /></span>
+          </button>
           <input ref={fileRef} type="file" accept="image/*" style={{ display: "none" }} onChange={escolherFoto} />
           <p className="perfil-display-nome">{nome}</p>
-          {apelidoServidor && <span className="apelido-sub" style={{ marginTop: 2 }}>{apelidoServidor}</span>}
-        </div>
-
-        {/* ── Editar perfil ── */}
-        <div className="perfil-section">
-          <div className="perfil-row">
-            <span className="perfil-label">Nome</span>
-            <span className="perfil-value-readonly">{nome}</span>
-          </div>
-          <div className="perfil-row">
-            <span className="perfil-label">Apelido</span>
-            <span className="perfil-value-readonly">{apelidoServidor || "—"}</span>
-          </div>
-          {sexo && (
-            <div className="perfil-row">
-              <span className="perfil-label">Ranking</span>
-              <span className="perfil-value-readonly">{categoria(sexo)?.ranking}</span>
-            </div>
+          {(apelidoServidor || sexo) && (
+            <p className="perfil-hero-sub">
+              {[apelidoServidor, sexo && `Ranking ${categoria(sexo)?.ranking.toLowerCase()}`].filter(Boolean).join(" · ")}
+            </p>
           )}
-          {apelidoServidor && (
-            <div style={{ fontSize: 11, color: "var(--text-3)", padding: "0 16px 10px" }}>
-              Apelido definido pelo seu instrutor.
+
+          {fotoAlterada ? (
+            <div className="form-acoes perfil-foto-acoes">
+              <button type="button" className="btn-contorno" onClick={cancelarFoto} disabled={salvando}>Cancelar</button>
+              <button type="button" className="btn-publicar" onClick={() => salvar(foto)} disabled={salvando}>
+                {salvando ? "Salvando..." : "Salvar foto"}
+              </button>
             </div>
+          ) : (
+            <p className="campo-dica perfil-foto-dica">
+              {foto ? "Sua foto aparece nos rankings." : "Coloque uma foto para aparecer nos rankings."}
+              {foto && <button type="button" onClick={removerFoto} disabled={salvando}>Remover foto</button>}
+            </p>
           )}
+          {erroSalvar && <p className="cred-feedback erro" role="alert">{erroSalvar}</p>}
         </div>
-
-        {erroSalvar && (
-          <p style={{ color: "var(--danger)", fontSize: 13, padding: "0 4px" }}>{erroSalvar}</p>
-        )}
-
-        {fotoAlterada && (
-          <button className="dash-action-btn dash-action-btn-destaque" onClick={salvar} disabled={salvando}>
-            {salvando ? "Salvando..." : <><Save size={15} aria-hidden="true" /> Salvar foto</>}
-          </button>
-        )}
 
         {/* ── Frequência + Streak ── */}
         <div className="perfil-section">
@@ -230,17 +224,16 @@ export default function Perfil({ alunoId, frequencia, nome, apelido, sexo, onSal
               <div style={{ flex: 1 }}>
                 <p className="perfil-notif-label">Notificações</p>
                 <p className="perfil-notif-sub">
-                  {notif === "granted"   ? "Ativadas — você recebe avisos de treino"   :
-                   notif === "denied"    ? "Bloqueadas no navegador"                    :
-                                          "Aviso quando o treino for publicado"}
+                  {notif === "granted" ? "Você recebe avisos de treino, desafio e recados. Para desligar, use as configurações do celular." :
+                   notif === "denied"  ? "Estão bloqueadas. Libere nas configurações do celular ou do navegador." :
+                                         "Receba um aviso quando o treino sair."}
                 </p>
+                {erroNotif && <p className="perfil-acesso-erro" role="alert">{erroNotif}</p>}
               </div>
-              {notif === "granted" && (
-                <button className="perfil-notif-btn on" onClick={dispensarNotif}>Ativado</button>
-              )}
+              {notif === "granted" && <span className="dash-badge ok">Ativadas</span>}
               {(notif === "pending" || notif === "dismissed") && (
-                <button className="perfil-notif-btn" onClick={ativarNotif} disabled={notifLoad}>
-                  {notifLoad ? "..." : "Ativar"}
+                <button className="btn-contorno" onClick={ativarNotif} disabled={notifLoad}>
+                  {notifLoad ? "Ativando..." : "Ativar"}
                 </button>
               )}
             </div>
@@ -272,7 +265,7 @@ export default function Perfil({ alunoId, frequencia, nome, apelido, sexo, onSal
                       <span className="perfil-evolucao-desafio">{e.desafio}</span>
                       <span className="perfil-evolucao-valor">
                         {comUnidade(e.valor, e.menor_melhor)}
-                        {isPR && <span className="perfil-pr-badge">PR</span>}
+                        {isPR && <span className="perfil-pr-badge">Recorde</span>}
                       </span>
                     </div>
                   );
@@ -289,7 +282,7 @@ export default function Perfil({ alunoId, frequencia, nome, apelido, sexo, onSal
             <div className="perfil-install-texto">
               <p className="perfil-install-titulo">Instalar no iPhone</p>
               <p className="perfil-install-sub">
-                Na barra inferior do Safari, toque no ícone de compartilhar <strong style={{ fontSize: 15 }}>⎋</strong> (caixa com seta pra cima) e depois em <strong>"Adicionar à Tela de Início"</strong>.
+                No Safari, toque em <Share size={15} aria-label="Compartilhar" style={{ verticalAlign: "-2px" }} /> e depois em <strong>Adicionar à Tela de Início</strong>.
               </p>
             </div>
           </div>
@@ -321,16 +314,16 @@ export default function Perfil({ alunoId, frequencia, nome, apelido, sexo, onSal
             <div className="perfil-acesso-codigo-wrap">
               <span className="perfil-acesso-codigo">{codigo.codigo.replace(/(\d{3})(\d{3})/, "$1 $2")}</span>
               <span className="perfil-acesso-sub">
-                Digite no outro celular. Vale por {codigo.validade_min} min e só uma vez.
+                Digite no outro celular. Vale por {codigo.validade_min} minutos e só uma vez.
               </span>
             </div>
           ) : (
             <>
               <p className="perfil-acesso-sub">
-                Trocou de celular? Gere um código e digite no aparelho novo junto com o seu nome.
+                Gere um código e digite no outro celular, junto com o seu nome.
               </p>
-              <button className="perfil-notif-btn" onClick={gerarCodigo} disabled={gerandoCodigo}>
-                {gerandoCodigo ? "..." : "Gerar código"}
+              <button className="btn-contorno" onClick={gerarCodigo} disabled={gerandoCodigo}>
+                {gerandoCodigo ? "Gerando..." : "Gerar código"}
               </button>
             </>
           )}
@@ -343,7 +336,7 @@ export default function Perfil({ alunoId, frequencia, nome, apelido, sexo, onSal
             onTrocarNome();
           }
         }}>
-          Trocar de conta
+          <LogOut size={16} aria-hidden="true" /> Sair desta conta
         </button>
 
       </main>

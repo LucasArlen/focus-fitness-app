@@ -3717,22 +3717,7 @@ svg.lucide { vertical-align: -0.15em; flex-shrink: 0; }
   text-align: left;
   cursor: pointer;
 }
-.aluno-aba-avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  overflow: hidden;
-  border-radius: 50%;
-  background: var(--surface3);
-  color: var(--text-2);
-  font-size: 16px;
-  font-weight: 700;
-}
-.aluno-aba-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.aluno-aba-item.aberto .aluno-aba-avatar { background: var(--accent-fill); color: #000; }
+.aluno-aba-item.aberto .avatar { background: var(--accent-fill); color: #000; }
 .aluno-aba-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .aluno-aba-nome { font-size: 15px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
 .aluno-aba-apelido { font-weight: 400; color: var(--text-2); }
@@ -4027,3 +4012,92 @@ textarea.cred-input { resize: vertical; line-height: 1.45; }
 .modoaula-categoria { padding-bottom: 6px; }
 .ranking-seletor .opcao { padding: 8px 4px; white-space: nowrap; }
 .btn-compartilhar-rank, .dash-preview-btn { border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+
+/* ── Foto do aluno (components/Avatar.jsx) ────────────────────────────── */
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--surface3);
+  color: var(--text-2);
+  font-weight: 700;
+  line-height: 1;
+}
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.podio-foto { position: relative; display: inline-flex; margin-bottom: 6px; }
+.podio-foto .medalha-selo { position: absolute; right: -8px; bottom: -6px; font-size: 24px; }
+.medalha, .inicio-campeao-medal { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+.hist-resultado-pos { display: inline-flex; align-items: center; gap: 5px; }
+.hist-resultado-pos .medalha-selo { font-size: 20px; }
+.hist-desafio-resultado { gap: 8px; }
+.hist-resultado-label { white-space: nowrap; }
+.hist-resultado-valor { font-size: 18px; white-space: nowrap; }
+.hist-resultado-pos { margin-left: auto; white-space: nowrap; }
+.ranking-botao { width: 100%; border: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.estado-vazio .btn-contorno { margin-top: 8px; }
+
+/* ── Entrada do aluno ─────────────────────────────────────────────────── */
+.onboarding-overlay { overflow-y: auto; justify-content: flex-start; padding: 28px 24px; }
+.onboarding-inner { margin: auto 0; gap: 28px; }
+.onboarding-topo { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.onboarding-marca { line-height: 0; margin-bottom: 10px; -webkit-touch-callout: none; }
+.onboarding-marca img { pointer-events: none; }
+.onboarding-form { gap: 18px; margin-top: 0; }
+.onboarding-form .cred-input { background: var(--surface); border-color: var(--border-hi); min-height: 48px; }
+.onboarding-form .cred-input:focus { border-color: var(--accent); }
+.onboarding-btn { min-height: 50px; padding: 12px; }
+.onboarding-convite { display: flex; gap: 8px; }
+.onboarding-convite .cred-input { flex: 1; min-width: 0; }
+.onboarding-convite .btn-contorno { flex-shrink: 0; }
+.onboarding-convite-ok {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding-left: 12px;
+  border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
+  border-radius: 8px;
+  background: var(--success-dim);
+}
+.onboarding-convite-ok span { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--success); }
+.onboarding-convite-ok button { min-height: 44px; padding: 0 14px; background: none; border: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--text-2); cursor: pointer; }
+.onboarding-acesso { gap: 12px; text-align: left; }
+.onboarding-acesso-input { text-align: center; }
+.onboarding-acesso .campo-dica { margin: 0; color: var(--text-2); }
+
+/* ── Acabamento das telas do aluno ────────────────────────────────────── */
+button.inicio-perfil-card, button.inicio-card, .hist-row, .vou-strip-main, .inicio-aviso-item {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+button.inicio-card:disabled { cursor: default; }
+.hist-row, .vou-strip-main { background: none; border: none; cursor: pointer; }
+.vou-strip-main { min-height: 48px; }
+.vou-strip-texto, .inicio-card-cta, .inicio-ver-mais, .desafio-teaser-cta { display: inline-flex; align-items: center; }
+.vou-strip-texto { gap: 8px; }
+.inicio-card-cta, .inicio-ver-mais, .desafio-teaser-cta { gap: 2px; }
+.inicio-ver-mais { min-height: 44px; margin: -12px 0 -12px auto; }
+.inicio-aviso-item { min-height: 44px; background: none; border: none; border-top: 1px solid var(--border); }
+.hist-presenca { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; }
+.hist-presenca.presente { background: var(--success-dim); color: var(--success); }
+.hist-presenca.ausente { border: 1.5px dashed var(--border-hi); }
+.reacao-hint { background: none; border: none; padding: 12px; margin: -12px -12px -12px -6px; cursor: pointer; }
+.linha-video-btn { box-sizing: content-box; padding: 12px; margin: -12px -12px -12px -6px; }
+.reacao-pill { min-height: 32px; font: inherit; }
+.video-modal-fechar { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; margin: -10px -12px -10px 0; }
+.yt-overlay-icon { color: #fff; }
+.notif-banner-btn, .install-banner-btn { min-height: 40px; }
+.notif-banner-fechar, .install-banner-fechar { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; margin: -6px -10px -6px -4px; }
+.perfil-avatar-wrap { padding: 0; border: none; background: none; border-radius: 50%; line-height: 0; }
+.perfil-avatar-edit { width: 32px; height: 32px; right: -4px; bottom: -2px; border: 3px solid var(--bg); }
+.perfil-hero-sub { font-size: 13px; color: var(--text-2); margin-top: -6px; }
+.perfil-foto-acoes { width: 100%; max-width: 320px; }
+.perfil-foto-dica { text-align: center; }
+.perfil-foto-dica button { min-height: 40px; padding: 0 8px; background: none; border: none; font: inherit; font-weight: 600; color: var(--text-2); text-decoration: underline; cursor: pointer; }
+.perfil-notif-sub { line-height: 1.4; }
+.perfil-danger-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }

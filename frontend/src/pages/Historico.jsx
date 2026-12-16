@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getMeuHistorico, getTreino } from "../api/ranking";
 import { capitalizar } from "../utils/texto";
-import { WifiOff, CalendarDays, Trophy } from "lucide-react";
+import { WifiOff, CalendarDays, Check, ChevronDown, Hourglass, Trophy } from "lucide-react";
 import Medalha from "../components/Medalha";
 import PageHeader from "../components/PageHeader";
 import { comUnidade, ordenarPontuacoes } from "../utils/desafio";
@@ -45,7 +45,7 @@ export default function Historico({ alunoId, sexo, onLogoStart, onLogoEnd }) {
       <main className="feed">
         {estado === "carregando" && (
           <div className="estado-vazio">
-            <span className="estado-vazio-icon">⏳</span>
+            <span className="estado-vazio-icon"><Hourglass size="1em" aria-hidden="true" /></span>
             <p className="estado-vazio-titulo">Carregando...</p>
           </div>
         )}
@@ -77,14 +77,14 @@ export default function Historico({ alunoId, sexo, onLogoStart, onLogoEnd }) {
 
           // presente: null = sem info (aluno não logado), true/false = presença confirmada
           const presencaIcon = item.presente === true
-            ? <span className="hist-presenca presente" title="Você treinou">✓</span>
+            ? <span className="hist-presenca presente" role="img" aria-label="Você treinou"><Check size={14} strokeWidth={3} aria-hidden="true" /></span>
             : item.presente === false
-            ? <span className="hist-presenca ausente" title="Você não veio">○</span>
+            ? <span className="hist-presenca ausente" role="img" aria-label="Você não veio" />
             : null;
 
           return (
-            <div key={item.id} className="bloco-card hist-card" onClick={() => toggle(item.id)}>
-              <div className="hist-row">
+            <div key={item.id} className="bloco-card hist-card">
+              <button type="button" className="hist-row" aria-expanded={aberto} onClick={() => toggle(item.id)}>
                 {presencaIcon}
                 <div className="hist-info">
                   <p className="hist-data">{fmt(item.data)}</p>
@@ -102,12 +102,14 @@ export default function Historico({ alunoId, sexo, onLogoStart, onLogoEnd }) {
                     <span className="hist-meu-resultado">{comUnidade(item.meu_resultado, item.desafio_menor_melhor)}</span>
                   )}
                 </div>
-                <span className="hist-chevron" style={{ transform: aberto ? "rotate(180deg)" : "" }}>▾</span>
-              </div>
+                <ChevronDown size={18} className={aberto ? "backup-seta aberta" : "backup-seta"} aria-hidden="true" />
+              </button>
 
               {aberto && (
-                <div className="hist-detalhe" onClick={e => e.stopPropagation()}>
+                <div className="hist-detalhe">
                   {carregando && <p className="estado-hint" style={{ padding: "14px 16px" }}>Carregando...</p>}
+
+                  {!carregando && !treino && <p className="estado-hint" style={{ padding: "14px 16px" }}>Não deu para abrir este treino. Verifique sua internet.</p>}
 
                   {!carregando && treino && (
                     <>
@@ -146,7 +148,7 @@ export default function Historico({ alunoId, sexo, onLogoStart, onLogoEnd }) {
                             <div key={l.id} className="hist-linha">
                               <span className="hist-exercicio">{l.exercicio}</span>
                               <span className="hist-serie">{l.serie}</span>
-                              {l.dropset && <span className="dropset-tag" title="Reduza o peso e continue sem pausa">DS</span>}
+                              {l.dropset && <span className="dropset-tag" title="Reduza o peso e continue sem pausa">Drop set</span>}
                             </div>
                           ))}
                         </div>

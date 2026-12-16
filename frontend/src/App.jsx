@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Hoje from "./pages/Hoje";
 import Admin from "./pages/Admin";
 import AdminDashboard from "./pages/AdminDashboard";
@@ -70,7 +70,7 @@ const IconAjustes = () => (
 
 function useTema() {
   const [claro, setClaro] = useState(() => localStorage.getItem("tema") === "claro");
-  useEffect(() => {
+  useLayoutEffect(() => {          // antes de pintar: sem piscar o tema escuro ao abrir
     document.documentElement.classList.toggle("tema-claro", claro);
   }, [claro]);
   function toggle() {
@@ -274,6 +274,7 @@ export default function App() {
           frequencia={frequencia}
           nome={nome}
           apelido={apelido}
+          foto={foto}
           sexo={sexo}
           onSalvarApelido={salvarApelido}
           onSalvarFoto={salvarFoto}

@@ -88,3 +88,20 @@ def test_backup_baixado_leva_as_fotos(client, admin, novo_aluno):
     from conftest import SENHA_ADMIN
     z = zipfile.ZipFile(io.BytesIO(client.post("/api/admin/backup/baixar", json={"senha": SENHA_ADMIN}, headers=admin).content))
     assert f"fotos/{url.rsplit('/', 1)[1]}" in z.namelist()
+
+
+def test_fotos_do_ranking(client, admin, novo_aluno, treino_hoje):
+    nome, aluno = novo_aluno()
+    _, outro = novo_aluno()
+    url = client.patch("/api/aluno/perfil", json={"foto": DATA_URL}, headers=aluno).json()["foto"]
+    sem_resultado = client.patch("/api/aluno/perfil", json={"foto": DATA_URL}, headers=outro).json()["foto"]
+    p = client.post(f"/api/desafio/{treino_hoje['desafio']['id']}/pontuacao",
+                    json={"aluno_nome": nome, "valor": "50"}, headers=admin).json()
+
+    assert client.get("/api/ranking/fotos").status_code == 401          # foto só para quem entrou no app
+    fotos_ranking = client.get("/api/ranking/fotos", headers=outro).json()
+    assert fotos_ranking[str(p["aluno_id"])] == url
+    assert sem_resultado not in fotos_ranking.values()                  # quem nunca pontuou não aparece
+
+    client.patch("/api/aluno/perfil", json={"foto": ""}, headers=aluno)  # tirou a foto do perfil: sai do ranking
+    assert str(p["aluno_id"]) not in client.get("/api/ranking/fotos", headers=outro).json()

@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
+from auth import require_any
 from tempo import hoje as hoje_academia
 from database import get_db
 from models import Aluno, Desafio, Pontuacao, Treino
@@ -69,6 +70,17 @@ def get_ranking_mensal(mes: str = "", db: Session = Depends(get_db)):
     if not mes:
         mes = hoje_academia().strftime("%Y-%m")
     return _ranking_por_mes(mes, db)
+
+
+@router.get("/ranking/fotos", response_model=dict[int, str])
+def get_fotos_ranking(db: Session = Depends(get_db), _=Depends(require_any)):
+    """Foto de quem já apareceu em algum ranking ({aluno_id: endereço}). Só para quem entrou no app."""
+    com_resultado = db.query(Pontuacao.aluno_id).filter(Pontuacao.aluno_id.isnot(None))
+    return dict(
+        db.query(Aluno.id, Aluno.foto)
+        .filter(Aluno.foto.isnot(None), Aluno.foto != "", Aluno.id.in_(com_resultado))
+        .all()
+    )
 
 
 @router.get("/ranking/aluno/{nome}", response_model=list[EvolucaoItem])

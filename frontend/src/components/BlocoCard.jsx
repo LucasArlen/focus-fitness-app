@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getReacoes, toggleReacao } from "../api/reacao";
-import { Clapperboard, SmilePlus } from "lucide-react";
+import { Clapperboard, ExternalLink, Pause, Play, SmilePlus, X } from "lucide-react";
 
 const EMOJIS = ["🔥", "💀", "❤️", "😅", "💪"];
 
@@ -93,7 +93,7 @@ function YouTubePlayer({ videoId, vertical }) {
       <div ref={divRef} className="yt-player-inner" />
       {showOverlay && (
         <div className="yt-overlay">
-          <span className="yt-overlay-icon">{pausado ? "▶" : "⏸"}</span>
+          <span className="yt-overlay-icon">{pausado ? <Play size={40} aria-hidden="true" /> : <Pause size={40} aria-hidden="true" />}</span>
         </div>
       )}
     </div>
@@ -112,7 +112,7 @@ function VideoModal({ url, titulo, onFechar }) {
       >
         <div className="video-modal-header">
           <span className="video-modal-titulo">{titulo}</span>
-          <button className="video-modal-fechar" onClick={onFechar}>✕</button>
+          <button className="video-modal-fechar" aria-label="Fechar vídeo" onClick={onFechar}><X size={20} aria-hidden="true" /></button>
         </div>
 
         {yt ? (
@@ -128,7 +128,7 @@ function VideoModal({ url, titulo, onFechar }) {
               rel="noopener noreferrer"
               onClick={onFechar}
             >
-              Abrir vídeo ↗
+              Abrir vídeo <ExternalLink size={16} aria-hidden="true" style={{ verticalAlign: "-2px" }} />
             </a>
           </div>
         )}
@@ -152,20 +152,20 @@ function LinhaItem({ linha, reacao, onToggle }) {
           <span className="exercicio">{linha.exercicio}</span>
           <div className="linha-right">
             {linha.dropset && (
-              <span className="dropset-tag" title="Reduza o peso e continue sem pausa">DS</span>
+              <span className="dropset-tag" title="Reduza o peso e continue sem pausa">Drop set</span>
             )}
             <span className="serie">{linha.serie}</span>
             {linha.video_url && (
               <button
                 className="linha-video-btn"
-                title="Ver demonstração"
+                title="Ver demonstração" aria-label={`Ver vídeo de ${linha.exercicio}`}
                 onClick={e => { e.stopPropagation(); setVideoAberto(true); }}
               >
                 <Clapperboard size="1em" aria-hidden="true" />
               </button>
             )}
             {semReacoes && !linha.video_url && (
-              <span className="reacao-hint" title="Toque para reagir"><SmilePlus size="1em" aria-hidden="true" /></span>
+              <button type="button" className="reacao-hint" title="Toque para reagir" aria-label={`Reagir a ${linha.exercicio}`} aria-expanded={pickerAberto}><SmilePlus size="1em" aria-hidden="true" /></button>
             )}
           </div>
         </div>
@@ -173,14 +173,16 @@ function LinhaItem({ linha, reacao, onToggle }) {
         {pills.length > 0 && (
           <div className="reacoes-display" onClick={e => e.stopPropagation()}>
             {pills.map(([emoji, count]) => (
-              <span
+              <button type="button"
                 key={emoji}
+                aria-pressed={meuEmoji === emoji}
+                aria-label={`${emoji}, ${count}`}
                 className={`reacao-pill ${meuEmoji === emoji ? "minha" : ""}`}
                 onClick={() => onToggle(emoji)}
               >
                 <span className="emoji-val">{emoji}</span>
                 <span className="emoji-count">{count}</span>
-              </span>
+              </button>
             ))}
           </div>
         )}

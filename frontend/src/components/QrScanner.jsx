@@ -103,7 +103,6 @@ export default function QrScanner({ onScan, onClose }) {
       {erro ? (
         <div className="qr-erro">
           <p>{erro}</p>
-          <button className="qr-fechar-btn" onClick={onClose}>Fechar</button>
         </div>
       ) : (
         <>
@@ -115,10 +114,10 @@ export default function QrScanner({ onScan, onClose }) {
             <span className="qr-mira-canto bl" />
             <span className="qr-mira-canto br" />
           </div>
-          <p className="qr-dica">Aponte para o QR code da academia</p>
+          <p className="qr-dica">Aponte para o QR code do convite</p>
         </>
       )}
-      <button className="qr-fechar-btn" onClick={onClose}>✕  Fechar</button>
+      <button className="qr-fechar-btn" onClick={onClose}>Fechar</button>
     </div>
   );
 }

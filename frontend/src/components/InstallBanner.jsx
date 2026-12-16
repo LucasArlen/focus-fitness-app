@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Smartphone } from "lucide-react";
+import { Share, Smartphone, X } from "lucide-react";
 
 const DISMISSED_KEY = "install_banner_dismissed";
 
@@ -49,7 +49,7 @@ export default function InstallBanner() {
     return (
       <div className="install-banner">
         <span className="install-banner-icon"><Smartphone size="1em" aria-hidden="true" /></span>
-        <span className="install-banner-texto">Instale o app na tela início</span>
+        <span className="install-banner-texto">Instale o app na tela de início</span>
         <button
           className="install-banner-btn"
           onClick={async () => {
@@ -68,7 +68,7 @@ export default function InstallBanner() {
           aria-label="Fechar"
           onClick={() => { dismiss(); setPromptEvt(null); }}
         >
-          ✕
+          <X size={18} aria-hidden="true" />
         </button>
       </div>
     );
@@ -81,14 +81,14 @@ export default function InstallBanner() {
         <span className="install-banner-icon"><Smartphone size="1em" aria-hidden="true" /></span>
         <div className="install-banner-ios-texto">
           <span>Instale o app:</span>
-          <span>toque em <strong>⬆</strong> e depois <strong>"Adicionar à Tela de Início"</strong></span>
+          <span>toque em <Share size={15} aria-label="Compartilhar" style={{ verticalAlign: "-2px" }} /> e depois em <strong>Adicionar à Tela de Início</strong>.</span>
         </div>
         <button
           className="install-banner-fechar"
           aria-label="Fechar"
           onClick={() => { dismiss(); setMostrarIOS(false); }}
         >
-          ✕
+          <X size={18} aria-hidden="true" />
         </button>
       </div>
     );

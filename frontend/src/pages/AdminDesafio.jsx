@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { deletePontuacao, fecharDesafio, getDesafioHoje, postPontuacao } from "../api/desafio";
 import { getRankingMensal, getEvolucaoAluno } from "../api/ranking";
 import { getChamada } from "../api/presenca";
-import { Trophy, Share2, Medal, User, CircleCheck, Flag, CalendarDays, ChartColumn, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { Trophy, Share2, Medal, User, CircleCheck, Flag, CalendarDays, ChartColumn, ChevronLeft, ChevronRight, X, WifiOff, Hourglass } from "lucide-react";
 import Medalha from "../components/Medalha";
+import Avatar from "../components/Avatar";
+import useFotosRanking from "../hooks/useFotosRanking";
 import PageHeader from "../components/PageHeader";
 import { mesLocal } from "../utils/data";
 import { ordenarPontuacoes } from "../utils/desafio";
@@ -55,9 +57,10 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
   const [novoValor, setNovoValor]   = useState("");
   const [salvando, setSalvando]     = useState(false);
   const [alunoSelecionado, setAlunoSelecionado] = useState(null);
-  const [evolucao, setEvolucao]     = useState([]);
+  const [evolucao, setEvolucao]     = useState(null);   // null = carregando
   const [chamada, setChamada]       = useState([]);
   const [confirmandoFechar, setConfirmandoFechar] = useState(false);
+  const fotos    = useFotosRanking();
   const nomeRef  = useRef(null);
   const valorRef = useRef(null);
 
@@ -83,7 +86,8 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
   }, [isAdmin]);
 
   async function verEvolucao({ nome, aluno_id }) {
-    setAlunoSelecionado(nome);
+    setAlunoSelecionado({ nome, aluno_id });
+    setEvolucao(null);
     try {
       const data = await getEvolucaoAluno(nome, aluno_id);
       setEvolucao(data);
@@ -308,8 +312,17 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
           <>
             {estadoHoje === "carregando" && (
               <div className="estado-vazio">
-                <span className="estado-vazio-icon">⏳</span>
+                <span className="estado-vazio-icon"><Hourglass size="1em" aria-hidden="true" /></span>
                 <p className="estado-vazio-titulo">Carregando...</p>
+              </div>
+            )}
+
+            {estadoHoje === "erro" && (
+              <div className="estado-vazio">
+                <span className="estado-vazio-icon"><WifiOff size="1em" aria-hidden="true" /></span>
+                <p className="estado-vazio-titulo">Não deu para carregar</p>
+                <p className="estado-vazio-sub">Verifique sua internet e tente de novo.</p>
+                <button className="btn-contorno" onClick={carregarHoje}>Tentar de novo</button>
               </div>
             )}
 
@@ -411,7 +424,10 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
                       {ranking.slice(0, 3).map((p, i) => (
                         <div key={p.id}
                           className={`podio-item pos-${i + 1} ${alunoId && p.aluno_id === alunoId ? "meu-podio" : ""}`}>
-                          <span className="podio-medalha"><Medalha pos={i} /></span>
+                          <span className="podio-foto">
+                            <Avatar foto={fotos[p.aluno_id]} nome={p.aluno_nome} tamanho={56} />
+                            <Medalha pos={i} />
+                          </span>
                           <span className="podio-nome">{exibir(p.aluno_nome, dupHoje)}</span>
                           {apelidoMap[p.aluno_id] && <span className="apelido-sub" style={{ fontSize: 10, textAlign: "center" }}>{apelidoMap[p.aluno_id]}</span>}
                           <span className="podio-valor">{p.valor}</span>
@@ -429,7 +445,8 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
                           <li key={p.id}
                             className={`ranking-item ${alunoId && p.aluno_id === alunoId ? "minha-linha" : ""}`}>
                             <span className="medalha" style={{ fontSize: 13, color: "var(--text-3)" }}>{i + 4}º</span>
-                            <div style={{ flex: 1 }}>
+                            <Avatar foto={fotos[p.aluno_id]} nome={p.aluno_nome} tamanho={34} />
+                            <div style={{ flex: 1, minWidth: 0 }}>
                               <span className="ranking-nome">{exibir(p.aluno_nome, dupHoje)}</span>
                               {apelidoMap[p.aluno_id] && <span className="apelido-sub">{apelidoMap[p.aluno_id]}</span>}
                             </div>
@@ -529,7 +546,8 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
                   {rankingPassado.slice(0, 3).map((a, i) => (
                     <li key={a.aluno_id ?? a.nome} className={`ranking-item pos-${i + 1} ${alunoId && a.aluno_id === alunoId ? "minha-linha" : ""}`}>
                       <span className="medalha"><Medalha pos={i} /></span>
-                      <div style={{ flex: 1 }}>
+                      <Avatar foto={fotos[a.aluno_id]} nome={a.nome} tamanho={40} />
+                      <div style={{ flex: 1, minWidth: 0 }}>
                         <span className="ranking-nome">{exibir(a.nome, dupPassado)}</span>
                         {a.apelido && <span className="apelido-sub">{a.apelido}</span>}
                       </div>
@@ -544,7 +562,16 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
             )}
 
             {estadoAnual === "carregando" && (
-              <div className="estado-vazio"><span className="estado-vazio-icon">⏳</span></div>
+              <div className="estado-vazio"><span className="estado-vazio-icon"><Hourglass size="1em" aria-hidden="true" /></span><p className="estado-vazio-titulo">Carregando...</p></div>
+            )}
+
+            {estadoAnual === "erro" && (
+              <div className="estado-vazio">
+                <span className="estado-vazio-icon"><WifiOff size="1em" aria-hidden="true" /></span>
+                <p className="estado-vazio-titulo">Não deu para carregar</p>
+                <p className="estado-vazio-sub">Verifique sua internet e tente de novo.</p>
+                <button className="btn-contorno" onClick={carregarAnual}>Tentar de novo</button>
+              </div>
             )}
 
             {estadoAnual === "ok" && anual.length === 0 && (
@@ -563,12 +590,13 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
                 </div>
                 <ol className="ranking-list ranking-rest" style={{ paddingTop: 12, paddingBottom: 12, maxHeight: 400 }}>
                   {anual.map((a, i) => (
-                    <li key={a.aluno_id ?? a.nome}
-                      className={`ranking-item pos-${i + 1} ${alunoId && a.aluno_id === alunoId ? "minha-linha" : ""}`}
-                      style={{ cursor: "pointer" }}
+                    <li key={a.aluno_id ?? a.nome}>
+                    <button type="button" aria-label={`${i + 1}º lugar: ${a.nome}, ${a.total.toFixed(0)} reps. Ver resultados`}
+                      className={`ranking-item ranking-botao pos-${i + 1} ${alunoId && a.aluno_id === alunoId ? "minha-linha" : ""}`}
                       onClick={() => verEvolucao(a)}>
-                      <span className="medalha">{i < 3 ? <Medalha pos={i} /> : `${i + 1}º`}</span>
-                      <div style={{ flex: 1 }}>
+                      <span className="medalha" style={i < 3 ? undefined : { fontSize: 13, color: "var(--text-3)" }}>{i < 3 ? <Medalha pos={i} /> : `${i + 1}º`}</span>
+                      <Avatar foto={fotos[a.aluno_id]} nome={a.nome} tamanho={40} />
+                      <div style={{ flex: 1, minWidth: 0 }}>
                         <p className="ranking-nome">{exibir(a.nome, dupAnual)}</p>
                         {a.apelido && <span className="apelido-sub">{a.apelido}</span>}
                         <p style={{ fontSize: 11, color: "var(--text-2)" }}>
@@ -580,6 +608,7 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
                         <p style={{ fontSize: 11, color: "var(--text-2)" }}>melhor: {a.melhor.toFixed(0)}</p>
                       </div>
                       <ChevronRight size={16} color="var(--text-3)" style={{ flexShrink: 0 }} aria-hidden="true" />
+                    </button>
                     </li>
                   ))}
                 </ol>
@@ -593,11 +622,11 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
           <div className="bloco-card">
             <div className="bloco-header">
               <button className="btn-icon" aria-label="Voltar ao ranking" onClick={() => setAlunoSelecionado(null)}><ChevronLeft size={18} aria-hidden="true" /></button>
-              <div className="bloco-accent" />
-              <span className="bloco-nome">{alunoSelecionado}</span>
+              <Avatar foto={fotos[alunoSelecionado.aluno_id]} nome={alunoSelecionado.nome} tamanho={34} />
+              <span className="bloco-nome">{alunoSelecionado.nome}</span>
             </div>
-            {evolucao.length === 0
-              ? <p className="estado-hint" style={{ padding: 16 }}>Nenhum histórico encontrado.</p>
+            {!evolucao?.length
+              ? <p className="estado-hint" style={{ padding: 16 }}>{evolucao ? "Nenhum resultado encontrado." : "Carregando..."}</p>
               : <ul className="linha-list">
                   {evolucao.map((e, i) => (
                     <li key={i} className="linha-item" style={{ cursor: "default" }}>
