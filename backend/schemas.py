@@ -125,6 +125,7 @@ class AlunoIn(BaseModel):
     nome: str
     invite_code: Optional[str] = None
     codigo: Optional[str] = None  # código de acesso, quando o nome já tem dono
+    so_entrar: bool = False       # login automático do app: não recria quem o instrutor removeu
 
 
 class AdminLoginIn(BaseModel):
@@ -134,11 +135,6 @@ class AdminLoginIn(BaseModel):
 
 class SenhaIn(BaseModel):
     senha: str
-
-
-class LancamentoIn(BaseModel):
-    senha: str
-    confirmacao: str          # precisa ser "LIBERAR"
 
 
 class CredenciaisIn(BaseModel):

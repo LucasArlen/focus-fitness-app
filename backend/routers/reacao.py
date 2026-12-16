@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from auth import require_any
 from database import get_db
-from models import Reacao
+from models import Aluno, Reacao
 
 router = APIRouter()
 
@@ -43,6 +43,8 @@ def toggle_reacao(body: ReacaoIn, db: Session = Depends(get_db), user=Depends(re
         raise HTTPException(403, "Apenas alunos podem reagir")
 
     aluno_id = int(user["sub"])
+    if not db.get(Aluno, aluno_id):
+        raise HTTPException(401, "Aluno não encontrado")
     # uma reação por aluno em cada exercício: escolher outro emoji troca o anterior
     minhas = db.query(Reacao).filter(Reacao.aluno_id == aluno_id, Reacao.linha_id == body.linha_id)
     repetiu = any(r.emoji == body.emoji for r in minhas)

@@ -29,16 +29,6 @@ def _get_secret_key() -> str:
         return row.value
 
 
-def trocar_chave_logins(db):
-    """Renova o segredo na mesma transação da limpeza, inclusive com SECRET_KEY."""
-    from models import AppConfig
-    row = db.query(AppConfig).filter_by(key="jwt_secret").first()
-    if not row:
-        row = AppConfig(key="jwt_secret")
-        db.add(row)
-    row.value = "v2." + secrets.token_urlsafe(48)
-
-
 bearer = HTTPBearer(auto_error=False)
 
 

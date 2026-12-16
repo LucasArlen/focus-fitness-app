@@ -58,7 +58,7 @@ export default function BackupCard() {
       {aberto && (
         <div className="ajustes-corpo">
           <p className="ajustes-sub">
-            O servidor faz uma cópia por dia e guarda as últimas {dados?.manter ?? 14}, além de uma antes de apagar dados.
+            O servidor faz uma cópia por dia e guarda as últimas {dados?.manter ?? 14}.
             Essas cópias ficam no mesmo disco do servidor: de vez em quando, baixe uma e guarde em outro lugar.
           </p>
 

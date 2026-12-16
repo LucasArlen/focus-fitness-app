@@ -6,7 +6,7 @@ import shutil
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
-from sqlalchemy import text
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -16,12 +16,10 @@ import fotos
 from tempo import hoje as hoje_academia
 from nomes import aluno_por_id, achar_aluno, chave_nome, limpar_nome
 import backup
-from auth import bearer, create_token, require_admin, require_any, trocar_chave_logins
-from routers.push import trocar_chaves_push
-from convite import gerar_codigo as gerar_convite
+from auth import create_token, require_admin, require_any
 from database import get_db
-from models import AcademiaStatus, Aluno, AppConfig, Aviso, Bloco, Confirmacao, Desafio, Linha, Pontuacao, Presenca, PushSubscription, Reacao, Treino
-from schemas import SexoIn, LancamentoIn, SenhaIn, AdminLoginIn, AlunoIn, ApelidoIn, CredenciaisIn, Token, PerfilOut, PerfilIn
+from models import Aluno, AppConfig, Confirmacao, Pontuacao, Presenca, PushSubscription, Reacao, Treino
+from schemas import SexoIn, SenhaIn, AdminLoginIn, AlunoIn, ApelidoIn, CredenciaisIn, Token, PerfilOut, PerfilIn
 
 router = APIRouter()
 
@@ -120,6 +118,22 @@ def _codigo_confere(aluno: Aluno, codigo: str, db: Session) -> bool:
     return False
 
 
+MAIOR_ID_REMOVIDO = "maior_aluno_id_removido"
+
+
+def _proximo_id(db: Session):
+    """Id do próximo aluno, ou None para o banco escolher.
+
+    O SQLite reaproveita o id do último aluno removido, e o celular dele, ainda
+    com o login antigo, entraria na conta do aluno novo. A conta é feita dentro
+    do INSERT para dois cadastros juntos não pegarem o mesmo id.
+    """
+    cfg = db.query(AppConfig).filter(AppConfig.key == MAIOR_ID_REMOVIDO).first()
+    if not cfg:
+        return None
+    return select(func.max(func.coalesce(func.max(Aluno.id), 0), int(cfg.value)) + 1).scalar_subquery()
+
+
 @router.post("/aluno/cadastro", response_model=Token)
 def cadastrar_aluno(body: AlunoIn, db: Session = Depends(get_db)):
     """Cadastro ou entrada do aluno.
@@ -140,7 +154,9 @@ def cadastrar_aluno(body: AlunoIn, db: Session = Depends(get_db)):
     # "ana silva" e "Ána Silva" são o mesmo cadastro que "Ana Silva"
     aluno = achar_aluno(db, body.nome)
     if not aluno:
-        aluno = Aluno(nome=nome, nome_chave=chave_nome(nome), pin_hash=None, reivindicado=True)
+        if body.so_entrar:
+            raise HTTPException(404, "Cadastro não encontrado")
+        aluno = Aluno(id=_proximo_id(db), nome=nome, nome_chave=chave_nome(nome), pin_hash=None, reivindicado=True)
         db.add(aluno)
         try:
             db.commit()
@@ -317,108 +333,28 @@ def sexo_por_id(aluno_id: int, body: SexoIn, db: Session = Depends(get_db), _=De
     return {"ok": True, "sexo": aluno.sexo}
 
 
-@router.post("/admin/reset")
-def reset_dados(body: LancamentoIn, request: Request, db: Session = Depends(get_db), _=Depends(require_admin)):
-    """Admin: apaga todos os dados gerados (treinos, alunos, presenças, push). Mantém config."""
-    _confirmar_limpeza(db, request, body)
-    backup.fazer_backup("antes-de-apagar")   # dá para voltar atrás
-    for model in [Confirmacao, Presenca, PushSubscription, Pontuacao, Desafio, Reacao, Linha, Bloco, Treino, Aluno]:
-        db.query(model).delete(synchronize_session=False)
+@router.delete("/admin/alunos/id/{aluno_id}")
+def remover_aluno(aluno_id: int, db: Session = Depends(get_db), _=Depends(require_admin)):
+    """Admin: remove um aluno e tudo que é dele (resultados, presenças, reações, confirmações, foto)."""
+    aluno = aluno_por_id(db, aluno_id)
+    foto = aluno.foto
+    for model in (Pontuacao, Presenca, Reacao, Confirmacao, PushSubscription):
+        db.query(model).filter(model.aluno_id == aluno_id).delete(synchronize_session=False)
+    cfg = db.query(AppConfig).filter(AppConfig.key == MAIOR_ID_REMOVIDO).first()
+    if not cfg:
+        cfg = AppConfig(key=MAIOR_ID_REMOVIDO, value="0")
+        db.add(cfg)
+    cfg.value = str(max(int(cfg.value), aluno_id))
+    db.query(Aluno).filter(Aluno.id == aluno_id).delete(synchronize_session=False)
     db.commit()
+    fotos.apagar(foto)
     return {"ok": True}
-
-
-@router.post("/admin/seed")
-def seed_alunos(db: Session = Depends(get_db), _=Depends(require_admin)):
-    """Cria alunos fictícios para testes (idempotente)."""
-    nomes = [
-        "Ana Silva", "Bruno Costa", "Carla Santos", "Diego Mendes", "Eva Rodrigues",
-        "Felipe Lima", "Gabriela Rocha", "Henrique Alves", "Isabela Ferreira", "João Pereira",
-        "Karen Souza", "Lucas Oliveira", "Mariana Lima", "Nathan Costa", "Olivia Martins",
-        "Pedro Alves", "Quinta Carvalho", "Rafael Gomes", "Sabrina Nunes", "Thiago Barbosa",
-        "Ursula Freitas", "Victor Ribeiro", "Wanda Campos", "Xavier Moreira", "Yasmin Teixeira",
-        "Zara Cunha", "André Lopes", "Beatriz Dias", "Carlos Faria", "Daniela Pinto",
-        "Eduardo Melo", "Fernanda Araújo", "Gustavo Cardoso", "Helena Correia", "Igor Nascimento",
-        "Julia Ramos", "Kevin Monteiro", "Laura Azevedo", "Marcos Vieira", "Natalia Borges",
-        "Oscar Tavares", "Patricia Moraes", "Quirino Macedo", "Renata Sousa", "Samuel Batista",
-        "Tatiana Duarte", "Ulisses Castro", "Vanessa Cruz", "William Fernandes", "Ximena Torres",
-        "Yago Cavalcante", "Zelia Andrade", "Alessandro Braga", "Bianca Pacheco", "Claudio Nogueira",
-        "Debora Queiroz", "Emerson Rodrigues", "Flavia Siqueira", "Gilberto Medeiros", "Hanna Vasconcelos",
-        "Ivan Fonseca", "Joice Leite", "Kelvin Marques", "Luana Pires", "Mauricio Rezende",
-        "Nara Serrano", "Otto Lacerda", "Paula Guimarães", "Roberto Coutinho", "Simone Amorim",
-        "Tiago Valente", "Uriana Leal", "Vitor Bahia", "Walkiria Rios", "Xena Lobato",
-        "Yuri Pedrosa", "Zenaide Falcão", "Arthur Paiva", "Bruna Sampaio", "Caio Esteves",
-        "Diana Gouveia", "Elias Machado", "Fatima Coelho", "Geraldo Bezerra", "Heloisa Vargas",
-        "Italo Campelo", "Juliana Abreu", "Kaio Fontes", "Leticia Mesquita", "Murilo Assis",
-        "Nina Drummond", "Orlando Pessoa", "Priscila Luz", "Renan Sena", "Soraya Matos",
-        "Tadeu Evangelista", "Vera Santana", "Wendel Bastos", "Yana Figueiredo", "Zico Amaral",
-        "Alex Brito", "Claudia Viana", "Davi Chaves", "Elaine Cordeiro", "Fabricio Augusto",
-    ]
-    criados = []
-    for nome in nomes:
-        if not achar_aluno(db, nome):
-            db.add(Aluno(nome=nome, nome_chave=chave_nome(nome), pin_hash=None))
-            criados.append(nome)
-    db.commit()
-    return {"criados": len(criados), "nomes": criados}
 
 
 @router.get("/admin/backups")
 def listar_backups(_=Depends(require_admin)):
     """Admin: cópias automáticas guardadas no servidor (mais nova primeiro)."""
     return {"backups": backup.listar(), "manter": backup.MANTER}
-
-
-def _confirmar_limpeza(db, request, body):
-    admin_auth.exigir_senha(db, request, body.senha)
-    if body.confirmacao.strip() != "LIBERAR":
-        raise HTTPException(400, 'Digite LIBERAR para confirmar')
-
-
-@router.post("/admin/preparar-lancamento")
-def preparar_lancamento(body: LancamentoIn, request: Request, db: Session = Depends(get_db),
-                        credenciais=Depends(bearer), _=Depends(require_admin)):
-    """Salva o estado anterior e renova os acessos junto com a limpeza."""
-    _confirmar_limpeza(db, request, body)
-    # Serializa envios simultâneos. Uma segunda solicitação com o mesmo
-    # login já não será válida depois que a primeira terminar.
-    db.execute(text("BEGIN IMMEDIATE"))
-    require_admin(credenciais)
-    copia = backup.fazer_backup("antes-do-lancamento")
-    arquivos = backup.copiar_fotos_lancamento(copia)
-    apagados = {
-        "alunos": db.query(Aluno).count(),
-        "treinos": db.query(Treino).count(),
-        "avisos": db.query(Aviso).count(),
-        "pontuacoes": db.query(Pontuacao).count(),
-        "presencas": db.query(Presenca).count(),
-        "celulares_inscritos": db.query(PushSubscription).count(),
-    }
-    tabelas = [Confirmacao, Presenca, PushSubscription, Pontuacao, Desafio, Reacao, Linha, Bloco, Treino, Aviso, Aluno]
-    for model in tabelas:
-        db.query(model).delete(synchronize_session=False)
-
-    status = db.get(AcademiaStatus, 1)
-    if status:
-        status.ativo, status.status = False, "fechado"
-
-    convite = gerar_convite()
-    cfg = db.query(AppConfig).filter(AppConfig.key == "invite_code").first()
-    if cfg:
-        while confere_convite(convite, cfg.value):
-            convite = gerar_convite()
-        cfg.value = convite
-    else:
-        db.add(AppConfig(key="invite_code", value=convite))
-    trocar_chaves_push(db)
-    trocar_chave_logins(db)
-    db.commit()
-
-    for nome in arquivos:
-        fotos.apagar(fotos.PREFIXO_URL + nome)
-    pendentes = sum(bool(fotos.caminho(nome)) for nome in arquivos)
-    return {"ok": True, "backup": os.path.basename(copia), "apagados": apagados,
-            "convite": convite, "chave_logins_trocada": True, "fotos_pendentes": pendentes}
 
 
 @router.post("/admin/backup/baixar")

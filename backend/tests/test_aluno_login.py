@@ -14,7 +14,12 @@ def test_nome_novo_entra_e_reivindica(client, convite):
 
 
 def test_aluno_legado_reivindica_uma_vez(client, admin, convite):
-    client.post("/api/admin/seed", headers=admin)   # alunos "antigos", ainda sem celular
+    from database import SessionLocal
+    from models import Aluno
+    from nomes import chave_nome
+    with SessionLocal() as db:                       # aluno "antigo", ainda sem celular
+        db.add(Aluno(nome="Ana Silva", nome_chave=chave_nome("Ana Silva")))
+        db.commit()
     assert cadastro(client, "Ana Silva", convite).status_code == 200
     assert cadastro(client, "Ana Silva", convite).status_code == 409
 

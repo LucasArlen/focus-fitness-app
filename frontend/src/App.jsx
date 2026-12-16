@@ -108,7 +108,6 @@ export default function App() {
     return admin ? "admin" : "inicio";
   });
   const [diaTreino, setDiaTreino] = useState(DIA_DA_NOTIFICACAO);   // treino aberto: o de amanhã, ou null = hoje
-  const [lancamento, setLancamento] = useState(null);
   const [adminView, setAdminView] = useState("dashboard");
   const [dataEditor, setDataEditor] = useState(null);   // dia tocado no calendário do Painel; null = hoje
   const [role, setRole]           = useState(() => localStorage.getItem("role") || "guest");
@@ -172,19 +171,7 @@ export default function App() {
     return () => window.removeEventListener(ADMIN_SESSAO_EXPIRADA, adminExpirou);
   }, []);
 
-  function onLiberado(resultado) {
-    limpar();
-    localStorage.removeItem("invite_code");
-    localStorage.removeItem("token");
-    localStorage.removeItem("role");
-    setLancamento(resultado);
-    setRole("guest");
-    setView("admin");
-    setAdminView("dashboard");
-  }
-
   function onLogin(newRole) {
-    setLancamento(null);
     setRole(newRole);
     setView("admin");
     setAdminView("dashboard");
@@ -255,7 +242,7 @@ export default function App() {
       {view === "treino"    && (
         <Hoje key={versao} dia={diaTreino} onEscolherDia={setDiaTreino} sexo={isAdmin ? null : sexo} onLogoStart={logoStart} onLogoEnd={logoEnd} onVerDesafio={() => setView("desafio")} />
       )}
-      {view === "admin"     && !isAdmin && <Login onLogin={onLogin} lancamento={lancamento} />}
+      {view === "admin"     && !isAdmin && <Login onLogin={onLogin} />}
       {view === "admin"     && isAdmin  && adminView === "dashboard" && (
         <AdminDashboard
           key={versao}
@@ -285,7 +272,7 @@ export default function App() {
         />
       )}
       {view === "alunos-admin" && isAdmin && <AdminAlunosAba />}
-      {view === "ajustes"      && isAdmin && <AdminAjustes onLogout={onLogout} onLiberado={onLiberado} />}
+      {view === "ajustes"      && isAdmin && <AdminAjustes onLogout={onLogout} />}
       {view === "avisos"    && <Avisos key={isAdmin ? "admin" : versao} isAdmin={isAdmin} alunoId={isAdmin ? null : alunoId} nomeAluno={nome} onLogoStart={logoStart} onLogoEnd={logoEnd} />}
       {view === "desafio"   && <AdminDesafio key={versao} isAdmin={isAdmin} sexo={isAdmin ? null : sexo} alunoId={isAdmin ? null : alunoId} nomeAluno={nome} freqMes={frequencia?.mes} onLogoStart={logoStart} onLogoEnd={logoEnd} />}
       {view === "historico" && <Historico key={versao} alunoId={alunoId} sexo={sexo} onLogoStart={logoStart} onLogoEnd={logoEnd} />}

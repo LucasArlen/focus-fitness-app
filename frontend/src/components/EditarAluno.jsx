@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { KeyRound } from "lucide-react";
-import { gerarCodigoAcessoAdmin, putApelidoAluno, putSexoAluno } from "../api/aluno";
+import { gerarCodigoAcessoAdmin, putApelidoAluno, putSexoAluno, removerAluno } from "../api/aluno";
 import { CATEGORIAS } from "../utils/categorias";
 import Opcoes from "./Opcoes";
 
 /**
  * Edição de um aluno pelo admin (aba Alunos e Chamada): apelido, ranking e
  * código para entrar em outro celular. Nada muda até tocar em Salvar.
+ * `onRemovido` (só na aba Alunos): mostra "Remover aluno", com confirmação.
  */
-export default function EditarAluno({ aluno, onSalvo, onFechar }) {
+export default function EditarAluno({ aluno, onSalvo, onFechar, onRemovido }) {
   const [apelido, setApelido]   = useState(aluno.apelido || "");
   const [sexo, setSexo]         = useState(aluno.sexo || null);
   const [salvando, setSalvando] = useState(false);
@@ -16,6 +17,9 @@ export default function EditarAluno({ aluno, onSalvo, onFechar }) {
   const [codigo, setCodigo]     = useState("");
   const [gerando, setGerando]   = useState(false);
   const [erroCodigo, setErroCodigo] = useState("");
+  const [confirmando, setConfirmando] = useState(false);
+  const [removendo, setRemovendo]     = useState(false);
+  const [erroRemover, setErroRemover] = useState("");
 
   const novoApelido  = apelido.trim() || null;
   const mudouApelido = novoApelido !== (aluno.apelido || null);
@@ -40,6 +44,18 @@ export default function EditarAluno({ aluno, onSalvo, onFechar }) {
     } catch (err) {
       setErro(err.message || "Não foi possível salvar. Tente de novo.");
       setSalvando(false);
+    }
+  }
+
+  async function remover() {
+    setRemovendo(true);
+    setErroRemover("");
+    try {
+      await removerAluno(aluno.aluno_id);
+      onRemovido();
+    } catch (err) {
+      setErroRemover(err.message || "Não foi possível remover. Tente de novo.");
+      setRemovendo(false);
     }
   }
 
@@ -99,6 +115,23 @@ export default function EditarAluno({ aluno, onSalvo, onFechar }) {
         )}
         {erroCodigo && <p role="alert" className="cred-feedback erro">{erroCodigo}</p>}
       </div>
+
+      {onRemovido && !confirmando && (
+        <button type="button" className="remover-aluno" onClick={() => setConfirmando(true)}>Remover aluno</button>
+      )}
+      {onRemovido && confirmando && (
+        <div className="remover-confirmar" role="alertdialog" aria-label={`Remover ${aluno.nome}`}>
+          <p className="campo-rotulo">Remover {aluno.nome}?</p>
+          <p className="campo-dica">Apaga também os resultados e as presenças. Não dá para desfazer.</p>
+          {erroRemover && <p role="alert" className="cred-feedback erro">{erroRemover}</p>}
+          <div className="form-acoes">
+            <button type="button" className="btn-contorno" onClick={() => setConfirmando(false)} disabled={removendo}>Cancelar</button>
+            <button type="button" className="perfil-danger-btn" onClick={remover} disabled={removendo}>
+              {removendo ? "Removendo..." : "Remover"}
+            </button>
+          </div>
+        </div>
+      )}
     </form>
   );
 }

@@ -11,7 +11,8 @@ let reloginEmAndamento = null;
 /**
  * Token do aluno inválido (expirou, chave trocada, banco resetado):
  * tenta entrar de novo em silêncio com o nome + convite salvos neste celular.
- * Só funciona se o nome ainda não foi reivindicado por outro celular.
+ * Só funciona se o nome ainda não foi reivindicado por outro celular, e não recria
+ * o cadastro de quem o instrutor removeu.
  */
 function reloginSilencioso() {
   if (reloginEmAndamento) return reloginEmAndamento;
@@ -22,7 +23,7 @@ function reloginSilencioso() {
   reloginEmAndamento = fetch(`${BASE}/aluno/cadastro`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ nome, invite_code: convite }),
+    body: JSON.stringify({ nome, invite_code: convite, so_entrar: true }),
   })
     .then(async res => {
       // convite salvo não vale mais: descarta para a tela de entrada pedir o atual

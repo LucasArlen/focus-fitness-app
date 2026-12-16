@@ -18,6 +18,7 @@ export default function AdminAlunosAba() {
   const [dados,      setDados]      = useState({ alunos: [], total: 0, pages: 1 });
   const [carregando, setCarregando] = useState(true);
   const [aberto,     setAberto]     = useState(null);   // aluno_id em edição
+  const [recarga,    setRecarga]    = useState(0);      // muda para buscar a lista de novo
 
   // busca no servidor, com pequena espera enquanto digita
   useEffect(() => {
@@ -29,7 +30,13 @@ export default function AdminAlunosAba() {
         .finally(() => setCarregando(false));
     }, busca ? 250 : 0);
     return () => clearTimeout(t);
-  }, [busca, page]);
+  }, [busca, page, recarga]);
+
+  function removido() {
+    setAberto(null);
+    if (dados.alunos.length === 1 && page > 1) setPage(page - 1);   // era o único da página
+    else setRecarga(n => n + 1);
+  }
 
   const atualizar = (aluno_id, campos) =>
     setDados(d => ({ ...d, alunos: d.alunos.map(a => a.aluno_id === aluno_id ? { ...a, ...campos } : a) }));
@@ -83,7 +90,7 @@ export default function AdminAlunosAba() {
                     </button>
                     {editando && (
                       <EditarAluno aluno={aluno} onFechar={() => setAberto(null)}
-                        onSalvo={campos => atualizar(aluno_id, campos)} />
+                        onSalvo={campos => atualizar(aluno_id, campos)} onRemovido={removido} />
                     )}
                   </div>
                 );

@@ -1,35 +1,19 @@
 import { useEffect, useState } from "react";
-import { FlaskConical, LogOut, ShieldAlert, Users } from "lucide-react";
+import { LogOut, ShieldAlert } from "lucide-react";
 import { getSeguranca } from "../api/auth";
 import BackupCard from "../components/BackupCard";
 import NotificacoesCard from "../components/NotificacoesCard";
-import LancamentoCard from "../components/LancamentoCard";
-import { apiFetch } from "../api/client";
 import PageHeader from "../components/PageHeader";
 import CredenciaisCard from "../components/CredenciaisCard";
 
-// "Popular alunos de teste" cria alunos fictícios no banco: só aparece rodando no computador.
-const AMBIENTE_LOCAL = ["localhost", "127.0.0.1"].includes(window.location.hostname);
-
-/** Aba "Ajustes" do admin: login do admin, sair e ferramentas de teste. */
-export default function AdminAjustes({ onLogout, onLiberado }) {
-  const [seedando,   setSeedando]   = useState(false);
-  const [seedStatus, setSeedStatus] = useState(null);
+/** Aba "Ajustes" do admin: login do admin, notificações, backup e sair. */
+export default function AdminAjustes({ onLogout }) {
   const [seg,        setSeg]        = useState(null);   // { usuario, senha_padrao, senha_min }
 
   function carregarSeguranca() {
     getSeguranca().then(setSeg).catch(() => {});
   }
   useEffect(carregarSeguranca, []);
-
-  async function popular() {
-    setSeedando(true); setSeedStatus(null);
-    try {
-      const r = await apiFetch("/admin/seed", { method: "POST" });
-      setSeedStatus(r.criados > 0 ? `✓ ${r.criados} alunos criados` : "Alunos já existem");
-    } catch { setSeedStatus("Erro ao criar alunos"); }
-    finally { setSeedando(false); }
-  }
 
   return (
     <div className="page">
@@ -60,23 +44,6 @@ export default function AdminAjustes({ onLogout, onLiberado }) {
           </div>
         </div>
 
-        {AMBIENTE_LOCAL && (
-          <div className="dash-card">
-            <div className="dash-card-header">
-              <span className="dash-card-icon"><FlaskConical size={18} /></span>
-              <span className="dash-card-titulo">Ferramentas de teste</span>
-              <span className="dash-badge aberto">Só local</span>
-            </div>
-            <div className="ajustes-corpo">
-              <p className="ajustes-sub">Aparece só rodando no computador. Cria alunos fictícios no banco local.</p>
-              <button className="dash-seed-btn" onClick={popular} disabled={seedando}>
-                {seedando ? "Criando..." : <><Users size={14} aria-hidden="true" /> Criar alunos de teste</>}
-              </button>
-              {seedStatus && <p className="dash-seed-status">{seedStatus}</p>}
-            </div>
-          </div>
-        )}
-        <LancamentoCard onLiberado={onLiberado} />
       </main>
     </div>
   );

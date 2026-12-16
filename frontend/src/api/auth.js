@@ -44,10 +44,3 @@ export async function baixarBackup(senha) {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
   return nome;
 }
-
-/** Prepara o app para liberar (apaga dados de teste, novo convite, troca chaves). Exige a senha do admin. */
-export const prepararLancamento = (senha, confirmacao) =>
-  apiFetch("/admin/preparar-lancamento", {
-    method: "POST",
-    body: JSON.stringify({ senha, confirmacao }),
-  });

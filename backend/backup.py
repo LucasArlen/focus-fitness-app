@@ -2,7 +2,7 @@
 
 - Automático: uma cópia por dia em <pasta do banco>/backups (no Railway,
   /data/backups, no mesmo volume), guardando as últimas MANTER.
-- Antes de apagar dados (/admin/reset) e sob demanda (download no admin).
+- Sob demanda (download no admin).
 
 As cópias usam a API de backup do SQLite: ficam consistentes mesmo com o
 servidor gravando. Elas protegem contra corrupção, deploy ruim e exclusão
@@ -83,19 +83,6 @@ def _laco():
 
 def iniciar_agendador():
     threading.Thread(target=_laco, name="backup-diario", daemon=True).start()
-
-
-def copiar_fotos_lancamento(copia):
-    """Guarda fotos ao lado do .db. Para restaurar, extraia o ZIP na pasta do banco."""
-    import fotos
-    if not os.path.isdir(fotos.PASTA):
-        return []
-    nomes = [n for n in os.listdir(fotos.PASTA) if fotos.caminho(n)]
-    if nomes:
-        with zipfile.ZipFile(copia + ".fotos.zip", "x") as z:
-            for nome in nomes:
-                z.write(fotos.caminho(nome), f"fotos/{nome}")
-    return nomes
 
 
 def pacote_download() -> str:

@@ -1,4 +1,4 @@
-"""Backup do banco: cópia consistente, rotação, antes de apagar e download."""
+"""Backup do banco: cópia consistente, rotação e download."""
 import sqlite3
 
 import backup
@@ -26,19 +26,6 @@ def test_guarda_so_os_mais_recentes(client, monkeypatch):
     assert len(backup.listar()) == 3
 
 
-def test_copia_antes_de_apagar_dados(client, admin, novo_aluno):
-    novo_aluno()
-    antes = conta_alunos(backup.DB_PATH)
-    assert antes > 0
-    from conftest import SENHA_ADMIN
-    assert client.post("/api/admin/reset", headers=admin).status_code == 422
-    assert client.post("/api/admin/reset", headers=admin,
-                       json={"senha": SENHA_ADMIN, "confirmacao": "LIBERAR"}).status_code == 200
-    assert conta_alunos(backup.DB_PATH) == 0
-    copia = next(b for b in backup.listar() if b["nome"].endswith("-antes-de-apagar.db"))
-    assert conta_alunos(f"{backup.PASTA}/{copia['nome']}") == antes
-
-
 def test_download_so_para_admin(client, admin):
     import io
     import zipfile
@@ -55,3 +42,9 @@ def test_download_so_para_admin(client, admin):
     assert baixar(SENHA_ADMIN, h=None).status_code == 401      # sem login de admin
     assert not client.get("/api/admin/backup/baixar", headers=admin).content.startswith(b"PK")   # GET antigo não entrega o zip
     assert client.get("/api/admin/backups", headers=admin).json()["backups"]
+
+
+def test_nao_existe_como_apagar_tudo(client, admin):
+    """O app está em uso: nenhuma rota apaga todos os dados nem cria alunos fictícios."""
+    for rota in ("reset", "preparar-lancamento", "seed"):
+        assert client.post(f"/api/admin/{rota}", json={}, headers=admin).status_code in (404, 405)

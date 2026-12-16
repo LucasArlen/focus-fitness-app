@@ -3,7 +3,7 @@ import { adminLogin } from "../api/auth";
 import { Eye, EyeOff } from "lucide-react";
 import PageHeader from "../components/PageHeader";
 
-export default function Login({ onLogin, lancamento }) {
+export default function Login({ onLogin }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [erro, setErro] = useState("");
@@ -31,25 +31,6 @@ export default function Login({ onLogin, lancamento }) {
       <PageHeader titulo="Acesso admin" />
 
       <main className="feed">
-        {lancamento && (
-          <section className="dash-card" role="status">
-            <div className="dash-card-header">
-              <strong className="dash-card-titulo">Preparação concluída</strong>
-            </div>
-            <div className="ajustes-corpo">
-              <p className="ajustes-sub">
-                O backup foi salvo no servidor. O banco de exercícios foi mantido.
-                Foram removidos {lancamento.apagados.alunos} registros de alunos e {lancamento.apagados.treinos} de treinos.
-              </p>
-              {lancamento.fotos_pendentes > 0 && (
-                <p className="cred-feedback erro">Ainda há {lancamento.fotos_pendentes} foto(s) para remover no servidor.</p>
-              )}
-              <p className="ajustes-sub">
-                Entre novamente e acesse <strong>Alunos → Salvar QR</strong> para compartilhar o novo convite.
-              </p>
-            </div>
-          </section>
-        )}
         <div className="bloco-card login-card">
           <form className="login-form" onSubmit={entrar}>
             <label className="campo">

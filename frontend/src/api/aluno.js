@@ -19,6 +19,10 @@ export const gerarCodigoAcessoAdmin = (id) =>
 export const putApelidoAluno = (id, apelido) =>
   apiFetch(`/admin/alunos/id/${id}/apelido`, { method: "PUT", body: JSON.stringify({ apelido }) });
 
+/** Admin: remove o aluno e tudo que é dele. Não dá para desfazer. */
+export const removerAluno = (id) =>
+  apiFetch(`/admin/alunos/id/${id}`, { method: "DELETE" });
+
 /** Admin: define em qual ranking o aluno entra. sexo: "M", "F" ou null. */
 export const putSexoAluno = (id, sexo) =>
   apiFetch(`/admin/alunos/id/${id}/sexo`, { method: "PUT", body: JSON.stringify({ sexo }) });
