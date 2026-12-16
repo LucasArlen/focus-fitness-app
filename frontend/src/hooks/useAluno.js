@@ -6,6 +6,7 @@ const NOME_KEY     = "aluno_nome";
 const TOKEN_KEY    = "aluno_token";
 const APELIDO_KEY  = "aluno_apelido";
 const FOTO_KEY     = "aluno_foto";
+const SEXO_KEY     = "aluno_sexo";
 
 export function useFrequencia(alunoId, view) {
   const [dados, setDados] = useState(null);
@@ -38,14 +39,22 @@ export function useAluno() {
   const [nome,    setNome]    = useState(() => localStorage.getItem(NOME_KEY)    || "");
   const [apelido, setApelido] = useState(() => localStorage.getItem(APELIDO_KEY) || "");
   const [foto,    setFotoState] = useState(() => localStorage.getItem(FOTO_KEY)  || "");
+  const [sexo,    setSexo]    = useState(() => localStorage.getItem(SEXO_KEY) || null);   // "M" | "F" | null
 
-  const salvar = useCallback(({ nome, access_token, aluno_id }) => {
+  const salvarSexo = useCallback((novo) => {
+    if (novo) localStorage.setItem(SEXO_KEY, novo);
+    else      localStorage.removeItem(SEXO_KEY);
+    setSexo(novo || null);
+  }, []);
+
+  const salvar = useCallback(({ nome, access_token, aluno_id, sexo }) => {
     localStorage.setItem(NOME_KEY, nome);
     localStorage.setItem(TOKEN_KEY, access_token);
     localStorage.setItem(ID_KEY, aluno_id);
     setAlunoId(aluno_id);
     setNome(nome);
-  }, []);
+    salvarSexo(sexo);
+  }, [salvarSexo]);
 
   function salvarApelido(novoApelido) {
     if (novoApelido) localStorage.setItem(APELIDO_KEY, novoApelido);
@@ -65,6 +74,7 @@ export function useAluno() {
     localStorage.removeItem(APELIDO_KEY);
     localStorage.removeItem(FOTO_KEY);
     localStorage.removeItem(ID_KEY);
+    salvarSexo(null);
     setAlunoId(null);
     setNome("");
     setApelido("");
@@ -74,5 +84,5 @@ export function useAluno() {
   // displayNome: apelido if set, else nome
   const displayNome = apelido || nome;
 
-  return { alunoId, nome, apelido, foto, displayNome, salvar, salvarApelido, salvarFoto, limpar };
+  return { alunoId, nome, apelido, foto, sexo, displayNome, salvar, salvarSexo, salvarApelido, salvarFoto, limpar };
 }

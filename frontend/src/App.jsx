@@ -104,7 +104,7 @@ export default function App() {
   const [lancamento, setLancamento] = useState(null);
   const [adminView, setAdminView] = useState("dashboard");
   const [role, setRole]           = useState(() => localStorage.getItem("role") || "guest");
-  const { nome, apelido, foto, alunoId, salvar, salvarApelido, salvarFoto, limpar } = useAluno();
+  const { nome, apelido, foto, sexo, alunoId, salvar, salvarSexo, salvarApelido, salvarFoto, limpar } = useAluno();
   const { claro, toggle: toggleTema } = useTema();
   const pressTimer                = useRef(null);
 
@@ -223,6 +223,8 @@ export default function App() {
           nome={nome}
           apelido={apelido}
           foto={foto}
+          sexo={sexo}
+          onEscolherSexo={salvarSexo}
           onVerTreino={() => setView("treino")}
           onVerAvisos={() => setView("avisos")}
           onVerPerfil={() => setView("perfil")}
@@ -231,7 +233,7 @@ export default function App() {
         />
       )}
       {view === "treino"    && (
-        <Hoje nomeAluno={nome} onLogoStart={logoStart} onLogoEnd={logoEnd} onVerDesafio={() => setView("desafio")} />
+        <Hoje sexo={isAdmin ? null : sexo} onLogoStart={logoStart} onLogoEnd={logoEnd} onVerDesafio={() => setView("desafio")} />
       )}
       {view === "admin"     && !isAdmin && <Login onLogin={onLogin} lancamento={lancamento} />}
       {view === "admin"     && isAdmin  && adminView === "dashboard" && (
@@ -263,14 +265,15 @@ export default function App() {
       {view === "alunos-admin" && isAdmin && <AdminAlunosAba />}
       {view === "ajustes"      && isAdmin && <AdminAjustes onLogout={onLogout} onLiberado={onLiberado} />}
       {view === "avisos"    && <Avisos isAdmin={isAdmin} alunoId={isAdmin ? null : alunoId} nomeAluno={nome} onLogoStart={logoStart} onLogoEnd={logoEnd} />}
-      {view === "desafio"   && <AdminDesafio isAdmin={isAdmin} alunoId={isAdmin ? null : alunoId} nomeAluno={nome} freqMes={frequencia?.mes} onLogoStart={logoStart} onLogoEnd={logoEnd} />}
-      {view === "historico" && <Historico alunoId={alunoId} onLogoStart={logoStart} onLogoEnd={logoEnd} />}
+      {view === "desafio"   && <AdminDesafio isAdmin={isAdmin} sexo={isAdmin ? null : sexo} alunoId={isAdmin ? null : alunoId} nomeAluno={nome} freqMes={frequencia?.mes} onLogoStart={logoStart} onLogoEnd={logoEnd} />}
+      {view === "historico" && <Historico alunoId={alunoId} sexo={sexo} onLogoStart={logoStart} onLogoEnd={logoEnd} />}
       {view === "perfil" && !isAdmin && (
         <Perfil
           alunoId={alunoId}
           frequencia={frequencia}
           nome={nome}
           apelido={apelido}
+          sexo={sexo}
           onSalvarApelido={salvarApelido}
           onSalvarFoto={salvarFoto}
           onTrocarNome={limpar}

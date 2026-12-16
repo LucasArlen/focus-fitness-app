@@ -4090,3 +4090,62 @@ button.aviso-seguranca { cursor: pointer; }
 .lancamento-card .cred-input { font-size: 16px; }
 .lancamento-alerta { margin: 0; color: var(--danger); font-size: 14px; line-height: 1.45; font-weight: 600; }
 .lancamento-card .perfil-danger-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ─────────────────────────────────────────────────────────────
+   Homens / mulheres: treino, desafio e ranking
+───────────────────────────────────────────────────────────── */
+
+.opcoes { display: flex; gap: 6px; width: 100%; }
+.opcao {
+  flex: 1;
+  min-height: 44px;
+  padding: 8px 10px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.opcao.ativo { color: var(--accent); border-color: var(--accent); background: var(--accent-dim); }
+.opcao:disabled { opacity: 0.5; }
+.opcoes-pequeno { width: auto; }
+.opcoes-pequeno .opcao { flex: 0 1 auto; min-height: 36px; padding: 6px 12px; font-size: 12px; }
+
+.onboarding-categoria { display: flex; flex-direction: column; gap: 8px; }
+.escolher-categoria { display: flex; flex-direction: column; gap: 10px; border-color: var(--accent); }
+.escolher-categoria-titulo { font-size: 15px; font-weight: 700; }
+.inicio-podio-titulo { font-size: 12px; font-weight: 700; color: var(--accent); padding: 10px 0 4px; }
+
+.bloco-publico { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.btn-duplicar-bloco {
+  min-height: 36px;
+  padding: 6px 4px;
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.bloco-etiqueta {
+  margin-left: auto;
+  padding: 3px 8px;
+  border-radius: var(--radius-xs);
+  background: var(--surface3);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.desafio-carga { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.desafio-carga-card { padding: 12px var(--card-pad) 0; margin: 0; }
+.desafio-cargas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.desafio-cargas label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--text-2); }
+.pontuacao-sexo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 12px; color: var(--text-2); }
+.ranking-seletor { padding: 12px var(--card-pad) 0; }
+/* linha própria, embaixo do nome e do resultado */
+.modoaula-row { flex-wrap: wrap; }
+.modoaula-nome { min-width: 0; }
+.modoaula-categoria { flex-basis: 100%; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); }

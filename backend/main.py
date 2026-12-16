@@ -41,6 +41,12 @@ def _auto_migrate():
         cols_status = [row[1] for row in conn.execute(text("PRAGMA table_info(academia_status)")).fetchall()]
         if "atualizado_em" not in cols_status:
             conn.execute(text("ALTER TABLE academia_status ADD COLUMN atualizado_em DATETIME"))
+        # treino, desafio e ranking separados para homens e mulheres
+        for tabela, coluna in (("alunos", "sexo"), ("blocos", "publico"), ("desafios", "carga_m"),
+                               ("desafios", "carga_f"), ("pontuacoes", "sexo_visitante")):
+            cols = [row[1] for row in conn.execute(text(f"PRAGMA table_info({tabela})")).fetchall()]
+            if coluna not in cols:
+                conn.execute(text(f"ALTER TABLE {tabela} ADD COLUMN {coluna} TEXT"))
         # push: de qual aluno é cada celular inscrito (notificação pessoal)
         cols_push = [row[1] for row in conn.execute(text("PRAGMA table_info(push_subscriptions)")).fetchall()]
         if cols_push and "aluno_id" not in cols_push:

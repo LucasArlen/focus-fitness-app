@@ -37,6 +37,8 @@ def add_pontuacao(desafio_id: int, body: PontuacaoIn, db: Session = Depends(get_
     if not nome:
         raise HTTPException(400, "Informe o nome do aluno")
     chave = chave_nome(nome)
+    if aluno and not aluno.sexo and body.sexo:
+        aluno.sexo = body.sexo
 
     existente = next(
         (p for p in desafio.pontuacoes
@@ -47,6 +49,8 @@ def add_pontuacao(desafio_id: int, body: PontuacaoIn, db: Session = Depends(get_
         existente.valor = body.valor
         existente.aluno_id = aluno.id if aluno else None
         existente.aluno_nome = nome
+        if not aluno:
+            existente.sexo_visitante = body.sexo or existente.sexo_visitante
         db.commit()
         db.refresh(existente)
         # sem notificação a cada lançamento (era spam): o resultado vai quando o ranking fecha
@@ -57,6 +61,7 @@ def add_pontuacao(desafio_id: int, body: PontuacaoIn, db: Session = Depends(get_
         aluno_id=aluno.id if aluno else None,
         aluno_nome=nome,
         valor=body.valor,
+        sexo_visitante=None if aluno else body.sexo,
         ordem=len(desafio.pontuacoes) + 1,
     )
     db.add(p)

@@ -20,6 +20,7 @@ function useInstallPrompt() {
 import { ativarPush } from "../api/push";
 import { getEvolucaoAluno } from "../api/ranking";
 import PageHeader from "../components/PageHeader";
+import { categoria } from "../utils/categorias";
 import { comUnidade, melhorValor, valorNumerico } from "../utils/desafio";
 
 const NOTIF_SUPPORTED =
@@ -57,7 +58,7 @@ function comprimirFoto(file) {
   });
 }
 
-export default function Perfil({ alunoId, frequencia, nome, apelido, onSalvarApelido, onSalvarFoto, onTrocarNome, onVoltar, onLogoStart, onLogoEnd }) {
+export default function Perfil({ alunoId, frequencia, nome, apelido, sexo, onSalvarApelido, onSalvarFoto, onTrocarNome, onVoltar, onLogoStart, onLogoEnd }) {
   const [apelidoServidor, setApelidoServidor] = useState(apelido || null);
   const [foto,      setFoto]      = useState(null);
   const [carregando,setCarregando]= useState(true);
@@ -178,9 +179,15 @@ export default function Perfil({ alunoId, frequencia, nome, apelido, onSalvarApe
             <span className="perfil-label">Apelido</span>
             <span className="perfil-value-readonly">{apelidoServidor || "—"}</span>
           </div>
+          {sexo && (
+            <div className="perfil-row">
+              <span className="perfil-label">Treino e ranking</span>
+              <span className="perfil-value-readonly">{categoria(sexo)?.ranking}</span>
+            </div>
+          )}
           {apelidoServidor && (
             <div style={{ fontSize: 11, color: "var(--text-3)", padding: "0 16px 10px" }}>
-              Definido pelo seu instrutor.
+              Apelido definido pelo seu instrutor.
             </div>
           )}
         </div>

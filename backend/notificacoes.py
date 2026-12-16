@@ -7,6 +7,8 @@ Regras:
 - pontuação lançada no Modo Aula NÃO notifica ninguém (virava spam);
   o resultado vai quando o ranking fecha, pessoal para quem participou.
 """
+from categorias import RANKING, carga_de, por_categoria, vale_para
+from models import Aluno
 from routers.push import enviar
 from tempo import hoje
 from valores import ordenar
@@ -46,15 +48,32 @@ def _primeiro_nome(nome):
 
 # ── treino ────────────────────────────────────────────────────────────────────
 
-@_seguro
-def treino_publicado(db, treino):
-    dia = "de hoje" if treino.data == hoje() else f"de {DIAS[treino.data.weekday()]}"
-    blocos = _lista([b.nome for b in treino.blocos if not b.sugestao])
+def _texto_treino(treino, sexo):
+    blocos = _lista([b.nome for b in treino.blocos if not b.sugestao and vale_para(b, sexo)])
     partes = [blocos] if blocos else []
     if treino.desafio:
-        partes.append(f"Desafio: {treino.desafio.nome}")
-    return enviar(db, f"Treino {dia}", " · ".join(partes) or "Toque para ver o treino.",
-                  tag="treino", url="/?tela=treino")
+        carga = carga_de(treino.desafio, sexo)
+        partes.append(f"Desafio: {treino.desafio.nome}" + (f" ({carga})" if carga else ""))
+    return " · ".join(partes) or "Toque para ver o treino."
+
+
+@_seguro
+def treino_publicado(db, treino):
+    """Cada aluno recebe os blocos e a carga da categoria dele, se o treino tiver diferença."""
+    dia = "de hoje" if treino.data == hoje() else f"de {DIAS[treino.data.weekday()]}"
+    titulo, opcoes = f"Treino {dia}", {"tag": "treino", "url": "/?tela=treino"}
+    geral = _texto_treino(treino, None)
+    enviados, avisados = 0, set()
+    for sexo in ("M", "F"):
+        texto = _texto_treino(treino, sexo)
+        if texto == geral:
+            continue
+        ids = {i for (i,) in db.query(Aluno.id).filter(Aluno.sexo == sexo)}
+        if ids:
+            enviados += enviar(db, titulo, texto, para=ids, **opcoes)["enviados"]
+            avisados |= ids
+    enviados += enviar(db, titulo, geral, exceto=avisados, **opcoes)["enviados"]
+    return {"enviados": enviados}
 
 
 # ── avisos ────────────────────────────────────────────────────────────────────
@@ -77,27 +96,36 @@ def aviso_criado(db, aviso):
 
 @_seguro
 def ranking_fechado(db, desafio):
-    """Resultado pessoal para quem participou; o pódio para os demais."""
-    ranking = [p for p in ordenar(desafio.pontuacoes, desafio.menor_melhor) if (p.valor or "").strip()]
-    if not ranking:
+    """Resultado pessoal para quem participou, na categoria dele; os pódios para os demais."""
+    validas = [p for p in desafio.pontuacoes if (p.valor or "").strip()]
+    if not validas:
         return {"enviados": 0}
+    grupos = por_categoria(validas)
+    separado = any(sexo for sexo, _ in grupos)
     url = "/?tela=desafio"
     tag = f"ranking-{desafio.id}"
-    total = len(ranking)
     participantes = set()
     enviados = 0
+    podios = []
 
-    for pos, p in enumerate(ranking, start=1):
-        if not p.aluno_id:
-            continue                                   # visitante sem cadastro: não tem celular inscrito
-        participantes.add(p.aluno_id)
-        if pos == 1:
-            titulo = f"{desafio.nome}: você venceu!"
-        else:
-            titulo = f"{desafio.nome}: você ficou em {pos}º"
-        corpo = f"Seu resultado: {p.valor} · {total} participantes. Toque para ver o ranking."
-        enviados += enviar(db, titulo, corpo, tag=tag, url=url, para={p.aluno_id})["enviados"]
+    for sexo, pontuacoes in grupos:
+        ranking = ordenar(pontuacoes, desafio.menor_melhor)
+        total = len(ranking)
+        onde = f" no {RANKING[sexo].lower()}" if sexo else ""
+        for pos, p in enumerate(ranking, start=1):
+            if not p.aluno_id:
+                continue                               # visitante sem cadastro: não tem celular inscrito
+            participantes.add(p.aluno_id)
+            if pos == 1:
+                titulo = f"{desafio.nome}: você venceu{onde}!"
+            else:
+                titulo = f"{desafio.nome}: você ficou em {pos}º{onde}"
+            quantos = "1 participante" if total == 1 else f"{total} participantes"
+            corpo = f"Seu resultado: {p.valor} · {quantos}. Toque para ver o ranking."
+            enviados += enviar(db, titulo, corpo, tag=tag, url=url, para={p.aluno_id})["enviados"]
+        podio = " · ".join(f"{i}º {_primeiro_nome(p.aluno_nome)} ({p.valor})" for i, p in enumerate(ranking[:3], start=1))
+        nome_grupo = RANKING.get(sexo, "Sem categoria")
+        podios.append(f"{nome_grupo}: {podio}" if separado else podio)
 
-    podio = " · ".join(f"{i}º {_primeiro_nome(p.aluno_nome)} ({p.valor})" for i, p in enumerate(ranking[:3], start=1))
-    enviados += enviar(db, f"Ranking: {desafio.nome}", podio, tag=tag, url=url, exceto=participantes)["enviados"]
+    enviados += enviar(db, f"Ranking: {desafio.nome}", "\n".join(podios), tag=tag, url=url, exceto=participantes)["enviados"]
     return {"enviados": enviados}

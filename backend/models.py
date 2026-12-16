@@ -20,6 +20,7 @@ class Bloco(Base):
     nome = Column(Text)
     ordem = Column(Integer, default=0)
     sugestao = Column(Boolean, default=False)
+    publico = Column(Text, nullable=True)   # "M" só homens, "F" só mulheres, None = todos
     treino = relationship("Treino", back_populates="blocos")
     linhas = relationship("Linha", back_populates="bloco", cascade="all, delete-orphan", order_by="Linha.id")
 
@@ -42,6 +43,8 @@ class Desafio(Base):
     nome = Column(Text)
     fechado = Column(Boolean, default=False)
     menor_melhor = Column(Boolean, default=False)   # desafio de tempo: menor valor vence
+    carga_m = Column(Text, nullable=True)           # carga dos homens, ex.: "40 kg" (opcional)
+    carga_f = Column(Text, nullable=True)           # carga das mulheres
     treino = relationship("Treino", back_populates="desafio")
     pontuacoes = relationship("Pontuacao", back_populates="desafio", cascade="all, delete-orphan", order_by="Pontuacao.ordem")
 
@@ -54,7 +57,14 @@ class Pontuacao(Base):
     aluno_nome = Column(Text)   # nome para exibir (do cadastro, ou digitado no caso de visitante)
     valor = Column(Text)
     ordem = Column(Integer, default=0)
+    sexo_visitante = Column(Text, nullable=True)   # só para quem não tem cadastro
     desafio = relationship("Desafio", back_populates="pontuacoes")
+    aluno = relationship("Aluno", lazy="joined")
+
+    @property
+    def sexo(self):
+        """Categoria no ranking. Vem do cadastro, então corrigir o aluno corrige os resultados dele."""
+        return self.aluno.sexo if self.aluno else self.sexo_visitante
 
 
 class Aluno(Base):
@@ -65,6 +75,7 @@ class Aluno(Base):
     pin_hash = Column(Text, nullable=True)  # legado — não utilizado
     apelido = Column(Text, nullable=True)
     foto    = Column(Text, nullable=True)   # base64 JPEG compressed
+    sexo    = Column(Text, nullable=True)   # "M" ou "F": treino e ranking que segue; None = não escolheu
     criado_em = Column(DateTime, default=datetime.datetime.utcnow)
     # Login: o primeiro celular "reivindica" o nome; outros celulares precisam
     # de um código de acesso temporário (gerado no app do aluno ou pelo admin).

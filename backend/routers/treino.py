@@ -8,6 +8,7 @@ from database import get_db
 from models import Bloco, Desafio, ExercicioBanco, Linha, Presenca, Reacao, Treino
 from schemas import TreinoIn, TreinoOut, TreinoResumoOut
 from nomes import achar_aluno, chave_nome
+from categorias import vale_para
 
 router = APIRouter()
 
@@ -42,7 +43,8 @@ def _historico(db, limite, cadastro, aluno):
 
     result = []
     for t in treinos:
-        total_ex = sum(len(b.linhas) for b in t.blocos)
+        blocos = [b for b in t.blocos if vale_para(b, cadastro.sexo if cadastro else None)]
+        total_ex = sum(len(b.linhas) for b in blocos)
         meu_resultado = None
         presente = None
         if aluno:
@@ -56,9 +58,9 @@ def _historico(db, limite, cadastro, aluno):
         result.append(TreinoResumoOut(
             id=t.id,
             data=t.data,
-            total_blocos=len(t.blocos),
+            total_blocos=len(blocos),
             total_exercicios=total_ex,
-            nomes_blocos=[b.nome for b in t.blocos],
+            nomes_blocos=[b.nome for b in blocos],
             desafio_nome=t.desafio.nome if t.desafio else None,
             desafio_menor_melhor=bool(t.desafio and t.desafio.menor_melhor),
             meu_resultado=meu_resultado,
@@ -165,8 +167,10 @@ def create_treino(body: TreinoIn, db: Session = Depends(get_db), _=Depends(requi
         if i < len(blocos_atuais):
             bloco = blocos_atuais[i]
             bloco.nome, bloco.ordem, bloco.sugestao = b.nome, i, b.sugestao
+            bloco.publico = b.publico
         else:
-            bloco = Bloco(treino_id=treino.id, nome=b.nome, ordem=i, sugestao=b.sugestao)
+            bloco = Bloco(treino_id=treino.id, nome=b.nome, ordem=i, sugestao=b.sugestao,
+                          publico=b.publico)
             db.add(bloco)
             db.flush()
 
@@ -197,13 +201,16 @@ def create_treino(body: TreinoIn, db: Session = Depends(get_db), _=Depends(requi
         db.delete(bloco)
 
     # Desafio: renomear mantém as pontuações; só some se o admin tirar o desafio
+    carga_m = (body.desafio_carga_m or "").strip() or None
+    carga_f = (body.desafio_carga_f or "").strip() or None
     if body.desafio_nome:
         if treino.desafio:
             treino.desafio.nome = body.desafio_nome
             treino.desafio.menor_melhor = body.desafio_menor_melhor
+            treino.desafio.carga_m, treino.desafio.carga_f = carga_m, carga_f
         else:
             db.add(Desafio(treino_id=treino.id, nome=body.desafio_nome, fechado=False,
-                           menor_melhor=body.desafio_menor_melhor))
+                           menor_melhor=body.desafio_menor_melhor, carga_m=carga_m, carga_f=carga_f))
     elif treino.desafio:
         db.delete(treino.desafio)
 

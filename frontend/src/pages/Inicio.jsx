@@ -9,6 +9,8 @@ import Icone from "../components/Icone";
 import Medalha from "../components/Medalha";
 import { STATUS_ICONE, AVISO_ICONE } from "../utils/icones";
 import PageHeader from "../components/PageHeader";
+import EscolherCategoria from "../components/EscolherCategoria";
+import { blocosPara, gruposDoRanking, itensDe } from "../utils/categorias";
 
 const STATUS_CFG = {
   vazio:     { label: "bem vazia", cor: "var(--info)" },
@@ -29,7 +31,7 @@ function fmt(dataStr) {
     .toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" }));
 }
 
-export default function Inicio({ frequencia, nome, apelido, foto, onVerTreino, onVerAvisos, onVerPerfil, onLogoStart, onLogoEnd }) {
+export default function Inicio({ frequencia, nome, apelido, foto, sexo, onEscolherSexo, onVerTreino, onVerAvisos, onVerPerfil, onLogoStart, onLogoEnd }) {
   const [treino,        setTreino]       = useState(null);
   const [treinoEstado,  setTreinoEstado] = useState("carregando");
   const [treinoRelativo,setTreinoRelativo]= useState("hoje"); // "hoje" | "proximo" | "ultimo"
@@ -73,9 +75,14 @@ export default function Inicio({ frequencia, nome, apelido, foto, onVerTreino, o
       .catch(() => {});
   }, []);
 
-  const campeao        = ranking[0] ?? null;
+  // um pódio por categoria (a do aluno primeiro); sem categorias, um só
+  const grupos = gruposDoRanking(ranking).filter(g => g.id !== "sem");
+  const podios = (grupos.length ? [...grupos].sort((a, b) => (b.id === sexo) - (a.id === sexo)) : [{ id: null }])
+    .map(g => ({ ...g, itens: itensDe(ranking, g.id).slice(0, 3) }))
+    .filter(g => g.itens.length > 0);
+  const blocos = blocosPara(treino?.blocos ?? [], sexo);
   const avisosPreview  = avisos.slice(0, 2);
-  const totalExercicios = treino?.blocos.reduce((a, b) => a + b.linhas.length, 0) ?? 0;
+  const totalExercicios = blocos.reduce((a, b) => a + b.linhas.length, 0);
 
   return (
     <div className="page">
@@ -103,6 +110,8 @@ export default function Inicio({ frequencia, nome, apelido, foto, onVerTreino, o
           </div>
           <span className="inicio-perfil-chevron"><ChevronRight size={18} /></span>
         </div>
+
+        {nome && !sexo && <EscolherCategoria onEscolher={onEscolherSexo} />}
 
         {/* ── STATUS DA ACADEMIA ── */}
         {acadStatus && STATUS_CFG[acadStatus] && (
@@ -132,7 +141,7 @@ export default function Inicio({ frequencia, nome, apelido, foto, onVerTreino, o
           {treinoEstado === "ok" && treino && (
             <>
               <p className="inicio-card-sub">
-                {fmt(treino.data)} · {treino.blocos.length} bloco{treino.blocos.length !== 1 ? "s" : ""} · {totalExercicios} exercício{totalExercicios !== 1 ? "s" : ""}
+                {fmt(treino.data)} · {blocos.length} bloco{blocos.length !== 1 ? "s" : ""} · {totalExercicios} exercício{totalExercicios !== 1 ? "s" : ""}
                 {treino.desafio && <> · <Trophy size={12} aria-hidden="true" style={{ verticalAlign: "-1px" }} /></>}
               </p>
               <p className="inicio-card-cta">
@@ -153,31 +162,24 @@ export default function Inicio({ frequencia, nome, apelido, foto, onVerTreino, o
         </div>
 
         {/* ── CAMPEÃO DO MÊS ── */}
-        {campeao && (
+        {podios.length > 0 && (
           <div className="inicio-card">
             <div className="inicio-card-header">
               <span className="inicio-card-icon"><Trophy size={18} /></span>
-              <span className="inicio-card-titulo">Campeão do mês</span>
+              <span className="inicio-card-titulo">{podios.length > 1 ? "Campeões do mês" : "Campeão do mês"}</span>
             </div>
-            <div className="inicio-campeao">
-              <span className="inicio-campeao-medal"><Medalha pos={0} /></span>
-              <span className="inicio-campeao-nome">{campeao.nome.split(" ")[0]}</span>
-              <span className="inicio-campeao-reps">{campeao.total.toFixed(0)} reps</span>
-            </div>
-            {ranking[1] && (
-              <div className="inicio-campeao inicio-campeao-2">
-                <span className="inicio-campeao-medal"><Medalha pos={1} /></span>
-                <span className="inicio-campeao-nome">{ranking[1].nome.split(" ")[0]}</span>
-                <span className="inicio-campeao-reps">{ranking[1].total.toFixed(0)} reps</span>
+            {podios.map(g => (
+              <div key={g.id ?? "geral"}>
+                {g.ranking && <p className="inicio-podio-titulo">{g.ranking}</p>}
+                {g.itens.map((a, i) => (
+                  <div key={a.aluno_id ?? a.nome} className={`inicio-campeao ${i ? `inicio-campeao-${i + 1}` : ""}`}>
+                    <span className="inicio-campeao-medal"><Medalha pos={i} /></span>
+                    <span className="inicio-campeao-nome">{a.nome.split(" ")[0]}</span>
+                    <span className="inicio-campeao-reps">{a.total.toFixed(0)} reps</span>
+                  </div>
+                ))}
               </div>
-            )}
-            {ranking[2] && (
-              <div className="inicio-campeao inicio-campeao-3">
-                <span className="inicio-campeao-medal"><Medalha pos={2} /></span>
-                <span className="inicio-campeao-nome">{ranking[2].nome.split(" ")[0]}</span>
-                <span className="inicio-campeao-reps">{ranking[2].total.toFixed(0)} reps</span>
-              </div>
-            )}
+            ))}
           </div>
         )}
 

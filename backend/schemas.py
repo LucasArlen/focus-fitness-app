@@ -1,6 +1,8 @@
 import datetime
-from typing import List, Optional
+from typing import List, Literal, Optional
 from pydantic import BaseModel
+
+Sexo = Literal["M", "F"]   # ver categorias.py
 
 
 class LinhaIn(BaseModel):
@@ -18,6 +20,7 @@ class LinhaOut(LinhaIn):
 class BlocoIn(BaseModel):
     nome: str
     sugestao: bool = False
+    publico: Optional[Sexo] = None   # None = todos
     linhas: List[LinhaIn] = []
 
 
@@ -26,6 +29,7 @@ class BlocoOut(BaseModel):
     nome: str
     ordem: int
     sugestao: bool
+    publico: Optional[str] = None
     linhas: List[LinhaOut]
     model_config = {"from_attributes": True}
 
@@ -36,6 +40,7 @@ class PontuacaoOut(BaseModel):
     aluno_nome: str
     valor: str
     ordem: int
+    sexo: Optional[str] = None
     model_config = {"from_attributes": True}
 
 
@@ -44,6 +49,8 @@ class DesafioOut(BaseModel):
     nome: str
     fechado: bool
     menor_melhor: bool = False
+    carga_m: Optional[str] = None
+    carga_f: Optional[str] = None
     pontuacoes: List[PontuacaoOut]
     model_config = {"from_attributes": True}
 
@@ -52,6 +59,8 @@ class TreinoIn(BaseModel):
     blocos: List[BlocoIn] = []
     desafio_nome: Optional[str] = ""
     desafio_menor_melhor: bool = False   # desafio de tempo: menor valor vence
+    desafio_carga_m: Optional[str] = None
+    desafio_carga_f: Optional[str] = None
     data: Optional[datetime.date] = None
 
 
@@ -83,6 +92,7 @@ class ApelidoIn(BaseModel):
 
 class RankingMensalItem(BaseModel):
     aluno_id: Optional[int] = None
+    sexo: Optional[str] = None
     nome: str
     apelido: Optional[str] = None
     participacoes: int
@@ -107,12 +117,14 @@ class PontuacaoIn(BaseModel):
     aluno_id: Optional[int] = None
     aluno_nome: str = ""
     valor: str
+    sexo: Optional[Sexo] = None   # visitante, ou aluno que ainda não escolheu
 
 
 class AlunoIn(BaseModel):
     nome: str
     invite_code: Optional[str] = None
     codigo: Optional[str] = None  # código de acesso, quando o nome já tem dono
+    sexo: Optional[Sexo] = None   # opcional: apps antigos e o login silencioso não mandam
 
 
 class AdminLoginIn(BaseModel):
@@ -141,6 +153,7 @@ class Token(BaseModel):
     token_type: str = "bearer"
     role: str
     nome: Optional[str] = None   # aluno: nome como está no cadastro
+    sexo: Optional[str] = None
 
 
 class ExercicioOut(BaseModel):
@@ -151,6 +164,7 @@ class ExercicioOut(BaseModel):
 
 class RankingAnualItem(BaseModel):
     aluno_id: Optional[int] = None
+    sexo: Optional[str] = None
     nome: str
     apelido: Optional[str] = None
     participacoes: int
@@ -169,10 +183,16 @@ class PerfilOut(BaseModel):
     nome: str
     apelido: Optional[str] = None
     foto: Optional[str] = None
+    sexo: Optional[str] = None
     model_config = {"from_attributes": True}
 
 
+class SexoIn(BaseModel):
+    sexo: Optional[Sexo] = None
+
+
 class PerfilIn(BaseModel):
+    sexo: Optional[Sexo] = None
     apelido: Optional[str] = None
     foto: Optional[str] = None
 

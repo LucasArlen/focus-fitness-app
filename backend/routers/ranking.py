@@ -32,8 +32,10 @@ def _agrupar(pontuacoes, db: Session) -> list[dict]:
                 "aluno_id": p.aluno_id,
                 "nome": aluno.nome if aluno else limpar_nome(p.aluno_nome),
                 "apelido": aluno.apelido if aluno else None,
+                "sexo": None,
                 "participacoes": 0, "total": 0.0, "melhor": 0.0,
             }
+        g["sexo"] = g["sexo"] or p.sexo
         val = _num(p.valor)
         g["participacoes"] += 1
         g["total"] += val

@@ -49,6 +49,7 @@ def get_chamada(db: Session = Depends(get_db), _=Depends(require_admin)):
             "aluno_id": a.id,
             "nome": a.nome,
             "apelido": a.apelido,
+            "sexo": a.sexo,
             "presente": a.id in ordem_chegada,
             "ordem_chegada": ordem_chegada.get(a.id),
         }

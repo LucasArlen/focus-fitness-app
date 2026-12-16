@@ -5,6 +5,7 @@ import { WifiOff, CalendarDays, Trophy } from "lucide-react";
 import Medalha from "../components/Medalha";
 import PageHeader from "../components/PageHeader";
 import { comUnidade, ordenarPontuacoes } from "../utils/desafio";
+import { blocosPara, categoria } from "../utils/categorias";
 
 function fmt(data) {
   const [a, m, d] = data.split("-");
@@ -12,7 +13,7 @@ function fmt(data) {
     .toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" }));
 }
 
-export default function Historico({ alunoId, onLogoStart, onLogoEnd }) {
+export default function Historico({ alunoId, sexo, onLogoStart, onLogoEnd }) {
   const [lista, setLista]             = useState([]);
   const [estado, setEstado]           = useState("carregando");
   const [expandido, setExpandido]     = useState(null);
@@ -116,14 +117,16 @@ export default function Historico({ alunoId, onLogoStart, onLogoEnd }) {
                               <span className="hist-resultado-label">Seu resultado</span>
                               <span className="hist-resultado-valor">{comUnidade(meuResultado.valor, treino.desafio.menor_melhor)}</span>
                               {(() => {
-                                const sorted = ordenarPontuacoes(treino.desafio.pontuacoes, treino.desafio.menor_melhor);
+                                const sorted = ordenarPontuacoes(
+                                  treino.desafio.pontuacoes.filter(p => (p.sexo || null) === (meuResultado.sexo || null)),
+                                  treino.desafio.menor_melhor);
                                 const pos = sorted.findIndex(
                                   p => alunoId && p.aluno_id === alunoId
                                 );
                                 const medalha = pos >= 0 && pos < 3 ? <Medalha pos={pos} /> : null;
                                 return (
                                   <span className="hist-resultado-pos">
-                                    {medalha ?? `${pos + 1}º`} de {sorted.length}
+                                    {medalha ?? `${pos + 1}º`} de {sorted.length}{meuResultado.sexo && ` · ${categoria(meuResultado.sexo)?.ranking}`}
                                   </span>
                                 );
                               })()}
@@ -134,7 +137,7 @@ export default function Historico({ alunoId, onLogoStart, onLogoEnd }) {
                         </div>
                       )}
 
-                      {treino.blocos.map(b => (
+                      {blocosPara(treino.blocos, sexo).map(b => (
                         <div key={b.id} className="hist-bloco">
                           <p className="hist-bloco-nome">{b.nome}</p>
                           {b.linhas.map(l => (

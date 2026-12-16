@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { getChamada, marcarPresenca, desmarcarPresenca } from "../api/presenca";
 import { getDesafioHoje, postPontuacao, deletePontuacao, fecharDesafio } from "../api/desafio";
 import { Users, Trophy, Flag } from "lucide-react";
+import { putSexoAluno } from "../api/aluno";
 import PageHeader from "../components/PageHeader";
+import Opcoes from "../components/Opcoes";
+import { CATEGORIAS, textoCarga } from "../utils/categorias";
 
 export default function AdminModoAula({ onVoltar, onVerAlunos }) {
   const [chamada,   setChamada]   = useState([]);
@@ -82,6 +85,14 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
     finally { setSalvando(null); }
   }
 
+  // Aluno que ainda não escolheu: o instrutor resolve ali mesmo, para ele entrar no ranking certo
+  async function definirSexo(aluno_id, sexo) {
+    try {
+      await putSexoAluno(aluno_id, sexo);
+      setChamada(c => c.map(a => a.aluno_id === aluno_id ? { ...a, sexo } : a));
+    } catch (err) { window.alert(err.message); }
+  }
+
   async function removerScore(id) {
     try {
       await deletePontuacao(id);
@@ -149,7 +160,10 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
         {/* ── Label do desafio ── */}
         {desafio && (
           <div className="modoaula-desafio-label">
-            <span><Trophy size={14} aria-hidden="true" /> {desafio.nome}</span>
+            <span>
+              <Trophy size={14} aria-hidden="true" /> {desafio.nome}
+              {textoCarga(desafio) && <span className="desafio-carga">{textoCarga(desafio)}</span>}
+            </span>
             {desafio.fechado
               ? <span className="dash-badge ok">Encerrado</span>
               : totalComScore > 0 && <span className="dash-badge aberto">{totalComScore} anotados</span>
@@ -227,6 +241,15 @@ export default function AdminModoAula({ onVoltar, onVerAlunos }) {
                         + anotar
                       </button>
                     )
+                  )}
+
+                  {desafio && !desafio.fechado && !a.sexo && (
+                    <div className="modoaula-categoria">
+                      <span>Ranking:</span>
+                      <Opcoes pequeno rotulo={`Ranking de ${a.nome}`} valor={null}
+                        onEscolher={sexo => definirSexo(a.aluno_id, sexo)}
+                        opcoes={CATEGORIAS.map(c => ({ id: c.id, label: c.ranking }))} />
+                    </div>
                   )}
                 </div>
               );

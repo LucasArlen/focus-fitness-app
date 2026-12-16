@@ -138,8 +138,8 @@ def test_treino_publicado_diz_o_que_tem(client, admin, servico):
     assert _msgs(cel) == []
     from routers.push import enviar  # noqa: F401
     import notificacoes
-    from types import SimpleNamespace as S
-    treino = S(data=tempo.hoje(), desafio=S(nome="Max burpees"),
+    from models import Bloco as S, Desafio, Treino
+    treino = Treino(data=tempo.hoje(), desafio=Desafio(nome="Max burpees"),
                blocos=[S(nome="Aquecimento", sugestao=False), S(nome="Força", sugestao=False),
                        S(nome="Metcon", sugestao=False), S(nome="Alongamento", sugestao=True)])
     from database import SessionLocal
@@ -196,3 +196,46 @@ def test_inscricao_fica_ligada_ao_aluno(client, servico, novo_aluno):
 def test_status_e_teste_so_para_admin(client):
     assert client.get("/api/admin/push").status_code == 401
     assert client.post("/api/admin/push/teste").status_code == 401
+
+
+def test_notificacoes_por_categoria(client, admin, servico, treino_hoje, novo_aluno):
+    """Treino e resultado do desafio chegam com os blocos, a carga e o pódio da categoria."""
+    import notificacoes
+    import tempo
+    from database import SessionLocal
+    from models import Bloco, Desafio, Treino
+    pessoas = {}
+    for nome, sexo in (("Homem A", "M"), ("Homem B", "M"), ("Mulher A", "F")):
+        n, h = novo_aluno(nome)
+        assert client.patch("/api/aluno/perfil", json={"sexo": sexo}, headers=h).status_code == 200
+        pessoas[nome] = (n, Celular(client, servico, nome.replace(" ", ""), h))
+    visitante = Celular(client, servico, "semlogin")
+    recebidos.clear()
+
+    db = SessionLocal()
+    try:
+        notificacoes.treino_publicado(db, Treino(
+            data=tempo.hoje(), desafio=Desafio(nome="Supino", carga_m="40 kg", carga_f="25 kg"),
+            blocos=[Bloco(nome="Aquecimento"), Bloco(nome="Peito", publico="M"), Bloco(nome="Glúteo", publico="F")]))
+    finally:
+        db.close()
+    (m,), (f,), (v,) = (_msgs(c) for c in (pessoas["Homem A"][1], pessoas["Mulher A"][1], visitante))
+    assert m["body"] == "Aquecimento e Peito · Desafio: Supino (40 kg)"
+    assert f["body"] == "Aquecimento e Glúteo · Desafio: Supino (25 kg)"
+    assert v["body"] == "Aquecimento, Peito e Glúteo · Desafio: Supino"
+
+    d = client.get("/api/desafio/hoje").json()
+    for p in d["pontuacoes"]:
+        client.delete(f"/api/pontuacao/{p['id']}", headers=admin)
+    for nome, valor in (("Homem A", "50"), ("Homem B", "40"), ("Mulher A", "30")):
+        client.post(f"/api/desafio/{d['id']}/pontuacao", json={"aluno_nome": pessoas[nome][0], "valor": valor}, headers=admin)
+    recebidos.clear()
+    client.put(f"/api/desafio/{d['id']}/fechar", headers=admin)
+    (a,), (b,), (f,), (v,) = (_msgs(c) for c in (*(pessoas[n][1] for n in ("Homem A", "Homem B", "Mulher A")), visitante))
+    assert a["title"].endswith("você venceu no masculino!") and "2 participantes" in a["body"]
+    assert b["title"].endswith("você ficou em 2º no masculino")
+    assert f["title"].endswith("você venceu no feminino!") and "1 participante." in f["body"]
+    assert v["body"] == "Masculino: 1º Homem (50) · 2º Homem (40)\nFeminino: 1º Mulher (30)"
+    for _n, cel in pessoas.values():
+        cel.sair()
+    visitante.sair()

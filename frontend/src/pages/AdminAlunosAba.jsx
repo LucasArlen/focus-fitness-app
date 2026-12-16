@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 import { KeyRound, Pencil, Users } from "lucide-react";
 import { apiFetch } from "../api/client";
-import { gerarCodigoAcessoAdmin } from "../api/aluno";
+import { gerarCodigoAcessoAdmin, putSexoAluno } from "../api/aluno";
 import PageHeader from "../components/PageHeader";
 import ConviteCard from "../components/ConviteCard";
+import Opcoes from "../components/Opcoes";
+import { CATEGORIAS, categoria } from "../utils/categorias";
 
 /**
  * Aba "Alunos" do admin: convite de novos alunos + lista completa
- * (busca, apelido e código de acesso para celular novo).
+ * (busca, apelido, categoria e código de acesso para celular novo).
  * A presença do dia continua no Modo Aula.
  */
 export default function AdminAlunosAba() {
@@ -40,6 +42,13 @@ export default function AdminAlunosAba() {
       setDados(d => ({ ...d, alunos: d.alunos.map(a => a.aluno_id === aluno_id ? { ...a, apelido: apelidoTmp.trim() || null } : a) }));
       setEditando(null);
     } catch { /* silencioso */ }
+  }
+
+  async function salvarSexo(aluno_id, sexo) {
+    try {
+      await putSexoAluno(aluno_id, sexo);
+      setDados(d => ({ ...d, alunos: d.alunos.map(a => a.aluno_id === aluno_id ? { ...a, sexo } : a) }));
+    } catch (err) { window.alert(err.message); }
   }
 
   async function gerarCodigo(nome, aluno_id) {
@@ -82,11 +91,12 @@ export default function AdminAlunosAba() {
             )}
 
             <div className="alunos-aba-lista">
-              {dados.alunos.map(({ aluno_id, nome, apelido, criado_em, tem_celular }) => (
+              {dados.alunos.map(({ aluno_id, nome, apelido, sexo, criado_em, tem_celular }) => (
                 <div key={nome} className="aluno-aba-item">
                   <div className="chamada-info">
                     <span className="chamada-nome">{nome}</span>
                     {editando === nome ? (
+                      <>
                       <div className="chamada-apelido-edit">
                         <input
                           className="chamada-apelido-input"
@@ -103,9 +113,13 @@ export default function AdminAlunosAba() {
                         <button className="chamada-apelido-ok" onClick={() => salvarApelido(aluno_id)}>✓</button>
                         <button className="chamada-apelido-cancel" onClick={() => setEditando(null)}>✕</button>
                       </div>
+                      <Opcoes pequeno rotulo={`Categoria de ${nome}`} valor={sexo}
+                        onEscolher={novo => salvarSexo(aluno_id, novo)}
+                        opcoes={CATEGORIAS.map(c => ({ id: c.id, label: c.ranking }))} />
+                      </>
                     ) : (
                       <span className="apelido-sub">
-                        {[apelido, criado_em && `desde ${criado_em}`, !tem_celular && "sem acesso ainda"].filter(Boolean).join(" · ")}
+                        {[apelido, categoria(sexo)?.ranking ?? "sem categoria", criado_em && `desde ${criado_em}`, !tem_celular && "sem acesso ainda"].filter(Boolean).join(" · ")}
                       </span>
                     )}
                     {codigos[nome] && (
@@ -117,7 +131,7 @@ export default function AdminAlunosAba() {
                     )}
                   </div>
                   <div className="chamada-right">
-                    <button className="chamada-edit-apelido" title="Definir apelido"
+                    <button className="chamada-edit-apelido" title="Editar apelido e categoria"
                       onClick={() => { setEditando(nome); setApelidoTmp(apelido || ""); }}>
                       <Pencil size={14} />
                     </button>

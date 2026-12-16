@@ -8,6 +8,8 @@ import Medalha from "../components/Medalha";
 import PageHeader from "../components/PageHeader";
 import { mesLocal } from "../utils/data";
 import { ordenarPontuacoes } from "../utils/desafio";
+import Opcoes from "../components/Opcoes";
+import { CATEGORIAS, gruposDoRanking, itensDe, textoCarga } from "../utils/categorias";
 
 
 // Retorna Set dos primeiros nomes que aparecem mais de uma vez na lista
@@ -41,13 +43,15 @@ function fmt(data) {
   return `${d}/${m}`;
 }
 
-export default function AdminDesafio({ isAdmin, alunoId, nomeAluno, freqMes, onLogoStart, onLogoEnd }) {
+export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMes, onLogoStart, onLogoEnd }) {
   const [aba, setAba]               = useState("hoje");
   const [desafio, setDesafio]       = useState(null);
   const [estadoHoje, setEstadoHoje] = useState("carregando");
-  const [anual, setAnual]           = useState([]);
+  const [anualTodos, setAnual]      = useState([]);
   const [estadoAnual, setEstadoAnual] = useState("carregando");
-  const [rankingPassado, setRankingPassado] = useState([]);
+  const [passadoTodos, setRankingPassado] = useState([]);
+  const [grupoEscolhido, setGrupo]  = useState(null);   // "M" | "F" | "sem"; começa na categoria do aluno
+  const [novoSexo, setNovoSexo]     = useState(null);   // visitante ou aluno que ainda não escolheu
   const [novoNome, setNovoNome]     = useState("");
   const [novoValor, setNovoValor]   = useState("");
   const [salvando, setSalvando]     = useState(false);
@@ -87,9 +91,21 @@ export default function AdminDesafio({ isAdmin, alunoId, nomeAluno, freqMes, onL
     } catch { setEvolucao([]); }
   }
 
-  const ranking = desafio
-    ? ordenarPontuacoes(desafio.pontuacoes, desafio.menor_melhor)
-    : [];
+  // Um ranking por categoria. Sem ninguém categorizado, fica um só (grupo = null).
+  const pontuacoes = desafio?.pontuacoes ?? [];
+  const grupos = gruposDoRanking(pontuacoes, anualTodos, passadoTodos);
+  const grupo  = grupos.length ? (grupos.find(g => g.id === (grupoEscolhido ?? sexo)) ?? grupos[0]).id : null;
+  const rankingDe = id => ordenarPontuacoes(itensDe(pontuacoes, id), desafio?.menor_melhor);
+  const ranking        = rankingDe(grupo);
+  const anual          = itensDe(anualTodos, grupo);
+  const rankingPassado = itensDe(passadoTodos, grupo);
+  const nomeGrupo      = grupos.find(g => g.id === grupo)?.ranking;
+  const seletorGrupo = grupos.length > 0 && (
+    <Opcoes rotulo="Ranking" valor={grupo} onEscolher={setGrupo}
+      opcoes={grupos.map(g => ({ id: g.id, label: g.ranking }))} />
+  );
+  const alunoDigitado  = chamada.find(a => a.nome === novoNome.trim());
+  const perguntarSexo  = novoNome.trim().length > 1 && !alunoDigitado?.sexo;
 
   // Alunos presentes divididos entre: já pontuados / ainda não pontuados
   const idsPontuados = new Set(
@@ -101,6 +117,7 @@ export default function AdminDesafio({ isAdmin, alunoId, nomeAluno, freqMes, onL
 
   function selecionarAluno(nome) {
     setNovoNome(nome);
+    setNovoSexo(null);
     setTimeout(() => valorRef.current?.focus(), 50);
   }
 
@@ -109,9 +126,11 @@ export default function AdminDesafio({ isAdmin, alunoId, nomeAluno, freqMes, onL
     if (!novoNome.trim() || !novoValor.trim()) return;
     setSalvando(true);
     try {
-      const aluno = chamada.find(a => a.nome === novoNome);
-      await postPontuacao(desafio.id, novoNome.trim(), novoValor.trim(), aluno?.aluno_id);
-      setNovoNome(""); setNovoValor("");
+      const p = await postPontuacao(desafio.id, novoNome.trim(), novoValor.trim(), alunoDigitado?.aluno_id,
+        perguntarSexo ? novoSexo : undefined);
+      setNovoNome(""); setNovoValor(""); setNovoSexo(null);
+      if (p.sexo) setGrupo(p.sexo);       // mostra o ranking onde o resultado entrou
+      if (perguntarSexo && novoSexo) getChamada().then(setChamada).catch(() => {});
       carregarHoje(); carregarAnual();
       nomeRef.current?.focus();
     } catch (err) { alert(err.message); }
@@ -130,12 +149,18 @@ export default function AdminDesafio({ isAdmin, alunoId, nomeAluno, freqMes, onL
   }
 
   async function compartilharRanking() {
-    const itens = ranking.slice(0, 10);
-    if (!itens.length) return;
+    // um pódio por categoria na mesma imagem (5 de cada); sem categorias, os 10 primeiros
+    const comGente = (grupos.length ? grupos : [{ id: null }])
+      .map(g => ({ titulo: g.ranking, itens: rankingDe(g.id) }))
+      .filter(g => g.itens.length > 0);
+    if (!comGente.length) return;
+    const secoes = comGente.map(g => ({ ...g, itens: g.itens.slice(0, comGente.length > 1 ? 5 : 10) }));
+    const dupTodos = dupsSet(pontuacoes.map(p => p.aluno_nome));
 
-    const W     = 600;
-    const LINHA = 58;
-    const H     = 160 + itens.length * LINHA + 48;
+    const W      = 600;
+    const LINHA  = 58;
+    const TITULO = 40;
+    const H      = 160 + 48 + secoes.reduce((h, s) => h + s.itens.length * LINHA + (s.titulo ? TITULO : 0), 0);
 
     const canvas = document.createElement("canvas");
     canvas.width  = W;
@@ -164,7 +189,8 @@ export default function AdminDesafio({ isAdmin, alunoId, nomeAluno, freqMes, onL
     const dateStr = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
     ctx.fillStyle = "#888888";
     ctx.font = "13px system-ui,sans-serif";
-    ctx.fillText(dateStr, 24, 98);
+    const carga = textoCarga(desafio);
+    ctx.fillText(carga ? `${dateStr} · ${carga}` : dateStr, 24, 98, W - 48);
 
     // linha divisória
     ctx.fillStyle = "#2a2a2a";
@@ -172,8 +198,16 @@ export default function AdminDesafio({ isAdmin, alunoId, nomeAluno, freqMes, onL
 
     const MEDALS_TXT = ["🥇", "🥈", "🥉"];
 
+    let topo = 138;
+    secoes.forEach(({ titulo, itens }) => {
+    if (titulo) {
+      ctx.fillStyle = "#e8ff47";
+      ctx.font = "bold 14px system-ui,sans-serif";
+      ctx.fillText(titulo.toUpperCase(), 24, topo + 12);
+      topo += TITULO;
+    }
     itens.forEach((p, i) => {
-      const y    = 138 + i * LINHA;
+      const y    = topo + i * LINHA;
       const top3 = i < 3;
 
       // fundo destaque top 3
@@ -190,7 +224,7 @@ export default function AdminDesafio({ isAdmin, alunoId, nomeAluno, freqMes, onL
       // nome
       ctx.font = `${top3 ? "bold " : ""}15px system-ui,sans-serif`;
       ctx.fillStyle = "#ffffff";
-      const nome = exibir(p.aluno_nome, dupHoje);
+      const nome = exibir(p.aluno_nome, dupTodos);
       ctx.fillText(nome, top3 ? 70 : 66, y + 26);
 
       // apelido
@@ -213,6 +247,8 @@ export default function AdminDesafio({ isAdmin, alunoId, nomeAluno, freqMes, onL
         ctx.fillStyle = "#1e1e1e";
         ctx.fillRect(60, y + LINHA - 8, W - 80, 1);
       }
+    });
+    topo += itens.length * LINHA;
     });
 
     // rodapé
@@ -243,8 +279,9 @@ export default function AdminDesafio({ isAdmin, alunoId, nomeAluno, freqMes, onL
   const dupPassado = dupsSet(rankingPassado.map(a => a.nome));
 
   // Dados pessoais do aluno no ranking anual
-  const meuIdx    = anual.findIndex(a => alunoId && a.aluno_id === alunoId);
-  const meuDado   = meuIdx >= 0 ? anual[meuIdx] : null;
+  const meuDado   = anualTodos.find(a => alunoId && a.aluno_id === alunoId) ?? null;
+  // posição na própria categoria, mesmo olhando o ranking da outra
+  const meuIdx    = meuDado ? itensDe(anualTodos, grupos.length ? (meuDado.sexo || "sem") : null).indexOf(meuDado) : -1;
   // Apelido map a partir da chamada (aba Hoje)
   const apelidoMap = Object.fromEntries(chamada.filter(a => a.apelido).map(a => [a.aluno_id, a.apelido]));
 
@@ -293,13 +330,15 @@ export default function AdminDesafio({ isAdmin, alunoId, nomeAluno, freqMes, onL
                     {desafio.fechado && (
                       <span className="status-badge publicado">Finalizado</span>
                     )}
-                    {ranking.length > 0 && (
+                    {pontuacoes.length > 0 && (
                       <button className="btn-compartilhar-rank" onClick={compartilharRanking}>
                         <Share2 size={13} /> Compartilhar
                       </button>
                     )}
                   </div>
                 </div>
+
+                {textoCarga(desafio, sexo) && <p className="desafio-carga desafio-carga-card">{textoCarga(desafio, sexo)}</p>}
 
                 {/* ── ADMIN: marcar pontuações ── */}
                 {isAdmin && !desafio.fechado && (
@@ -350,10 +389,18 @@ export default function AdminDesafio({ isAdmin, alunoId, nomeAluno, freqMes, onL
                         {salvando ? "..." : "OK"}
                       </button>
                     </form>
+                    {perguntarSexo && (
+                      <div className="pontuacao-sexo">
+                        <span>Ranking de {novoNome.trim().split(" ")[0]}:</span>
+                        <Opcoes pequeno rotulo="Ranking do aluno" valor={novoSexo} onEscolher={setNovoSexo}
+                          opcoes={CATEGORIAS.map(c => ({ id: c.id, label: c.ranking }))} />
+                      </div>
+                    )}
                   </div>
                 )}
 
                 {/* Ranking */}
+                {seletorGrupo && <div className="ranking-seletor">{seletorGrupo}</div>}
                 {ranking.length > 0 ? (
                   <>
                     <div className="podio">
@@ -394,12 +441,12 @@ export default function AdminDesafio({ isAdmin, alunoId, nomeAluno, freqMes, onL
                   </>
                 ) : (
                   <p className="estado-hint" style={{ padding: "16px 14px" }}>
-                    Nenhuma pontuação lançada ainda.
+                    {nomeGrupo && pontuacoes.length > 0 ? `Ninguém pontuou no ${nomeGrupo.toLowerCase()} ainda.` : "Nenhuma pontuação lançada ainda."}
                   </p>
                 )}
 
                 {/* Encerrar desafio */}
-                {isAdmin && !desafio.fechado && ranking.length > 0 && (
+                {isAdmin && !desafio.fechado && pontuacoes.length > 0 && (
                   <div style={{ padding: "0 14px 14px" }}>
                     {!confirmandoFechar ? (
                       <button className="btn-fechar-desafio" onClick={() => setConfirmandoFechar(true)}>
@@ -464,6 +511,8 @@ export default function AdminDesafio({ isAdmin, alunoId, nomeAluno, freqMes, onL
                 )}
               </div>
             )}
+
+            {seletorGrupo}
 
             {/* ── Card mês passado ── */}
             {rankingPassado.length > 0 && (

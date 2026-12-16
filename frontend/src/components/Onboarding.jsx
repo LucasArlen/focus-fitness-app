@@ -1,6 +1,8 @@
 import { useCallback, useRef, useState } from "react";
 import { cadastrarAluno } from "../api/aluno";
 import QrScanner from "./QrScanner";
+import Opcoes from "./Opcoes";
+import { CATEGORIAS } from "../utils/categorias";
 import { Hand, CircleCheck, Camera } from "lucide-react";
 
 /** Lê ?c= da URL e limpa o parâmetro sem recarregar a página. */
@@ -18,6 +20,7 @@ function lerCodigoConvite() {
 
 export default function Onboarding({ onConfirm, onAdmin }) {
   const [nome, setNome]               = useState("");
+  const [sexo, setSexo]               = useState(null);   // treino e ranking que o aluno segue
   const [codigoDigitado, setCodigoDig]= useState("");
   const [erro, setErro]               = useState("");
   const [salvando, setSalvando]       = useState(false);
@@ -66,7 +69,7 @@ export default function Onboarding({ onConfirm, onAdmin }) {
     setSalvando(true);
     setErro("");
     try {
-      const res = await cadastrarAluno(nome.trim(), codigoEfetivo, precisaCodigo ? codigoAcesso : undefined);
+      const res = await cadastrarAluno(nome.trim(), codigoEfetivo, precisaCodigo ? codigoAcesso : undefined, sexo);
       localStorage.setItem("invite_code", codigoEfetivo);
       onConfirm(res);
     } catch (err) {
@@ -126,6 +129,13 @@ export default function Onboarding({ onConfirm, onAdmin }) {
               autoCapitalize="words"
             />
 
+            {/* Categoria: treino e ranking */}
+            <div className="onboarding-categoria">
+              <p className="onboarding-acesso-sub">Qual treino e ranking você segue?</p>
+              <Opcoes rotulo="Categoria" valor={sexo} onEscolher={setSexo}
+                opcoes={CATEGORIAS.map(c => ({ id: c.id, label: c.ranking }))} />
+            </div>
+
             {/* Código de acesso */}
             {inviteCode ? (
               <div className="onboarding-codigo-ok">
@@ -184,7 +194,7 @@ export default function Onboarding({ onConfirm, onAdmin }) {
             <button
               className="btn-publicar onboarding-btn"
               type="submit"
-              disabled={nome.trim().length < 2 || !codigoEfetivo || salvando || (precisaCodigo && codigoAcesso.length !== 6)}
+              disabled={nome.trim().length < 2 || !sexo || !codigoEfetivo || salvando || (precisaCodigo && codigoAcesso.length !== 6)}
             >
               {salvando ? "Entrando..." : "Entrar →"}
             </button>

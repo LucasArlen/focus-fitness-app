@@ -6,6 +6,10 @@ import { capitalizar } from "../utils/texto";
 import { Trophy, Clapperboard } from "lucide-react";
 import PageHeader from "../components/PageHeader";
 import { dataLocal } from "../utils/data";
+import Opcoes from "../components/Opcoes";
+import { CATEGORIAS, categoria } from "../utils/categorias";
+
+const PUBLICOS = [{ id: null, label: "Todos" }, ...CATEGORIAS.map(c => ({ id: c.id, label: c.plural }))];
 
 function fmtData(data) {
   const [a, m, d] = data.split("-");
@@ -15,17 +19,18 @@ function fmtData(data) {
 
 let nextId = 1000;
 const uid = () => ++nextId;
-const novoBloco = () => ({ id: uid(), nome: "", sugestao: false, linhas: [] });
+const novoBloco = () => ({ id: uid(), nome: "", sugestao: false, publico: null, linhas: [] });
 const novaLinha = () => ({ id: uid(), exercicio: "", serie: "", dropset: false, video_url: "" });
 
 function apiParaEstado(treino) {
   return {
     blocos: treino.blocos.map(b => ({
-      id: uid(), nome: b.nome, sugestao: b.sugestao,
+      id: uid(), nome: b.nome, sugestao: b.sugestao, publico: b.publico ?? null,
       linhas: b.linhas.map(l => ({ id: uid(), exercicio: l.exercicio, serie: l.serie, dropset: l.dropset, video_url: l.video_url || "" })),
     })),
     desafioNome: treino.desafio?.nome || "",
     desafioMenorMelhor: !!treino.desafio?.menor_melhor,
+    cargas: { M: treino.desafio?.carga_m || "", F: treino.desafio?.carga_f || "" },
   };
 }
 
@@ -34,6 +39,7 @@ export default function Admin({ onLogout, onVoltar }) {
   const [blocos, setBlocos]           = useState([novoBloco()]);
   const [desafioNome, setDesafioNome] = useState("");
   const [desafioMenorMelhor, setDesafioMenorMelhor] = useState(false);   // desafio de tempo
+  const [cargas, setCargas]           = useState({ M: "", F: "" });       // carga do desafio por categoria
   const [banco, setBanco]             = useState([]);
   const [salvando, setSalvando]       = useState(false);
   const [msg, setMsg]                 = useState(null);
@@ -45,9 +51,9 @@ export default function Admin({ onLogout, onVoltar }) {
   const pickerRef = useRef(null);
 
   function carregarData(data) {
-    setBlocos([novoBloco()]); setDesafioNome(""); setTemTreino(false); setMsg(null);
+    setBlocos([novoBloco()]); setDesafioNome(""); setCargas({ M: "", F: "" }); setTemTreino(false); setMsg(null);
     getTreinoPorData(data)
-      .then(t => { const { blocos: b, desafioNome: d, desafioMenorMelhor: mm } = apiParaEstado(t); setBlocos(b); setDesafioNome(d); setDesafioMenorMelhor(mm); setTemTreino(true); })
+      .then(t => { const { blocos: b, desafioNome: d, desafioMenorMelhor: mm, cargas: c } = apiParaEstado(t); setCargas(c); setBlocos(b); setDesafioNome(d); setDesafioMenorMelhor(mm); setTemTreino(true); })
       .catch(() => {});
   }
 
@@ -62,6 +68,10 @@ export default function Admin({ onLogout, onVoltar }) {
   const addBloco    = () => setBlocos(p => [...p, novoBloco()]);
   const removeBloco = id => setBlocos(p => p.filter(b => b.id !== id));
   const updateBloco = (id, campo, val) => setBlocos(p => p.map(b => b.id === id ? { ...b, [campo]: val } : b));
+  // copia para a outra categoria, logo abaixo, para mudar só o que for diferente
+  const duplicarBloco = id => setBlocos(p => p.flatMap(b => b.id !== id ? [b] : [b, {
+    ...b, id: uid(), publico: b.publico === "M" ? "F" : "M", linhas: b.linhas.map(l => ({ ...l, id: uid() })),
+  }]));
   const moverBloco  = (id, dir) => setBlocos(p => {
     const idx = p.findIndex(b => b.id === id), arr = [...p], alvo = idx + dir;
     if (alvo < 0 || alvo >= arr.length) return p;
@@ -92,7 +102,8 @@ export default function Admin({ onLogout, onVoltar }) {
     setPickerAberto(false);
     try {
       const treino = await getTreino(id);
-      const { blocos: b, desafioNome: d, desafioMenorMelhor: mm } = apiParaEstado(treino);
+      const { blocos: b, desafioNome: d, desafioMenorMelhor: mm, cargas: c } = apiParaEstado(treino);
+      setCargas(c);
       setDesafioMenorMelhor(mm);
       setBlocos(b); setDesafioNome(d);
       setMsg({ tipo: "ok", texto: "Treino carregado. Edite e publique." });
@@ -107,7 +118,7 @@ export default function Admin({ onLogout, onVoltar }) {
     try {
       await postTreino({
         blocos: blocosValidos.map(b => ({
-          nome: b.nome.trim(), sugestao: b.sugestao,
+          nome: b.nome.trim(), sugestao: b.sugestao, publico: b.publico,
           linhas: b.linhas.filter(l => l.exercicio.trim()).map(l => ({
             exercicio: l.exercicio.trim(), serie: l.serie.trim(), dropset: l.dropset,
             video_url: l.video_url?.trim() || null,
@@ -115,6 +126,8 @@ export default function Admin({ onLogout, onVoltar }) {
         })),
         desafio_nome: desafioNome.trim(),
         desafio_menor_melhor: desafioMenorMelhor,
+        desafio_carga_m: cargas.M.trim() || null,
+        desafio_carga_f: cargas.F.trim() || null,
         data: dataSel,
       });
       setTemTreino(true);
@@ -201,6 +214,16 @@ export default function Admin({ onLogout, onVoltar }) {
               </div>
             </div>
 
+            <div className="bloco-publico">
+              <Opcoes pequeno rotulo="Para quem é o bloco" valor={bloco.publico} opcoes={PUBLICOS}
+                onEscolher={v => updateBloco(bloco.id, "publico", v)} />
+              {bloco.publico && (
+                <button type="button" className="btn-duplicar-bloco" onClick={() => duplicarBloco(bloco.id)}>
+                  Copiar para {categoria(bloco.publico === "M" ? "F" : "M").plural.toLowerCase()}
+                </button>
+              )}
+            </div>
+
             <label className="toggle-sugestao">
               <input type="checkbox" checked={bloco.sugestao}
                 onChange={e => updateBloco(bloco.id, "sugestao", e.target.checked)} />
@@ -258,6 +281,16 @@ export default function Admin({ onLogout, onVoltar }) {
                 <input type="checkbox" checked={desafioMenorMelhor} onChange={e => setDesafioMenorMelhor(e.target.checked)} />
                 <span><strong>Desafio de tempo</strong> — menor tempo vence (lance como 3:45). Não entra na soma de reps do ranking do mês.</span>
               </label>
+            )}
+            {desafioNome.trim() && (
+              <div className="desafio-cargas">
+                {CATEGORIAS.map(c => (
+                  <label key={c.id}>Carga {c.plural.toLowerCase()}
+                    <input className="input-desafio" placeholder="Opcional" maxLength={30}
+                      value={cargas[c.id]} onChange={e => setCargas(v => ({ ...v, [c.id]: e.target.value }))} />
+                  </label>
+                ))}
+              </div>
             )}
             <p className="desafio-hint">Pontuações são lançadas na aba Desafio após publicar.</p>
           </div>

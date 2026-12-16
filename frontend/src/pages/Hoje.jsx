@@ -10,6 +10,8 @@ import { capitalizar } from "../utils/texto";
 import Icone from "../components/Icone";
 import { STATUS_ICONE } from "../utils/icones";
 import PageHeader from "../components/PageHeader";
+import Opcoes from "../components/Opcoes";
+import { blocosPara, categoria, CATEGORIAS, temSeparacao, textoCarga } from "../utils/categorias";
 
 const STATUS_CFG = {
   fechado:   { label: "Academia fechada", cor: "var(--danger)",  bg: "color-mix(in srgb, var(--danger) 7%, transparent)",  borda: "color-mix(in srgb, var(--danger) 25%, transparent)" },
@@ -122,10 +124,12 @@ function PresencasHoje() {
   );
 }
 
-export default function Hoje({ nomeAluno, onLogoStart, onLogoEnd, onVerDesafio }) {
+export default function Hoje({ sexo, onLogoStart, onLogoEnd, onVerDesafio }) {
   const [treino,        setTreino]        = useState(null);
   const [estado,        setEstado]        = useState("carregando");
   const [treinoRelativo,setTreinoRelativo]= useState("hoje"); // "hoje" | "proximo" | "ultimo"
+  const [outra, setOutra] = useState(null);   // categoria aberta no botão; começa na do aluno
+  const vendo = outra ?? sexo ?? null;
   const academia = useStatusAcademia();
   const statusAcad = academia?.status;
 
@@ -204,15 +208,21 @@ export default function Hoje({ nomeAluno, onLogoStart, onLogoEnd, onVerDesafio }
             )}
             {treinoRelativo === "hoje" && <PresencasHoje />}
 
-            {treino.blocos.map(bloco =>
-              bloco.sugestao
-                ? <SugestaoCard key={bloco.id} bloco={bloco} />
-                : <BlocoCard key={bloco.id} bloco={bloco} />
+            {temSeparacao(treino.blocos) && (
+              <Opcoes rotulo="Treino de" valor={vendo} onEscolher={setOutra}
+                opcoes={CATEGORIAS.map(c => ({ id: c.id, label: c.plural }))} />
             )}
+            {blocosPara(treino.blocos, vendo).map(bloco => {
+              const Card = bloco.sugestao ? SugestaoCard : BlocoCard;
+              return <Card key={bloco.id} bloco={bloco} etiqueta={vendo ? null : categoria(bloco.publico)?.plural} />;
+            })}
             {treino.desafio && (
               <button className="desafio-teaser" onClick={onVerDesafio}>
                 <span className="desafio-teaser-icon"><Trophy size="1em" aria-hidden="true" /></span>
-                <span className="desafio-teaser-nome">{treino.desafio.nome}</span>
+                <span className="desafio-teaser-nome">
+                  {treino.desafio.nome}
+                  {textoCarga(treino.desafio, sexo) && <span className="desafio-carga">{textoCarga(treino.desafio, sexo)}</span>}
+                </span>
                 <span className="desafio-teaser-cta">
                   {treino.desafio.pontuacoes?.length > 0 ? "Ver ranking →" : "Ver desafio →"}
                 </span>
