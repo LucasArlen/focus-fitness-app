@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getTreinoHoje, getTreinoUltimo } from "../api/treino";
+import { getTreinoAmanha, getTreinoHoje, getTreinoUltimo } from "../api/treino";
 import useStatusAcademia from "../utils/useStatusAcademia";
 import { getPresencas } from "../api/presenca";
 import BlocoCard from "../components/BlocoCard";
@@ -7,6 +7,7 @@ import SugestaoCard from "../components/SugestaoCard";
 import { getVapidKey, subscribePush, urlBase64ToUint8Array } from "../api/push";
 import { Bell, Users, Hourglass, Coffee, CalendarDays, ChevronDown, ChevronRight, Trophy, WifiOff, X } from "lucide-react";
 import { capitalizar } from "../utils/texto";
+import { dataDaquiA } from "../utils/data";
 import Icone from "../components/Icone";
 import { STATUS_ICONE } from "../utils/icones";
 import PageHeader from "../components/PageHeader";
@@ -126,8 +127,9 @@ function PresencasHoje() {
   );
 }
 
-export default function Hoje({ sexo, onLogoStart, onLogoEnd, onVerDesafio }) {
-  const [treino,        setTreino]        = useState(null);
+export default function Hoje({ sexo, dia, onEscolherDia, onLogoStart, onLogoEnd, onVerDesafio }) {
+  const [treinoDoDia,   setTreino]        = useState(null);
+  const [amanha,        setAmanha]        = useState(null);   // treino de amanhã, se já saiu
   const [estado,        setEstado]        = useState("carregando");
   const [treinoRelativo,setTreinoRelativo]= useState("hoje"); // "hoje" | "proximo" | "ultimo"
   // Dia com dois treinos: abre no ranking do aluno ou no que ele viu da última vez neste celular.
@@ -160,8 +162,16 @@ export default function Hoje({ sexo, onLogoStart, onLogoEnd, onVerDesafio }) {
           })
           .catch(err => setEstado(err.status === 404 ? "vazio" : "erro"));
       });
+    getTreinoAmanha()
+      .then(t => setAmanha(t?.data === dataDaquiA(1) ? t : null))   // a cópia sem internet pode ser de ontem
+      .catch(() => {});
   }, []);
 
+  // Sem treino hoje, o próximo já aparece sozinho; a escolha só existe com os dois dias publicados.
+  const doisDias  = treinoRelativo === "hoje" && !!treinoDoDia && !!amanha;
+  const verAmanha = doisDias && dia === amanha.data;
+  const treino    = verAmanha ? amanha : treinoDoDia;
+  const ehDeHoje  = treinoRelativo === "hoje" && !verAmanha;
   const separado = temSeparacao(treino?.blocos);
   const cfg = statusAcad ? STATUS_CFG[statusAcad] : null;
 
@@ -222,11 +232,16 @@ export default function Hoje({ sexo, onLogoStart, onLogoEnd, onVerDesafio }) {
                 <span>Sem treino hoje. Este é o último: <strong>{formatarData(treino.data)}</strong></span>
               </div>
             )}
-            {treinoRelativo === "hoje" && <PresencasHoje />}
+            {doisDias && (
+              <Opcoes rotulo="Dia do treino" valor={verAmanha ? "amanha" : "hoje"}
+                onEscolher={d => onEscolherDia(d === "amanha" ? amanha.data : null)}
+                opcoes={[{ id: "hoje", label: "Hoje" }, { id: "amanha", label: "Amanhã" }]} />
+            )}
+            {ehDeHoje && <PresencasHoje />}
 
             {separado && (
               <div className="escolher-treino">
-                {!escolhido && <p className="escolher-treino-titulo">{treinoRelativo === "hoje" ? "Hoje são" : "Neste dia são"} dois treinos. Qual é o seu?</p>}
+                {!escolhido && <p className="escolher-treino-titulo">{verAmanha ? "Amanhã são" : ehDeHoje ? "Hoje são" : "Neste dia são"} dois treinos. Qual é o seu?</p>}
                 <Opcoes rotulo="Treino de" valor={escolhido} onEscolher={escolherTreino}
                   opcoes={CATEGORIAS.map(c => ({ id: c.id, label: c.plural }))} />
               </div>
@@ -237,15 +252,17 @@ export default function Hoje({ sexo, onLogoStart, onLogoEnd, onVerDesafio }) {
                 : <BlocoCard key={bloco.id} bloco={bloco} />
             )}
             {treino.desafio && (
-              <button className="desafio-teaser" onClick={onVerDesafio}>
+              <button className="desafio-teaser" onClick={onVerDesafio} disabled={!ehDeHoje}>
                 <span className="desafio-teaser-icon"><Trophy size="1em" aria-hidden="true" /></span>
                 <span className="desafio-teaser-nome">
                   {treino.desafio.nome}
                   {textoCarga(treino.desafio, sexo) && <span className="desafio-carga">{textoCarga(treino.desafio, sexo)}</span>}
                 </span>
-                <span className="desafio-teaser-cta">
-                  {treino.desafio.pontuacoes?.length > 0 ? "Ver ranking" : "Ver desafio"} <ChevronRight size={16} aria-hidden="true" />
-                </span>
+                {ehDeHoje && (      // a tela Desafio é sempre a do dia
+                  <span className="desafio-teaser-cta">
+                    {treino.desafio.pontuacoes?.length > 0 ? "Ver ranking" : "Ver desafio"} <ChevronRight size={16} aria-hidden="true" />
+                  </span>
+                )}
               </button>
             )}
           </>

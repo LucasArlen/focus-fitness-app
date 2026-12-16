@@ -8,6 +8,8 @@ Regras:
 - pontuação lançada no Modo Aula NÃO notifica ninguém (virava spam);
   o resultado vai quando o ranking fecha, pessoal para quem participou.
 """
+import datetime
+
 from categorias import RANKING, carga_de, por_categoria, vale_para
 from models import Aluno
 from routers.push import enviar
@@ -65,8 +67,14 @@ def _texto_treino(treino, sexo):
 @_seguro
 def treino_publicado(db, treino):
     """Cada aluno recebe os blocos e a carga da categoria dele, se o treino tiver diferença."""
-    dia = "de hoje" if treino.data == hoje() else f"de {DIAS[treino.data.weekday()]}"
-    titulo, opcoes = f"Treino {dia}", {"tag": "treino", "url": "/?tela=treino"}
+    semana = DIAS[treino.data.weekday()]
+    if treino.data == hoje() + datetime.timedelta(days=1):
+        # o dia da semana evita confusão se a pessoa só vir a notificação na manhã seguinte
+        titulo = f"Treino de amanhã, {semana}, já disponível"
+        opcoes = {"tag": "treino-amanha", "url": f"/?tela=treino&dia={treino.data.isoformat()}"}
+    else:
+        titulo = "Treino de hoje" if treino.data == hoje() else f"Treino de {semana}"
+        opcoes = {"tag": "treino", "url": "/?tela=treino"}
     geral = _texto_treino(treino, None)
     avisados = set()
     for sexo in ("M", "F"):

@@ -130,6 +130,13 @@ def get_treino_hoje(db: Session = Depends(get_db)):
     return treino
 
 
+@router.get("/treino/amanha", response_model=TreinoOut | None)
+def get_treino_amanha(db: Session = Depends(get_db)):
+    """Treino já publicado para amanhã, ou null (não é erro: é o caso mais comum)."""
+    amanha = hoje_academia() + datetime.timedelta(days=1)
+    return db.query(Treino).filter(Treino.data == amanha, Treino.publicado.is_(True)).first()
+
+
 @router.get("/treino/{treino_id}", response_model=TreinoOut)
 def get_treino(treino_id: int, db: Session = Depends(get_db)):
     treino = db.get(Treino, treino_id)
@@ -221,8 +228,9 @@ def create_treino(body: TreinoIn, db: Session = Depends(get_db), _=Depends(requi
     db.commit()
     db.refresh(treino)
 
-    # Push só quando o treino de hoje é publicado pela primeira vez (não a cada edição)
-    if novo and data_treino == hoje:
+    # Push só na primeira publicação (não a cada edição) e só de hoje ou amanhã:
+    # quem monta a semana inteira de uma vez não dispara uma notificação por dia
+    if novo and data_treino in (hoje, hoje + datetime.timedelta(days=1)):
         import notificacoes
         notificacoes.treino_publicado(db, treino)
 

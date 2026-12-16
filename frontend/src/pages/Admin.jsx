@@ -5,7 +5,7 @@ import { getBanco } from "../api/banco";
 import { capitalizar } from "../utils/texto";
 import { ArrowDown, ArrowUp, Check, Clapperboard, History, Plus, Trophy, X } from "lucide-react";
 import PageHeader from "../components/PageHeader";
-import { dataLocal } from "../utils/data";
+import { dataDaquiA, dataLocal } from "../utils/data";
 import Opcoes from "../components/Opcoes";
 import { CATEGORIAS, categoria, temSeparacao } from "../utils/categorias";
 
@@ -188,7 +188,7 @@ export default function Admin({ dataInicial, onLogout, onVoltar }) {
       const ehHoje = dataSel === hoje;
       setMsg({ tipo: "ok", texto: temTreino
         ? (ehHoje ? "Treino de hoje atualizado!" : "Treino atualizado!")
-        : (ehHoje ? "Treino publicado! Alunos já podem ver." : `Treino de ${fmtData(dataSel)} agendado!`) });
+        : (ehHoje ? "Treino publicado! Alunos já podem ver." : dataSel === dataDaquiA(1) ? "Treino de amanhã publicado! Alunos já podem ver." : `Treino de ${fmtData(dataSel)} agendado!`) });
       getBanco().then(b => setBanco(b.map(e => e.nome))).catch(() => {});
     } catch (err) {
       setMsg({ tipo: "erro", texto: err.message });

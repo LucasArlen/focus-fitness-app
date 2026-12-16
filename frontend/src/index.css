@@ -4101,3 +4101,4 @@ button.inicio-card:disabled { cursor: default; }
 .perfil-foto-dica button { min-height: 40px; padding: 0 8px; background: none; border: none; font: inherit; font-weight: 600; color: var(--text-2); text-decoration: underline; cursor: pointer; }
 .perfil-notif-sub { line-height: 1.4; }
 .perfil-danger-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.desafio-teaser:disabled { cursor: default; }

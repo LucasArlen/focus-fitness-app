@@ -171,6 +171,32 @@ def test_treino_publicado_diz_o_que_tem(client, admin, servico):
     cel.sair()
 
 
+def test_treino_publicado_na_vespera(client, admin, servico, monkeypatch):
+    import datetime
+    import notificacoes
+    import routers.treino
+    hoje = datetime.date(2031, 3, 5)                  # quarta-feira, longe dos dias dos outros testes
+    monkeypatch.setattr(routers.treino, "hoje_academia", lambda: hoje)
+    monkeypatch.setattr(notificacoes, "hoje", lambda: hoje)
+    limpar()
+    cel = Celular(client, servico, "vespera")
+    publicar = lambda dia: client.post("/api/treino", headers=admin, json={
+        "data": dia, "desafio_nome": "Max burpees",
+        "blocos": [{"nome": "Força", "linhas": [{"exercicio": "Supino", "serie": "3x 10"}]}]})
+
+    assert client.get("/api/treino/amanha").json() is None
+    publicar("2031-03-07")                            # depois de amanhã: não avisa
+    assert _msgs(cel) == []
+    publicar("2031-03-06")
+    publicar("2031-03-06")                            # editar não avisa de novo
+    [msg] = _msgs(cel)
+    assert msg["title"] == "Treino de amanhã, quinta, já disponível"
+    assert msg["body"] == "Força · Desafio: Max burpees"
+    assert msg["url"] == "/?tela=treino&dia=2031-03-06"
+    assert client.get("/api/treino/amanha").json()["data"] == "2031-03-06"
+    cel.sair()
+
+
 def test_pontuacao_nao_notifica_e_ranking_e_pessoal(client, admin, servico, treino_hoje, novo_aluno):
     limpar()
     nome_a, h_a = novo_aluno("Ana Push")

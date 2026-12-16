@@ -14,7 +14,7 @@ const ESPERA_REDE_MS = 4000;
 
 // telas do aluno que podem ser lidas sem internet
 const API_OFFLINE = [
-  /^\/api\/treino\/(hoje|ultimo|historico)$/,
+  /^\/api\/treino\/(hoje|amanha|ultimo|historico)$/,
   /^\/api\/treino\/\d+$/,
   /^\/api\/desafio\/hoje$/,
   /^\/api\/ranking\//,

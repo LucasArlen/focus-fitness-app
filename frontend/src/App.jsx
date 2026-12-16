@@ -84,6 +84,9 @@ function useTema() {
   return { claro, toggle };
 }
 
+// Dia do treino pedido pela notificação (?dia=AAAA-MM-DD), lido antes de limpar a URL.
+const DIA_DA_NOTIFICACAO = new URLSearchParams(window.location.search).get("dia");
+
 // Tela pedida pela notificação (?tela=treino|desafio|avisos): abre nela e limpa a URL.
 const TELAS_DA_NOTIFICACAO = ["treino", "desafio", "avisos", "inicio"];
 function telaDaUrl() {
@@ -91,6 +94,7 @@ function telaDaUrl() {
   const tela = params.get("tela");
   if (!tela) return null;
   params.delete("tela");
+  params.delete("dia");
   window.history.replaceState({}, "", window.location.pathname + (params.toString() ? "?" + params : ""));
   return TELAS_DA_NOTIFICACAO.includes(tela) ? tela : null;
 }
@@ -102,6 +106,7 @@ export default function App() {
     if (tela && !(admin && tela === "treino")) return tela;   // admin não tem aba Treino
     return admin ? "admin" : "inicio";
   });
+  const [diaTreino, setDiaTreino] = useState(DIA_DA_NOTIFICACAO);   // treino aberto: o de amanhã, ou null = hoje
   const [lancamento, setLancamento] = useState(null);
   const [adminView, setAdminView] = useState("dashboard");
   const [dataEditor, setDataEditor] = useState(null);   // dia tocado no calendário do Painel; null = hoje
@@ -247,7 +252,7 @@ export default function App() {
         />
       )}
       {view === "treino"    && (
-        <Hoje key={versao} sexo={isAdmin ? null : sexo} onLogoStart={logoStart} onLogoEnd={logoEnd} onVerDesafio={() => setView("desafio")} />
+        <Hoje key={versao} dia={diaTreino} onEscolherDia={setDiaTreino} sexo={isAdmin ? null : sexo} onLogoStart={logoStart} onLogoEnd={logoEnd} onVerDesafio={() => setView("desafio")} />
       )}
       {view === "admin"     && !isAdmin && <Login onLogin={onLogin} lancamento={lancamento} />}
       {view === "admin"     && isAdmin  && adminView === "dashboard" && (
