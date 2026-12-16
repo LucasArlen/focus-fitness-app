@@ -172,6 +172,10 @@ export default function Hoje({ sexo, dia, onEscolherDia, onLogoStart, onLogoEnd,
   const verAmanha = doisDias && dia === amanha.data;
   const treino    = verAmanha ? amanha : treinoDoDia;
   const ehDeHoje  = treinoRelativo === "hoje" && !verAmanha;
+  function abrirDia(data) {        // null = hoje
+    onEscolherDia(data);
+    window.scrollTo(0, 0);
+  }
   const separado = temSeparacao(treino?.blocos);
   const cfg = statusAcad ? STATUS_CFG[statusAcad] : null;
 
@@ -179,7 +183,8 @@ export default function Hoje({ sexo, dia, onEscolherDia, onLogoStart, onLogoEnd,
     <div className="page">
       <PageHeader
         titulo="Treino"
-        sub={treino && treinoRelativo === "hoje" ? formatarData(treino.data) : undefined}
+        sub={treino && treinoRelativo === "hoje" ? (verAmanha ? "Amanhã · " : "") + formatarData(treino.data) : undefined}
+        onVoltar={verAmanha ? () => abrirDia(null) : undefined} voltarLabel="Treino de hoje"
         onLogoStart={onLogoStart} onLogoEnd={onLogoEnd}
       />
 
@@ -232,11 +237,6 @@ export default function Hoje({ sexo, dia, onEscolherDia, onLogoStart, onLogoEnd,
                 <span>Sem treino hoje. Este é o último: <strong>{formatarData(treino.data)}</strong></span>
               </div>
             )}
-            {doisDias && (
-              <Opcoes rotulo="Dia do treino" valor={verAmanha ? "amanha" : "hoje"}
-                onEscolher={d => onEscolherDia(d === "amanha" ? amanha.data : null)}
-                opcoes={[{ id: "hoje", label: "Hoje" }, { id: "amanha", label: "Amanhã" }]} />
-            )}
             {ehDeHoje && <PresencasHoje />}
 
             {separado && (
@@ -263,6 +263,11 @@ export default function Hoje({ sexo, dia, onEscolherDia, onLogoStart, onLogoEnd,
                     {treino.desafio.pontuacoes?.length > 0 ? "Ver ranking" : "Ver desafio"} <ChevronRight size={16} aria-hidden="true" />
                   </span>
                 )}
+              </button>
+            )}
+            {doisDias && !verAmanha && (
+              <button type="button" className="ver-amanha" onClick={() => abrirDia(amanha.data)}>
+                Ver treino de amanhã <ChevronRight size={16} aria-hidden="true" />
               </button>
             )}
           </>

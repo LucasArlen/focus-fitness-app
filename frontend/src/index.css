@@ -4102,3 +4102,4 @@ button.inicio-card:disabled { cursor: default; }
 .perfil-notif-sub { line-height: 1.4; }
 .perfil-danger-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .desafio-teaser:disabled { cursor: default; }
+.ver-amanha { display: inline-flex; align-items: center; align-self: center; gap: 2px; min-height: 44px; padding: 0 16px; background: none; border: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--text-2); cursor: pointer; }
