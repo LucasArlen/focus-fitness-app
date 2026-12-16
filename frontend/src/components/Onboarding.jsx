@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { cadastrarAluno } from "../api/aluno";
 import QrScanner from "./QrScanner";
+import InstallBanner from "./InstallBanner";
 import { CircleCheck, QrCode } from "lucide-react";
 
 /** Lê ?c= da URL e limpa o parâmetro sem recarregar a página. */
@@ -112,6 +113,8 @@ export default function Onboarding({ onConfirm, onAdmin }) {
           <h1 className="onboarding-titulo">Entrar no app</h1>
           <p className="onboarding-sub">Treino do dia, desafios e avisos da academia.</p>
         </header>
+
+        <InstallBanner entrada />
 
         <form className="onboarding-form" onSubmit={handleSubmit}>
           <label className="campo">

@@ -1,98 +1,51 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Share, Smartphone, X } from "lucide-react";
+import { INSTALADO, IOS, instalar, usePodeInstalar } from "../utils/instalacao";
 
-const DISMISSED_KEY = "install_banner_dismissed";
+const FECHADO = "instalar_fechado";   // sessionStorage: volta na próxima vez que abrir
 
-function jaDismissed() {
-  return !!localStorage.getItem(DISMISSED_KEY);
-}
-function dismiss() {
-  localStorage.setItem(DISMISSED_KEY, "1");
-}
+/**
+ * Barra "Instale o app": fica acima do menu, em todas as abas, até a pessoa instalar.
+ * `entrada`: na tela de entrar, só no iPhone. Lá o app instalado não aproveita o login
+ * feito no Safari, então é melhor instalar antes de entrar.
+ */
+export default function InstallBanner({ entrada = false }) {
+  const podeInstalar = usePodeInstalar();
+  const [fechado, setFechado] = useState(() => !!sessionStorage.getItem(FECHADO));
+  const [passos, setPassos]   = useState(false);
 
-const isStandalone =
-  window.matchMedia("(display-mode: standalone)").matches ||
-  navigator.standalone === true;
+  if (INSTALADO || fechado || (entrada ? !IOS : !IOS && !podeInstalar)) return null;
 
-const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-// Safari puro no iOS (sem Chrome, Firefox ou outros wrappers)
-const isIOSSafari =
-  isIOS &&
-  /safari/i.test(navigator.userAgent) &&
-  !/crios|fxios|opios|mercury/i.test(navigator.userAgent);
-
-export default function InstallBanner() {
-  // Android: guarda o evento beforeinstallprompt
-  const [promptEvt, setPromptEvt] = useState(null);
-  // iOS: mostra banner de instrução manual
-  const [mostrarIOS, setMostrarIOS] = useState(false);
-
-  useEffect(() => {
-    if (isStandalone || jaDismissed()) return;
-
-    if (isIOSSafari) {
-      // Pequeno delay para não aparecer logo na abertura
-      const t = setTimeout(() => setMostrarIOS(true), 3000);
-      return () => clearTimeout(t);
-    }
-
-    function handler(e) {
-      e.preventDefault();
-      setPromptEvt(e);
-    }
-    window.addEventListener("beforeinstallprompt", handler);
-    return () => window.removeEventListener("beforeinstallprompt", handler);
-  }, []);
-
-  // ── Android ─────────────────────────────────────────────────────
-  if (promptEvt) {
-    return (
-      <div className="install-banner">
-        <span className="install-banner-icon"><Smartphone size="1em" aria-hidden="true" /></span>
-        <span className="install-banner-texto">Instale o app na tela de início</span>
-        <button
-          className="install-banner-btn"
-          onClick={async () => {
-            promptEvt.prompt();
-            const { outcome } = await promptEvt.userChoice;
-            if (outcome === "accepted" || outcome === "dismissed") {
-              dismiss();
-              setPromptEvt(null);
-            }
-          }}
-        >
-          Instalar
-        </button>
-        <button
-          className="install-banner-fechar"
-          aria-label="Fechar"
-          onClick={() => { dismiss(); setPromptEvt(null); }}
-        >
-          <X size={18} aria-hidden="true" />
-        </button>
-      </div>
-    );
+  function fechar() {
+    sessionStorage.setItem(FECHADO, "1");
+    setFechado(true);
   }
 
-  // ── iOS Safari ──────────────────────────────────────────────────
-  if (mostrarIOS) {
-    return (
-      <div className="install-banner install-banner-ios">
-        <span className="install-banner-icon"><Smartphone size="1em" aria-hidden="true" /></span>
-        <div className="install-banner-ios-texto">
-          <span>Instale o app:</span>
-          <span>toque em <Share size={15} aria-label="Compartilhar" style={{ verticalAlign: "-2px" }} /> e depois em <strong>Adicionar à Tela de Início</strong>.</span>
-        </div>
-        <button
-          className="install-banner-fechar"
-          aria-label="Fechar"
-          onClick={() => { dismiss(); setMostrarIOS(false); }}
-        >
-          <X size={18} aria-hidden="true" />
+  return (
+    <aside className={`install-banner ${entrada ? "" : "fixo"}`} aria-label="Instalar o app">
+      <div className="install-banner-linha">
+        <span className="install-banner-icon"><Smartphone size={20} aria-hidden="true" /></span>
+        <span className="install-banner-texto">{entrada ? "Instale o app antes de entrar" : "Instale o app no celular"}</span>
+        <button type="button" className="install-banner-btn"
+          aria-expanded={IOS ? passos : undefined}
+          onClick={IOS ? () => setPassos(v => !v) : instalar}>
+          {IOS ? "Como instalar" : "Instalar"}
         </button>
+        {!entrada && (
+          <button type="button" className="install-banner-fechar" aria-label="Fechar por agora" onClick={fechar}>
+            <X size={18} aria-hidden="true" />
+          </button>
+        )}
       </div>
-    );
-  }
-
-  return null;
+      {IOS && passos && (
+        <ol className="install-banner-passos">
+          <li>No Safari, toque em <Share size={15} aria-hidden="true" /> <strong>Compartilhar</strong>. Se não aparecer, toque antes em <strong>•••</strong>.</li>
+          <li>Escolha <strong>Adicionar à Tela de Início</strong>.</li>
+          <li>{entrada
+            ? "Abra pelo ícone novo e entre com o código da academia."
+            : <>Abra pelo ícone novo e entre de novo. O código de acesso você gera aqui, em <strong>Perfil</strong>.</>}</li>
+        </ol>
+      )}
+    </aside>
+  );
 }

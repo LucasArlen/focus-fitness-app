@@ -19,6 +19,7 @@ import { cadastrarAluno, getPerfil, renovarToken } from "./api/aluno";
 import { ADMIN_SESSAO_EXPIRADA, SESSAO_EXPIRADA } from "./api/client";
 import { sincronizarPush } from "./api/push";
 import AvisoConexao from "./components/AvisoConexao";
+import InstallBanner from "./components/InstallBanner";
 import { Sun, Moon } from "lucide-react";
 
 const IconInicio = () => (
@@ -306,6 +307,7 @@ export default function App() {
       )}
 
       <AvisoConexao />
+      {!isAdmin && view !== "admin" && <InstallBanner />}
 
       <button className="tema-toggle" onClick={toggleTema} title="Alternar tema">
         {claro ? <Moon size={18} /> : <Sun size={18} />}

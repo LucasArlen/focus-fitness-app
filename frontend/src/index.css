@@ -2801,51 +2801,64 @@ html.tema-claro .bottom-nav {
 
 .notif-banner-fechar:hover { color: var(--text-2); }
 
-/* ── Banner de instalação PWA ── */
+/* ── Barra "Instale o app" ── */
 .install-banner {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 11px 14px;
+  padding: 8px 8px 8px 14px;
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--accent);
   border-radius: var(--radius);
-  animation: pop-in 0.2s ease;
-  margin: 0 16px;
 }
-.install-banner-ios { align-items: flex-start; }
-.install-banner-icon { font-size: 20px; flex-shrink: 0; }
-.install-banner-texto { flex: 1; font-size: 13px; color: var(--text-1); }
-.install-banner-ios-texto {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: 13px;
-  color: var(--text-1);
-  line-height: 1.4;
+.install-banner.fixo {
+  position: fixed;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 28px);
+  max-width: 452px;
+  box-shadow: var(--shadow-nav);
+  z-index: 19;
 }
+/* o fim da página continua alcançável com a barra aberta */
+body:has(.install-banner.fixo) .feed { padding-bottom: calc(184px + env(safe-area-inset-bottom)); }
+.install-banner-linha { display: flex; align-items: center; gap: 10px; }
+.install-banner-icon { display: inline-flex; color: var(--accent); flex-shrink: 0; }
+.install-banner-texto { flex: 1; font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--text); }
 .install-banner-btn {
+  min-height: 44px;
+  padding: 0 16px;
   background: var(--accent-fill);
   color: #000;
   border: none;
-  border-radius: 6px;
-  padding: 6px 14px;
-  font-size: 13px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
   flex-shrink: 0;
 }
 .install-banner-fechar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -8px;
+  padding: 0;
   background: none;
   border: none;
-  color: var(--text-3);
-  font-size: 14px;
+  color: var(--text-2);
   cursor: pointer;
-  padding: 4px;
   flex-shrink: 0;
-  line-height: 1;
 }
+.install-banner-passos {
+  margin: 8px 8px 6px 0;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.install-banner-passos li + li { margin-top: 6px; }
+.install-banner-passos svg { vertical-align: -2px; }
 
 /* ══════════════════════════════════════════
    PÁGINA INÍCIO
@@ -3354,41 +3367,11 @@ html.tema-claro .bottom-nav {
 
 .perfil-danger-btn:active { background: rgba(255,82,82,0.06); }
 
-.perfil-install-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
 
-.perfil-install-icon { font-size: 26px; flex-shrink: 0; margin-top: 2px; }
 
-.perfil-install-texto { flex: 1; }
 
-.perfil-install-titulo {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text);
-  margin-bottom: 4px;
-}
 
-.perfil-install-sub {
-  font-size: 13px;
-  color: var(--text-2);
-  line-height: 1.5;
-}
 
-.perfil-install-btn {
-  flex-shrink: 0;
-  padding: 8px 16px;
-  background: var(--accent-fill);
-  border: none;
-  border-radius: var(--radius-sm);
-  color: #000;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  align-self: center;
-}
 
 /* ─────────────────────────────────────────────────────────────
    Avisos
@@ -4091,8 +4074,8 @@ button.inicio-card:disabled { cursor: default; }
 .reacao-pill { min-height: 32px; font: inherit; }
 .video-modal-fechar { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; margin: -10px -12px -10px 0; }
 .yt-overlay-icon { color: #fff; }
-.notif-banner-btn, .install-banner-btn { min-height: 40px; }
-.notif-banner-fechar, .install-banner-fechar { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; margin: -6px -10px -6px -4px; }
+.notif-banner-btn { min-height: 40px; }
+.notif-banner-fechar { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; margin: -6px -10px -6px -4px; }
 .perfil-avatar-wrap { padding: 0; border: none; background: none; border-radius: 50%; line-height: 0; }
 .perfil-avatar-edit { width: 32px; height: 32px; right: -4px; bottom: -2px; border: 3px solid var(--bg); }
 .perfil-hero-sub { font-size: 13px; color: var(--text-2); margin-top: -6px; }
