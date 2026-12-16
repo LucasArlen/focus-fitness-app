@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getTreinoHoje, getTreinoUltimo } from "../api/treino";
-import { getStatus } from "../api/academia";
+import useStatusAcademia from "../utils/useStatusAcademia";
 import { getPresencas } from "../api/presenca";
 import BlocoCard from "../components/BlocoCard";
 import SugestaoCard from "../components/SugestaoCard";
@@ -126,7 +126,8 @@ export default function Hoje({ nomeAluno, onLogoStart, onLogoEnd, onVerDesafio }
   const [treino,        setTreino]        = useState(null);
   const [estado,        setEstado]        = useState("carregando");
   const [treinoRelativo,setTreinoRelativo]= useState("hoje"); // "hoje" | "proximo" | "ultimo"
-  const [statusAcad,    setStatusAcad]    = useState(null);
+  const academia = useStatusAcademia();
+  const statusAcad = academia?.status;
 
   function dataHoje() {
     const d = new Date();
@@ -149,9 +150,6 @@ export default function Hoje({ nomeAluno, onLogoStart, onLogoEnd, onVerDesafio }
           })
           .catch(() => setEstado("vazio"));
       });
-    getStatus()
-      .then(s => { if (s.ativo) setStatusAcad(s.status); })
-      .catch(() => {});
   }, []);
 
   const cfg = statusAcad ? STATUS_CFG[statusAcad] : null;
@@ -170,7 +168,7 @@ export default function Hoje({ nomeAluno, onLogoStart, onLogoEnd, onVerDesafio }
             <span className="status-banner-emoji"><Icone de={STATUS_ICONE[statusAcad]} /></span>
             <div className="status-banner-texto">
               <span className="status-banner-label" style={{ color: cfg.cor }}>{cfg.label}</span>
-              <span className="status-banner-sub">Agora na academia</span>
+              <span className="status-banner-sub">Atualizado às {academia.hora}</span>
             </div>
           </div>
         )}

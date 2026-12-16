@@ -91,9 +91,11 @@ class RankingMensalItem(BaseModel):
 
 
 class StatusOut(BaseModel):
-    ativo: bool
+    ativo: bool                                        # ligado e ainda vigente
     status: str
-    model_config = {"from_attributes": True}
+    atualizado_em: Optional[datetime.datetime] = None  # com fuso
+    expira_em: Optional[datetime.datetime] = None      # depois disso o app esconde, mesmo sem internet
+    expirado: bool = False                             # o admin deixou ligado, mas passou do prazo
 
 
 class StatusIn(BaseModel):

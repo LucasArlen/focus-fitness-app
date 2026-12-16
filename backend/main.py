@@ -37,6 +37,10 @@ def _auto_migrate():
         cols_desafios = [row[1] for row in conn.execute(text("PRAGMA table_info(desafios)")).fetchall()]
         if "menor_melhor" not in cols_desafios:
             conn.execute(text("ALTER TABLE desafios ADD COLUMN menor_melhor BOOLEAN DEFAULT 0"))
+        # status da academia: quando foi informado (status velho sai do ar sozinho)
+        cols_status = [row[1] for row in conn.execute(text("PRAGMA table_info(academia_status)")).fetchall()]
+        if "atualizado_em" not in cols_status:
+            conn.execute(text("ALTER TABLE academia_status ADD COLUMN atualizado_em DATETIME"))
         # push: de qual aluno é cada celular inscrito (notificação pessoal)
         cols_push = [row[1] for row in conn.execute(text("PRAGMA table_info(push_subscriptions)")).fetchall()]
         if cols_push and "aluno_id" not in cols_push:

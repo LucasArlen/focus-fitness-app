@@ -104,6 +104,7 @@ class AcademiaStatus(Base):
     id      = Column(Integer, primary_key=True, default=1)
     ativo   = Column(Boolean, default=False)
     status  = Column(Text, default="fechado")  # fechado | vazio | tranquilo | cheio | lotado
+    atualizado_em = Column(DateTime, nullable=True)  # UTC; None = nunca informado
 
 
 class PushSubscription(Base):

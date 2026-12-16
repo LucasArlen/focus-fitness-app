@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { getTreinoHoje, getTreinoUltimo } from "../api/treino";
 import { getRankingMensal } from "../api/ranking";
 import { getAvisos } from "../api/aviso";
-import { getStatus } from "../api/academia";
+import useStatusAcademia from "../utils/useStatusAcademia";
 import { Dumbbell, Megaphone, Trophy, Calendar, Flame, ChevronRight } from "lucide-react";
 import { capitalizar } from "../utils/texto";
 import Icone from "../components/Icone";
@@ -35,7 +35,8 @@ export default function Inicio({ frequencia, nome, apelido, foto, onVerTreino, o
   const [treinoRelativo,setTreinoRelativo]= useState("hoje"); // "hoje" | "proximo" | "ultimo"
   const [ranking,       setRanking]      = useState([]);
   const [avisos,        setAvisos]       = useState([]);
-  const [acadStatus,    setAcadStatus]   = useState(null);
+  const academia = useStatusAcademia();
+  const acadStatus = academia?.status;
 
   const streak      = frequencia?.treinos_seguidos;
   const presencasMes = frequencia?.mes ?? "—";
@@ -69,10 +70,6 @@ export default function Inicio({ frequencia, nome, apelido, foto, onVerTreino, o
 
     getAvisos()
       .then(a => setAvisos(Array.isArray(a) ? a : []))
-      .catch(() => {});
-
-    getStatus()
-      .then(s => { if (s?.ativo && s.status !== "fechado") setAcadStatus(s.status); })
       .catch(() => {});
   }, []);
 
@@ -111,7 +108,8 @@ export default function Inicio({ frequencia, nome, apelido, foto, onVerTreino, o
         {acadStatus && STATUS_CFG[acadStatus] && (
           <div className="inicio-status-pill" style={{ color: STATUS_CFG[acadStatus].cor, borderColor: `color-mix(in srgb, ${STATUS_CFG[acadStatus].cor} 27%, transparent)` }}>
             <Icone de={STATUS_ICONE[acadStatus]} />
-            <span>Academia {STATUS_CFG[acadStatus].label} agora</span>
+            <span>Academia {STATUS_CFG[acadStatus].label}</span>
+            <span className="inicio-status-hora">às {academia.hora}</span>
           </div>
         )}
 

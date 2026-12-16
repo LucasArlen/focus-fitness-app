@@ -5,6 +5,7 @@ import { getDesafioHoje } from "../api/desafio";
 import { getChamada, marcarPresenca } from "../api/presenca";
 import { getStatus, putStatus } from "../api/academia";
 import { capitalizar } from "../utils/texto";
+import { horaCurta } from "../utils/data";
 import Icone from "../components/Icone";
 import { STATUS_ICONE } from "../utils/icones";
 import PageHeader from "../components/PageHeader";
@@ -249,6 +250,7 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
               </label>
             </div>
             {status.ativo ? (
+              <>
               <div className="status-opcoes-grid">
                 {STATUS_OPCOES.map(op => (
                   <button key={op.val}
@@ -260,9 +262,19 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
                   </button>
                 ))}
               </div>
+              {status.atualizado_em && (
+                <p className="status-prazo">
+                  Atualizado às {horaCurta(status.atualizado_em)}. {status.status === "fechado"
+                    ? "Fica no ar até o fim do dia."
+                    : `Sai do ar às ${horaCurta(status.expira_em)}; toque de novo para renovar.`}
+                </p>
+              )}
+              </>
             ) : (
               <p className="dash-vazio-hint" style={{ paddingBottom: 8, fontSize: 12 }}>
-                Ative para exibir aos alunos.
+                {status.expirado
+                  ? "Saiu do ar por falta de atualização. Ative para informar de novo."
+                  : "Ative para exibir aos alunos."}
               </p>
             )}
           </div>

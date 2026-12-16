@@ -20,3 +20,8 @@ export function dataDaquiA(dias, d = new Date()) {
   const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + dias);
   return dataLocal(x);
 }
+
+/** "18:40" a partir de uma data ISO. */
+export function horaCurta(iso) {
+  return new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
