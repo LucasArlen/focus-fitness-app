@@ -126,7 +126,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 20px 18px 16px;
+  padding: calc(20px + env(safe-area-inset-top)) 18px 16px;   /* iPhone instalado: abaixo do relógio */
   /* reserva espaço à direita para o botão de tema */
   padding-right: 56px;
   position: sticky;
@@ -136,6 +136,16 @@ body {
   -webkit-backdrop-filter: blur(16px);
   z-index: 10;
   border-bottom: 1px solid var(--border);
+}
+
+/* no iPhone instalado o relógio é sempre branco: no tema claro ele precisa de fundo escuro */
+html.tema-claro body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top);
+  background: #141414;
+  z-index: 150;
 }
 
 html.tema-claro .app-header {
@@ -453,11 +463,9 @@ html.tema-claro .app-header {
 
 .emoji-picker {
   display: flex;
-  gap: 5px;
-  padding: 10px 16px 12px;
+  gap: 2px;
+  padding: 0 calc(var(--card-pad) - 10px) 8px;
   animation: pop-in 0.15s ease;
-  background: var(--surface2);
-  border-top: 1px solid var(--border);
 }
 
 @keyframes pop-in {
@@ -465,88 +473,38 @@ html.tema-claro .app-header {
   to   { transform: scale(1);    opacity: 1; }
 }
 
-.reaction-bar {
-  display: flex;
-  gap: 6px;
-  padding: 10px 14px 12px;
-  border-top: 1px solid var(--border);
-  background: rgba(255,255,255,0.01);
-}
-
-.reaction-btn {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  background: var(--surface2);
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  padding: 5px 10px;
-  cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, transform 0.1s;
-  color: var(--text);
-}
-
-.reaction-btn:active { transform: scale(0.92); }
-
-.reaction-btn.ativo {
-  background: var(--accent-dim);
-  border-color: rgba(232,255,71,0.4);
-}
-
-.reaction-emoji { font-size: 16px; line-height: 1; }
-
-.reaction-count {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-2);
-  min-width: 12px;
-}
-
-.reaction-btn.ativo .reaction-count { color: var(--accent); }
-
 .emoji-btn {
-  background: var(--surface3);
-  border: 1px solid var(--border-hi);
-  border-radius: 50%;
-  width: 42px;
-  height: 42px;
-  font-size: 20px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.1s, border-color 0.15s;
+  width: 44px;
+  height: 40px;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 10px;
+  font-size: 18px;
   line-height: 1;
+  cursor: pointer;
 }
-
 .emoji-btn:active { transform: scale(0.88); }
-.emoji-btn.ativo  { border-color: var(--accent); background: var(--accent-dim); }
+.emoji-btn.ativo  { background: var(--accent-dim); }
 
-.reacoes-display {
+/* reações: uma linha pequena embaixo do exercício; tocar no exercício abre a escolha */
+.linha-nome { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.reacoes {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
-  padding: 0 16px 12px;
-}
-
-.reacao-pill {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  background: var(--surface2);
-  border: 1px solid var(--border-hi);
-  border-radius: 20px;
-  padding: 4px 10px 4px 7px;
+  gap: 2px 10px;
+  padding: 0;
+  background: none;
+  border: none;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--text-2);
+  text-align: left;
   cursor: pointer;
-  transition: border-color 0.12s, background 0.12s;
-  user-select: none;
 }
-
-.reacao-pill .emoji-val   { font-size: 16px; line-height: 1; }
-.reacao-pill .emoji-count { font-size: 12px; font-weight: 700; color: var(--text-2); }
-
-.reacao-pill.minha                   { border-color: var(--accent); background: var(--accent-dim); }
-.reacao-pill.minha .emoji-count      { color: var(--accent); }
+.reacoes .minha { color: var(--accent); }
 
 /* ─────────────────────────────────────────────────────────────
    Sugestão
@@ -4071,7 +4029,6 @@ button.inicio-card:disabled { cursor: default; }
 .hist-presenca.ausente { border: 1.5px dashed var(--border-hi); }
 .reacao-hint { background: none; border: none; padding: 12px; margin: -12px -12px -12px -6px; cursor: pointer; }
 .linha-video-btn { box-sizing: content-box; padding: 12px; margin: -12px -12px -12px -6px; }
-.reacao-pill { min-height: 32px; font: inherit; }
 .video-modal-fechar { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; margin: -10px -12px -10px 0; }
 .yt-overlay-icon { color: #fff; }
 .notif-banner-btn { min-height: 40px; }

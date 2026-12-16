@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { getReacoes, toggleReacao } from "../api/reacao";
 import { Clapperboard, ExternalLink, Pause, Play, SmilePlus, X } from "lucide-react";
 
 const EMOJIS = ["🔥", "💀", "❤️", "😅", "💪"];
@@ -149,7 +148,17 @@ function LinhaItem({ linha, reacao, onToggle }) {
     <>
       <li className="linha-item" onClick={() => setPickerAberto(v => !v)}>
         <div className="linha-row">
-          <span className="exercicio">{linha.exercicio}</span>
+          <div className="linha-nome">
+            <span className="exercicio">{linha.exercicio}</span>
+            {!semReacoes && (
+              <button type="button" className="reacoes" aria-expanded={pickerAberto}
+                aria-label={`Reações: ${pills.map(([e, n]) => `${e} ${n}`).join(", ")}. Toque para reagir`}>
+                {pills.map(([emoji, n]) => (
+                  <span key={emoji} className={meuEmoji === emoji ? "minha" : ""}>{emoji} {n}</span>
+                ))}
+              </button>
+            )}
+          </div>
           <div className="linha-right">
             {linha.dropset && (
               <span className="dropset-tag" title="Reduza o peso e continue sem pausa">Drop set</span>
@@ -170,28 +179,14 @@ function LinhaItem({ linha, reacao, onToggle }) {
           </div>
         </div>
 
-        {pills.length > 0 && (
-          <div className="reacoes-display" onClick={e => e.stopPropagation()}>
-            {pills.map(([emoji, count]) => (
-              <button type="button"
-                key={emoji}
-                aria-pressed={meuEmoji === emoji}
-                aria-label={`${emoji}, ${count}`}
-                className={`reacao-pill ${meuEmoji === emoji ? "minha" : ""}`}
-                onClick={() => onToggle(emoji)}
-              >
-                <span className="emoji-val">{emoji}</span>
-                <span className="emoji-count">{count}</span>
-              </button>
-            ))}
-          </div>
-        )}
-
         {pickerAberto && (
           <div className="emoji-picker" onClick={e => e.stopPropagation()}>
             {EMOJIS.map(emoji => (
               <button
+                type="button"
                 key={emoji}
+                aria-label={`Reagir com ${emoji}`}
+                aria-pressed={meuEmoji === emoji}
                 className={`emoji-btn ${meuEmoji === emoji ? "ativo" : ""}`}
                 onClick={() => { onToggle(emoji); setPickerAberto(false); }}
               >
@@ -214,36 +209,7 @@ function LinhaItem({ linha, reacao, onToggle }) {
 }
 
 // ── BlocoCard ────────────────────────────────────────────────────────────────
-export default function BlocoCard({ bloco }) {
-  const linhaIds = bloco.linhas.map(l => l.id);
-  const [reacoes, setReacoes] = useState({});
-
-  useEffect(() => {
-    if (linhaIds.length === 0) return;
-    getReacoes(linhaIds).then(setReacoes).catch(() => {});
-  }, [bloco.id]);
-
-  async function handleToggle(linhaId, emoji) {
-    const prev    = reacoes[String(linhaId)] || { contagens: {}, meu_emoji: null };
-    const novoMeu = prev.meu_emoji === emoji ? null : emoji;
-
-    setReacoes(r => {
-      const conts = { ...prev.contagens };
-      if (prev.meu_emoji) {
-        conts[prev.meu_emoji] = Math.max(0, (conts[prev.meu_emoji] || 1) - 1);
-        if (conts[prev.meu_emoji] === 0) delete conts[prev.meu_emoji];
-      }
-      if (novoMeu) conts[novoMeu] = (conts[novoMeu] || 0) + 1;
-      return { ...r, [String(linhaId)]: { contagens: conts, meu_emoji: novoMeu } };
-    });
-
-    try {
-      await toggleReacao(linhaId, emoji);
-    } catch {
-      getReacoes(linhaIds).then(setReacoes).catch(() => {});
-    }
-  }
-
+export default function BlocoCard({ bloco, reacoes, onReagir }) {
   return (
     <div className="bloco-card">
       <div className="bloco-header">
@@ -256,7 +222,7 @@ export default function BlocoCard({ bloco }) {
             key={linha.id}
             linha={linha}
             reacao={reacoes[String(linha.id)] || { contagens: {}, meu_emoji: null }}
-            onToggle={emoji => handleToggle(linha.id, emoji)}
+            onToggle={emoji => onReagir(linha.id, emoji)}
           />
         ))}
       </ul>

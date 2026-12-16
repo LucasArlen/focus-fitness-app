@@ -3,6 +3,7 @@ import { getTreinoAmanha, getTreinoHoje, getTreinoUltimo } from "../api/treino";
 import useStatusAcademia from "../utils/useStatusAcademia";
 import { getPresencas } from "../api/presenca";
 import BlocoCard from "../components/BlocoCard";
+import useReacoes from "../hooks/useReacoes";
 import SugestaoCard from "../components/SugestaoCard";
 import { getVapidKey, subscribePush, urlBase64ToUint8Array } from "../api/push";
 import { Bell, Users, Hourglass, Coffee, CalendarDays, ChevronDown, ChevronRight, Trophy, WifiOff, X } from "lucide-react";
@@ -177,6 +178,8 @@ export default function Hoje({ sexo, dia, onEscolherDia, onLogoStart, onLogoEnd,
     window.scrollTo(0, 0);
   }
   const separado = temSeparacao(treino?.blocos);
+  const blocos = !treino || (separado && !escolhido) ? [] : blocosPara(treino.blocos, separado ? escolhido : null);
+  const [reacoes, reagir] = useReacoes(blocos.filter(b => !b.sugestao).flatMap(b => b.linhas.map(l => l.id)));
   const cfg = statusAcad ? STATUS_CFG[statusAcad] : null;
 
   return (
@@ -246,10 +249,10 @@ export default function Hoje({ sexo, dia, onEscolherDia, onLogoStart, onLogoEnd,
                   opcoes={CATEGORIAS.map(c => ({ id: c.id, label: c.plural }))} />
               </div>
             )}
-            {(!separado || escolhido) && blocosPara(treino.blocos, separado ? escolhido : null).map(bloco =>
+            {blocos.map(bloco =>
               bloco.sugestao
                 ? <SugestaoCard key={bloco.id} bloco={bloco} />
-                : <BlocoCard key={bloco.id} bloco={bloco} />
+                : <BlocoCard key={bloco.id} bloco={bloco} reacoes={reacoes} onReagir={reagir} />
             )}
             {treino.desafio && (
               <button className="desafio-teaser" onClick={onVerDesafio} disabled={!ehDeHoje}>

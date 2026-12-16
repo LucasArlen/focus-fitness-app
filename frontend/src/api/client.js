@@ -49,7 +49,9 @@ function avisar(texto, tipo = "erro") {
 }
 const conexao = offline => window.dispatchEvent(new CustomEvent(ESTADO_CONEXAO, { detail: { offline } }));
 
+/** `silencioso`: busca automática em segundo plano. Não mostra avisos e recusa a cópia guardada (pode ser velha). */
 export async function apiFetch(path, options = {}, _retry = true) {
+  const { silencioso, ...opcoes } = options;
   const adminToken = localStorage.getItem("token");
   const token = adminToken || localStorage.getItem("aluno_token");
   const headers = { "Content-Type": "application/json", ...options.headers };
@@ -58,18 +60,18 @@ export async function apiFetch(path, options = {}, _retry = true) {
 
   let res;
   try {
-    res = await fetch(`${BASE}${path}`, { ...options, headers });
+    res = await fetch(`${BASE}${path}`, { ...opcoes, headers });
   } catch (e) {
     // sem internet (e sem cópia guardada, no caso de leitura)
-    if (leitura) conexao(true);
-    avisar(leitura ? "Sem conexão. Mostrando o que estiver salvo." : "Sem conexão. Tente de novo quando tiver sinal.");
+    if (leitura && !silencioso) conexao(true);
+    if (!silencioso) avisar(leitura ? "Sem conexão. Mostrando o que estiver salvo." : "Sem conexão. Tente de novo quando tiver sinal.");
     const erro = new Error("Sem conexão");
     erro.status = 0;
     erro.cause = e;
     throw erro;
   }
-  if (leitura) conexao(res.headers.get("X-Do-Cache") === "1");
-  if (res.status >= 500) avisar("O servidor teve um problema. Tente de novo em instantes.");
+  if (leitura && !silencioso) conexao(res.headers.get("X-Do-Cache") === "1");
+  if (res.status >= 500 && !silencioso) avisar("O servidor teve um problema. Tente de novo em instantes.");
 
   if (res.status === 401 && !adminToken && token && _retry && path !== "/admin/login") {
     if (await reloginSilencioso()) return apiFetch(path, options, false);
