@@ -3,6 +3,20 @@ import { Download, Link2, RotateCcw, Share2, TriangleAlert } from "lucide-react"
 import { criarQrConvite, TAMANHO_QR } from "../utils/qrConvite";
 import { getInvite, regenerarConvite } from "../api/invite";
 
+/** Mensagem pronta para o WhatsApp. O código vai junto porque o iPhone pede de novo depois de instalar. */
+const mensagemConvite = (url, codigo) => `*A Focus Fitness agora tem app!* 💪
+
+Treino do dia, desafios, ranking e avisos da academia no seu celular.
+
+Para entrar:
+1. Abra o link: ${url}
+2. Escreva seu nome e sobrenome e toque em Entrar
+3. Toque em Instalar no aviso que aparece (não precisa de loja)
+
+No iPhone, abra pelo Safari e instale antes de entrar. O app mostra como.
+
+Se pedir o convite, o código é *${codigo}*`;
+
 /** Convite de novos alunos: QR, código, compartilhar e gerar novo (aba Alunos do admin). */
 export default function ConviteCard() {
   const [convite, setConvite] = useState(null);
@@ -70,13 +84,16 @@ export default function ConviteCard() {
   }
 
   const { code: inviteCode, url: inviteUrl, png } = convite;
+  const codigoVisivel = /^[A-Z0-9]{6}$/.test(inviteCode) ? `${inviteCode.slice(0, 3)} ${inviteCode.slice(3)}` : inviteCode;
 
-  async function compartilharLink() {
+  async function compartilharConvite() {
+    const texto = mensagemConvite(inviteUrl, inviteCode);
     try {
-      await navigator.share({ title: "Focus Fitness", url: inviteUrl });
-    } catch {
+      await navigator.share({ text: texto });   // sem `url`: o link já está no texto
+    } catch (err) {
+      if (err.name === "AbortError") return;    // a pessoa fechou sem enviar
       try {
-        await navigator.clipboard.writeText(inviteUrl);
+        await navigator.clipboard.writeText(texto);
         setLinkCopiado(true);
         setTimeout(() => setLinkCopiado(false), 2500);
       } catch { /* silencioso */ }
@@ -101,15 +118,15 @@ export default function ConviteCard() {
 
       <div className="dash-invite-code">
         <span className="dash-invite-label">Código</span>
-        <code className="dash-invite-valor">{/^[A-Z0-9]{6}$/.test(inviteCode) ? `${inviteCode.slice(0, 3)} ${inviteCode.slice(3)}` : inviteCode}</code>
+        <code className="dash-invite-valor">{codigoVisivel}</code>
       </div>
 
       {aviso && <p className="convite-aviso" role="status">{aviso}</p>}
       {!confirmarRegen ? (
         <>
           <div className="invite-qr-actions">
-            <button className="invite-qr-btn" onClick={compartilharLink}>
-              {linkCopiado ? "✓ Copiado" : <><Share2 size={14} aria-hidden="true" /> Compartilhar link</>}
+            <button className="invite-qr-btn" onClick={compartilharConvite}>
+              {linkCopiado ? "✓ Mensagem copiada" : <><Share2 size={14} aria-hidden="true" /> Enviar convite</>}
             </button>
             {png && (
               <a className="invite-qr-btn" href={png} download="focus-fitness-qr.png">

@@ -1,6 +1,6 @@
 import datetime
 from typing import List, Literal, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 Sexo = Literal["M", "F"]   # ver categorias.py
 
@@ -217,3 +217,7 @@ class AvisoOut(BaseModel):
     criado_em: datetime.datetime
     confirmacoes: List[ConfirmacaoOut]
     model_config = {"from_attributes": True}
+
+
+class ContatoIn(BaseModel):
+    whatsapp: str = Field("", max_length=30)

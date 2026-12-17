@@ -13,6 +13,7 @@ import AdminAlunosAba from "./pages/AdminAlunosAba";
 import AdminAjustes from "./pages/AdminAjustes";
 import { useAluno, useFrequencia } from "./hooks/useAluno";
 import useRetorno from "./hooks/useRetorno";
+import useNavegacao, { tela } from "./hooks/useNavegacao";
 import { cadastrarAluno, getPerfil, renovarToken } from "./api/aluno";
 import { ADMIN_SESSAO_EXPIRADA, SESSAO_EXPIRADA } from "./api/client";
 import { sincronizarPush } from "./api/push";
@@ -99,22 +100,29 @@ function telaDaUrl() {
   return TELAS_DA_NOTIFICACAO.includes(tela) ? tela : null;
 }
 
+const telaBase = admin => tela(admin ? "admin" : "inicio");
+
+function telaDeAbertura() {
+  const admin = localStorage.getItem("role") === "admin";
+  const pedida = telaDaUrl();
+  if (!pedida || (admin && ["treino", "inicio"].includes(pedida))) return telaBase(admin);   // admin não tem essas abas
+  return tela(pedida, { dia: pedida === "treino" ? DIA_DA_NOTIFICACAO : null });
+}
+
+// Telas de cada um: o voltar pode cair numa tela de antes de entrar ou sair do admin.
+const TELAS_ADMIN = ["admin", "alunos-admin", "desafio", "avisos", "ajustes", "treino"];
+const TELAS_ALUNO = ["inicio", "treino", "desafio", "avisos", "historico", "perfil", "login"];
+
 export default function App() {
-  const [view, setView]           = useState(() => {
-    const admin = localStorage.getItem("role") === "admin";
-    const tela = telaDaUrl();
-    if (tela && !(admin && tela === "treino")) return tela;   // admin não tem aba Treino
-    return admin ? "admin" : "inicio";
-  });
-  const [diaTreino, setDiaTreino] = useState(DIA_DA_NOTIFICACAO);   // treino aberto: o de amanhã, ou null = hoje
-  const [adminView, setAdminView] = useState("dashboard");
-  const [dataEditor, setDataEditor] = useState(null);   // dia tocado no calendário do Painel; null = hoje
-  const [role, setRole]           = useState(() => localStorage.getItem("role") || "guest");
+  const [role, setRole] = useState(() => localStorage.getItem("role") || "guest");
+  const [abertura] = useState(telaDeAbertura);
+  const { nav, navegar, substituir } = useNavegacao(abertura, telaBase(role === "admin"));
   const { nome, apelido, foto, sexo, alunoId, salvar, salvarApelido, salvarFoto, limpar } = useAluno();
   const { claro, toggle: toggleTema } = useTema();
   const pressTimer                = useRef(null);
 
   const isAdmin = role === "admin";
+  const { view, editor, dia } = (isAdmin ? TELAS_ADMIN : TELAS_ALUNO).includes(nav.view) ? nav : telaBase(isAdmin);
   const versao = useRetorno(isAdmin);   // key das telas que só mostram dados
 
   // Notificações: se a permissão já foi dada, confirma a inscrição a cada abertura
@@ -163,43 +171,40 @@ export default function App() {
       localStorage.removeItem("token");
       localStorage.removeItem("role");
       setRole("guest");
-      setView("admin");
-      setAdminView("dashboard");
+      substituir(tela("login"));
     }
     window.addEventListener(ADMIN_SESSAO_EXPIRADA, adminExpirou);
     return () => window.removeEventListener(ADMIN_SESSAO_EXPIRADA, adminExpirou);
-  }, []);
+  }, [substituir]);
 
   function onLogin(newRole) {
     setRole(newRole);
-    setView("admin");
-    setAdminView("dashboard");
+    substituir(telaBase(true));
   }
 
   function onLogout() {
     localStorage.removeItem("token");
     localStorage.removeItem("role");
     setRole("guest");
-    setView("inicio");
-    setAdminView("dashboard");
+    substituir(telaBase(false));
   }
 
   // Segurar o logo 1.5s → abre login admin
   function logoStart(e) {
     e.preventDefault(); // bloqueia seleção de texto no mobile
-    pressTimer.current = setTimeout(() => setView("admin"), 1500);
+    pressTimer.current = setTimeout(() => navegar(tela("login")), 1500);
   }
   function logoEnd() {
     clearTimeout(pressTimer.current);
   }
 
   // Onboarding: só para não-admins sem nome salvo e sem intenção de acessar o admin
-  // onAdmin: gesto de segurar logo → muda view para "admin" e sai do onboarding
-  if (!isAdmin && !nome && view !== "admin") {
+  // onAdmin: gesto de segurar logo → vai para o login do admin e sai do onboarding
+  if (!isAdmin && !nome && view !== "login") {
     return (
       <Onboarding
         onConfirm={salvar}
-        onAdmin={() => setView("admin")}
+        onAdmin={() => navegar(tela("login"))}
       />
     );
   }
@@ -231,31 +236,31 @@ export default function App() {
           apelido={apelido}
           foto={foto}
           sexo={sexo}
-          onVerTreino={() => setView("treino")}
-          onVerAvisos={() => setView("avisos")}
-          onVerPerfil={() => setView("perfil")}
+          onVerTreino={() => navegar(tela("treino"))}
+          onVerAvisos={() => navegar(tela("avisos"))}
+          onVerPerfil={() => navegar(tela("perfil"))}
           onLogoStart={logoStart}
           onLogoEnd={logoEnd}
         />
       )}
       {view === "treino"    && (
-        <Hoje key={versao} dia={diaTreino} onEscolherDia={setDiaTreino} sexo={isAdmin ? null : sexo} onLogoStart={logoStart} onLogoEnd={logoEnd} onVerDesafio={() => setView("desafio")} />
+        <Hoje key={versao} dia={dia} onEscolherDia={d => navegar(tela("treino", { dia: d }))} sexo={isAdmin ? null : sexo} onLogoStart={logoStart} onLogoEnd={logoEnd} onVerDesafio={() => navegar(tela("desafio"))} />
       )}
-      {view === "admin"     && !isAdmin && <Login onLogin={onLogin} />}
-      {view === "admin"     && isAdmin  && adminView === "dashboard" && (
+      {view === "login" && <Login onLogin={onLogin} />}
+      {view === "admin"     && isAdmin  && !editor && (
         <AdminDashboard
           key={versao}
-          onEditarTreino={data => { setDataEditor(data ?? null); setAdminView("editor"); }}
-          onAnotar={() => setView("desafio")}
-          onVerComoAluno={() => setView("treino")}
-          onIrAjustes={() => setView("ajustes")}
+          onEditarTreino={data => navegar(tela("admin", { editor: true, dia: data ?? null }))}
+          onAnotar={() => navegar(tela("desafio"))}
+          onVerComoAluno={() => navegar(tela("treino"))}
+          onIrAjustes={() => navegar(tela("ajustes"))}
         />
       )}
-      {view === "admin"     && isAdmin  && adminView === "editor" && (
+      {view === "admin"     && isAdmin  && editor && (
         <Admin
-          dataInicial={dataEditor}
+          dataInicial={dia}
           onLogout={onLogout}
-          onVoltar={() => setAdminView("dashboard")}
+          onVoltar={() => navegar(tela("admin"))}
         />
       )}
       {view === "alunos-admin" && isAdmin && <AdminAlunosAba />}
@@ -273,8 +278,8 @@ export default function App() {
           sexo={sexo}
           onSalvarApelido={salvarApelido}
           onSalvarFoto={salvarFoto}
-          onTrocarNome={limpar}
-          onVoltar={() => setView("inicio")}
+          onTrocarNome={() => { limpar(); substituir(telaBase(false)); }}
+          onVoltar={() => navegar(tela("inicio"))}
           onLogoStart={logoStart}
           onLogoEnd={logoEnd}
         />
@@ -282,7 +287,7 @@ export default function App() {
 
       <AvisoConexao />
       <Confirmacao />
-      {!isAdmin && view !== "admin" && <InstallBanner />}
+      {!isAdmin && view !== "login" && <InstallBanner />}
 
       <button className="tema-toggle" onClick={toggleTema} title="Alternar tema">
         {claro ? <Moon size={18} /> : <Sun size={18} />}
@@ -293,7 +298,7 @@ export default function App() {
           <button
             key={id}
             className={`nav-btn ${view === id ? "ativo" : ""}`}
-            onClick={() => { setView(id); if (id === "admin") setAdminView("dashboard"); }}
+            onClick={() => navegar(tela(id))}
           >
             <Icon />
             <span>{label}</span>

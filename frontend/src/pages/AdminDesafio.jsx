@@ -6,6 +6,7 @@ import { Trophy, Share2, Medal, User, Flag, ChartColumn, ChevronLeft, ChevronRig
 import Medalha from "../components/Medalha";
 import Avatar from "../components/Avatar";
 import useFotosRanking from "../hooks/useFotosRanking";
+import useFecharNoVoltar from "../hooks/useFecharNoVoltar";
 import PageHeader from "../components/PageHeader";
 import { mesLocal } from "../utils/data";
 import { avisarErro, confirmar } from "../utils/confirmar";
@@ -65,6 +66,7 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, onLogo
   const [alunos, setAlunos]         = useState([]);     // só no admin: para buscar o nome e mostrar o apelido
   const [confirmandoFechar, setConfirmandoFechar] = useState(false);
   const fotos    = useFotosRanking();
+  useFecharNoVoltar(!!alunoSelecionado, () => setAlunoSelecionado(null));
   const nomeRef  = useRef(null);
   const valorRef = useRef(null);
 

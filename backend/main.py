@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from database import Base, engine, SessionLocal
-from routers import academia, aluno, aviso, banco, desafio, invite, push, ranking, reacao, treino
+from routers import academia, aluno, aviso, banco, contato, desafio, invite, push, ranking, reacao, treino
 
 Base.metadata.create_all(bind=engine)
 
@@ -130,6 +130,7 @@ api.include_router(ranking.router)
 api.include_router(push.router)
 api.include_router(invite.router)
 api.include_router(aviso.router)
+api.include_router(contato.router)
 
 
 @api.get("/fotos/{nome}", include_in_schema=False)

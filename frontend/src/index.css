@@ -3561,3 +3561,4 @@ button.inicio-card:disabled { cursor: default; }
 .confirmacao .form-acoes { margin-top: 10px; }
 .confirmacao .form-acoes button { flex: 1; min-height: 44px; }
 .confirmacao-perigo { background: #c62828; color: #fff; }
+.relatar-problema { display: inline-flex; align-items: center; align-self: center; gap: 6px; min-height: 44px; padding: 0 16px; font-size: 13px; font-weight: 600; color: var(--text-2); text-decoration: none; }

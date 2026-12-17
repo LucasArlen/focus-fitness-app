@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { cadastrarAluno } from "../api/aluno";
 import QrScanner from "./QrScanner";
 import InstallBanner from "./InstallBanner";
+import useFecharNoVoltar from "../hooks/useFecharNoVoltar";
 import { CircleCheck, QrCode } from "lucide-react";
 
 /** Lê ?c= da URL e limpa o parâmetro sem recarregar a página. */
@@ -11,7 +12,7 @@ function lerCodigoConvite() {
   if (code) {
     params.delete("c");
     const nova = window.location.pathname + (params.toString() ? "?" + params : "");
-    window.history.replaceState({}, "", nova);
+    window.history.replaceState(window.history.state, "", nova);
     localStorage.setItem("invite_code", code);
   }
   return code || localStorage.getItem("invite_code") || "";
@@ -28,6 +29,7 @@ export default function Onboarding({ onConfirm, onAdmin }) {
   const [precisaCodigo, setPrecisaCodigo] = useState(false);
   const [codigoAcesso, setCodigoAcesso]   = useState("");
   const adminTimer = useRef(null);
+  useFecharNoVoltar(qrAberto, () => setQrAberto(false));
 
   const codigoEfetivo = inviteCode || codigoDigitado.trim();
 

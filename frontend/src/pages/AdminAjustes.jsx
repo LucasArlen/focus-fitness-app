@@ -5,8 +5,9 @@ import BackupCard from "../components/BackupCard";
 import NotificacoesCard from "../components/NotificacoesCard";
 import PageHeader from "../components/PageHeader";
 import CredenciaisCard from "../components/CredenciaisCard";
+import ContatoCard from "../components/ContatoCard";
 
-/** Aba "Ajustes" do admin: login do admin, notificações, backup e sair. */
+/** Aba "Ajustes" do admin: login do admin, notificações, contato, backup e sair. */
 export default function AdminAjustes({ onLogout }) {
   const [seg,        setSeg]        = useState(null);   // { usuario, senha_padrao, senha_min }
 
@@ -30,6 +31,8 @@ export default function AdminAjustes({ onLogout }) {
         <CredenciaisCard usuarioAtual={seg?.usuario} senhaMin={seg?.senha_min} onTrocada={carregarSeguranca} />
 
         <NotificacoesCard />
+
+        <ContatoCard />
 
         <BackupCard />
 

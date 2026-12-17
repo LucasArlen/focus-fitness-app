@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Clapperboard, ExternalLink, Pause, Play, SmilePlus, X } from "lucide-react";
+import useFecharNoVoltar from "../hooks/useFecharNoVoltar";
 
 const EMOJIS = ["🔥", "💀", "❤️", "😅", "💪"];
 
@@ -140,6 +141,7 @@ function VideoModal({ url, titulo, onFechar }) {
 function LinhaItem({ linha, reacao, onToggle }) {
   const [pickerAberto, setPickerAberto] = useState(false);
   const [videoAberto,  setVideoAberto]  = useState(false);
+  useFecharNoVoltar(videoAberto, () => setVideoAberto(false));
   const pills    = Object.entries(reacao.contagens || {}).sort(([, a], [, b]) => b - a);
   const meuEmoji = reacao.meu_emoji;
   const semReacoes = pills.length === 0;

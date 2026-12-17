@@ -5,6 +5,7 @@ import { ativarPush } from "../api/push";
 import Avatar from "../components/Avatar";
 import { getEvolucaoAluno } from "../api/ranking";
 import PageHeader from "../components/PageHeader";
+import RelatarProblema from "../components/RelatarProblema";
 import { categoria } from "../utils/categorias";
 import { confirmar } from "../utils/confirmar";
 import { comUnidade, melhorValor, valorNumerico } from "../utils/desafio";
@@ -289,6 +290,8 @@ export default function Perfil({ alunoId, frequencia, nome, apelido, foto: fotoS
         }}>
           <LogOut size={16} aria-hidden="true" /> Sair desta conta
         </button>
+
+        <RelatarProblema nome={nome} />
 
       </main>
     </div>
