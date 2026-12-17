@@ -83,7 +83,6 @@ class TreinoResumoOut(BaseModel):
     desafio_menor_melhor: bool = False
     separado: bool = False               # um treino para homens e outro para mulheres
     meu_resultado: Optional[str] = None
-    presente: Optional[bool] = None
     model_config = {"from_attributes": True}
 
 

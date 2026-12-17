@@ -1420,7 +1420,6 @@ html.tema-claro .bottom-nav {
 }
 
 .meu-desempenho-nome { font-size: 13px; font-weight: 800; color: var(--text); }
-.meu-desempenho-freq { font-size: 11px; color: var(--text-3); }
 
 .meu-stat-grid {
   display: grid;
@@ -1815,37 +1814,9 @@ html.tema-claro .bottom-nav {
   background: var(--danger);
   color: #fff;
 }
-
 /* ─────────────────────────────────────────────────────────────
    Dashboard Chamada — busca inline + últimos chegados
 ───────────────────────────────────────────────────────────── */
-.dash-chamada-vazio {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 0 14px;
-}
-
-.dash-chamada-wrap {
-  position: relative;
-  margin: 0 14px;
-}
-
-.dash-chamada-input {
-  width: 100%;
-  background: var(--surface2);
-  border: 1px solid var(--border-hi);
-  border-radius: 10px;
-  color: var(--text-1);
-  font-size: 14px;
-  padding: 10px 14px;
-  outline: none;
-  box-sizing: border-box;
-  transition: border-color .15s;
-}
-.dash-chamada-input:focus { border-color: var(--accent); }
-.dash-chamada-input::placeholder { color: var(--text-3); }
 
 .dash-chamada-sugestoes {
   position: absolute;
@@ -1876,62 +1847,9 @@ html.tema-claro .bottom-nav {
 .dash-chamada-sug:last-child { border-bottom: none; }
 .dash-chamada-sug:hover:not(:disabled) { background: var(--surface2); color: var(--accent); }
 .dash-chamada-sug:disabled { opacity: 0.5; cursor: not-allowed; }
-
-.dash-chamada-sem-result {
-  font-size: 12px;
-  color: var(--text-3);
-  padding: 8px 14px 0;
-  margin: 0;
-}
-
-.dash-chegadas {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0 14px;
-}
-
-.dash-chegada-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  background: var(--surface2);
-  border-radius: 8px;
-}
-
-.dash-chegada-ordem {
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--accent);
-  min-width: 22px;
-  text-align: center;
-}
-
-.dash-chegada-nome {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-1);
-}
-
 /* ─────────────────────────────────────────────────────────────
    Chamada (admin) — lista de alunos com toggle de presença
 ───────────────────────────────────────────────────────────── */
-.chamada-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 2px 0 4px;
-}
-.chamada-pill {
-  padding: 4px 10px;
-  border-radius: 20px;
-  background: rgba(76,217,100,0.1);
-  border: 1px solid rgba(76,217,100,0.25);
-  color: var(--success);
-  font-size: 13px;
-  font-weight: 500;
-}
 
 .chamada-busca {
   width: 100%;
@@ -1947,77 +1865,6 @@ html.tema-claro .bottom-nav {
 .chamada-busca:focus { border-color: var(--accent); }
 .chamada-busca::placeholder { color: var(--text-3); }
 
-.chamada-lista {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: 100%;
-  margin-top: 4px;
-}
-
-.chamada-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border: 1.5px solid var(--border);
-  background: var(--surface2);
-  cursor: pointer;
-  text-align: left;
-  transition: background .12s, border-color .12s;
-}
-
-.chamada-item.presente {
-  background: rgba(76,217,100,0.07);
-  border-color: rgba(76,217,100,0.3);
-}
-
-.chamada-item:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.chamada-check {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 2px solid var(--border-hi);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text-3);
-  flex-shrink: 0;
-  background: var(--surface3);
-  transition: background .12s, border-color .12s, color .12s;
-}
-
-.chamada-item.presente .chamada-check {
-  background: #4cd964;
-  border-color: var(--success);
-  color: #000;
-}
-
-.chamada-nome {
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--text);
-}
-
-.chamada-item.presente .chamada-nome {
-  color: var(--success);
-}
-
-.chamada-ordem {
-  font-size: 12px;
-  font-weight: 700;
-  color: rgba(76,217,100,0.6);
-  letter-spacing: 0.02em;
-}
-
 /* ─── Apelido sub-label (nome menor, translúcido) ─────────────── */
 .apelido-sub {
   display: block;
@@ -2026,110 +1873,11 @@ html.tema-claro .bottom-nav {
   color: var(--text-3);
   margin-top: 1px;
 }
-
 /* ─── Chamada — info column + right side + apelido edit ────────── */
-.chamada-info {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-}
-
-.chamada-right {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-  flex-shrink: 0;
-}
-
-.chamada-edit-apelido {
-  background: none;
-  border: none;
-  color: var(--text-3);
-  cursor: pointer;
-  font-size: 14px;
-  padding: 4px 6px;
-  opacity: 0.8;
-  transition: opacity .15s;
-  border-radius: 6px;
-}
-.chamada-edit-apelido:hover { opacity: 1; color: var(--accent); }
 
 /* ─────────────────────────────────────────────────────────────
    "Vou Hoje" strip
 ───────────────────────────────────────────────────────────── */
-
-.vou-strip {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  overflow: hidden;
-  transition: border-color 0.2s;
-}
-
-.vou-strip.confirmado { border-color: rgba(76,217,100,0.3); }
-
-.vou-strip-main {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 12px var(--card-pad);
-  cursor: default;
-}
-
-.vou-strip-texto { font-size: 14px; font-weight: 600; color: var(--text-2); flex: 1; }
-.vou-strip.confirmado .vou-strip-texto { color: var(--success); }
-
-.vou-strip-chevron { font-size: 11px; color: var(--text-3); }
-
-.vou-strip-btn {
-  background: var(--accent-fill);
-  border: none;
-  border-radius: var(--radius-xs);
-  color: #000;
-  font-size: 12px;
-  font-weight: 800;
-  padding: 7px 16px;
-  cursor: pointer;
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition: opacity 0.15s, transform 0.1s;
-}
-
-.vou-strip-btn:active   { transform: scale(0.96); }
-.vou-strip-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-
-.vou-strip-cancelar {
-  background: none;
-  border: 1px solid var(--border-hi);
-  border-radius: var(--radius-xs);
-  color: var(--text-3);
-  font-size: 11px;
-  padding: 5px 11px;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.vou-strip-nomes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  padding: 8px var(--card-pad) 12px;
-  border-top: 1px solid var(--border);
-  animation: pop-in 0.15s ease;
-}
-
-.vou-nome-pill {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-2);
-  background: var(--surface2);
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  padding: 3px 9px;
-}
 
 /* ─────────────────────────────────────────────────────────────
    Status Academia — banner
@@ -2299,16 +2047,6 @@ html.tema-claro .bottom-nav {
 .hist-card { cursor: pointer; user-select: none; transition: background 0.12s; }
 .hist-card:active { background: var(--surface2); }
 
-.hist-presenca {
-  font-size: 13px;
-  font-weight: 700;
-  flex-shrink: 0;
-  width: 18px;
-  text-align: center;
-}
-.hist-presenca.presente { color: var(--accent); }
-.hist-presenca.ausente  { color: var(--text-3); }
-
 .hist-row    { display: flex; align-items: center; gap: 10px; padding: 14px 16px; }
 .hist-info   { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .hist-lado { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 0; max-width: 58%; }
@@ -2413,39 +2151,6 @@ html.tema-claro .bottom-nav {
   border-bottom: 1px solid var(--border);
 }
 
-.desafio-presentes-label { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--text); }
-
-.desafio-presentes-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.desafio-chip {
-  background: var(--surface2);
-  border: 1px solid var(--border-hi);
-  border-radius: 20px;
-  color: var(--text-2);
-  font-size: 13px;
-  font-weight: 600;
-  padding: 5px 12px;
-  cursor: pointer;
-  transition: background .12s, border-color .12s, color .12s;
-}
-.desafio-chip:hover  { border-color: var(--accent); color: var(--accent); }
-.desafio-chip.ativo  {
-  background: var(--accent-dim);
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.desafio-todos-ok {
-  font-size: 13px;
-  color: var(--success);
-  margin: 0;
-  padding: 4px 0;
-}
-
 .btn-fechar-desafio {
   width: 100%;
   background: var(--surface2);
@@ -2472,17 +2177,9 @@ html.tema-claro .bottom-nav {
   transition: background 0.15s;
 }
 .btn-compartilhar-rank:hover { background: rgba(232,255,71,0.08); }
-
 /* ─────────────────────────────────────────────────────────────
    Modo Aula
 ───────────────────────────────────────────────────────────── */
-.dash-action-btn-destaque {
-  background: var(--accent-fill);
-  color: #000;
-  font-weight: 800;
-  border-top-color: transparent;
-}
-.dash-action-btn-destaque:hover { background: #d4eb3a; }
 
 .dash-action-btn-secundario {
   width: 100%;
@@ -2501,141 +2198,6 @@ html.tema-claro .bottom-nav {
 .dash-action-btn-secundario:hover {
   border-color: var(--accent);
   color: var(--accent);
-}
-
-.dash-chegada-mais {
-  font-size: 12px;
-  color: var(--text-3);
-  padding: 2px 12px;
-  margin: 0;
-}
-
-.modoaula-busca-wrap {
-  position: relative;
-}
-.modoaula-busca {
-  font-size: 16px;
-  padding: 14px 16px;
-}
-
-.modoaula-desafio-label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 4px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--accent);
-}
-
-.modoaula-lista {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.modoaula-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 11px 14px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  transition: background .12s;
-}
-.modoaula-row.tem-score {
-  background: rgba(76,217,100,0.05);
-  border-color: rgba(76,217,100,0.2);
-}
-.modoaula-row.editando {
-  border-color: var(--accent);
-  background: var(--surface2);
-}
-
-.modoaula-ordem {
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--accent);
-  min-width: 24px;
-  text-align: center;
-}
-.modoaula-nome {
-  flex: 1;
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--text-1);
-}
-
-.modoaula-add-score {
-  background: none;
-  border: 1px dashed var(--border-hi);
-  border-radius: 8px;
-  color: var(--text-3);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 5px 10px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: border-color .12s, color .12s;
-}
-.modoaula-add-score:hover { border-color: var(--accent); color: var(--accent); }
-
-.modoaula-score-val {
-  background: rgba(76,217,100,0.12);
-  border: 1px solid rgba(76,217,100,0.3);
-  border-radius: 8px;
-  color: var(--success);
-  font-size: 15px;
-  font-weight: 800;
-  padding: 4px 10px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background .12s;
-}
-.modoaula-score-val:hover { background: rgba(76,217,100,0.2); }
-
-.modoaula-score-final {
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--success);
-}
-
-.modoaula-edit-wrap {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.modoaula-score-input {
-  width: 70px;
-  background: var(--surface);
-  border: 1px solid var(--accent);
-  border-radius: 8px;
-  color: var(--text-1);
-  font-size: 15px;
-  font-weight: 700;
-  padding: 5px 8px;
-  text-align: center;
-  outline: none;
-}
-.modoaula-ok {
-  background: var(--accent-fill);
-  border: none;
-  border-radius: 8px;
-  color: #000;
-  font-size: 14px;
-  font-weight: 800;
-  padding: 6px 10px;
-  cursor: pointer;
-}
-.modoaula-ok:disabled { opacity: 0.4; cursor: not-allowed; }
-.modoaula-cancel {
-  background: none;
-  border: none;
-  color: var(--text-3);
-  font-size: 14px;
-  cursor: pointer;
-  padding: 4px;
 }
 
 .desafio-confirm-fechar {
@@ -3285,10 +2847,6 @@ body:has(.install-banner.fixo) .feed { padding-bottom: calc(184px + env(safe-are
   padding: 1px 5px;
 }
 
-.perfil-stat-streak .perfil-stat-val {
-  color: var(--warning);
-}
-
 .perfil-danger-btn {
   width: 100%;
   padding: 14px;
@@ -3303,12 +2861,6 @@ body:has(.install-banner.fixo) .feed { padding-bottom: calc(184px + env(safe-are
 }
 
 .perfil-danger-btn:active { background: rgba(255,82,82,0.06); }
-
-
-
-
-
-
 
 /* ─────────────────────────────────────────────────────────────
    Avisos
@@ -3553,7 +3105,6 @@ body:has(.install-banner.fixo) .feed { padding-bottom: calc(184px + env(safe-are
   font-variant-numeric: tabular-nums;
 }
 
-
 /* ── Ícones lucide no lugar de emojis ─────────────────────────────────── */
 /* alinhados ao texto quando aparecem no meio de uma frase ou botão */
 svg.lucide { vertical-align: -0.15em; flex-shrink: 0; }
@@ -3662,9 +3213,6 @@ svg.lucide { vertical-align: -0.15em; flex-shrink: 0; }
 }
 .editar-aluno-acesso > div { flex: 1 1 150px; }
 .editar-aluno-codigo { margin: 2px 0; font-size: 28px; font-weight: 800; letter-spacing: 0.08em; color: var(--accent); font-variant-numeric: tabular-nums; }
-.chamada-bloco.aberto { background: var(--surface); border: 1px solid var(--border-hi); border-radius: var(--radius-sm); }
-.chamada-bloco.aberto .chamada-item { border-color: transparent; }
-.chamada-bloco .editar-aluno { padding: 10px 14px 16px; }
 
 /* ── Segurança e backup (Ajustes) ─────────────────────────────────────── */
 .aviso-seguranca {
@@ -3756,15 +3304,11 @@ button.aviso-seguranca { cursor: pointer; }
 }
 .desafio-tempo-opcao input { margin-top: 2px; width: 16px; height: 16px; accent-color: var(--accent-fill); flex-shrink: 0; }
 .desafio-tempo-opcao strong { color: var(--text); }
-
 /* ── Área de toque mínima no admin (o ícone continua do mesmo tamanho) ───
    Antes havia botões de 17x15 px (✕ do Modo Aula), 23x23 (apagar aviso),
    26x24 (✎/🔑 da lista de alunos) — fáceis de errar com o dedo. */
-.modoaula-ok,
-.modoaula-cancel,
 .aviso-del-btn,
 .btn-ver-senha,
-.chamada-edit-apelido,
 .btn-icon,
 .btn-logout,
 .tema-toggle {
@@ -3775,13 +3319,9 @@ button.aviso-seguranca { cursor: pointer; }
   min-height: 40px;
 }
 .tema-toggle { width: 40px; height: 40px; }
-
 .btn-compartilhar-rank,
 .invite-qr-btn,
 .invite-toggle-qr,
-.modoaula-score-val,
-.modoaula-add-score,
-.desafio-chip,
 .aviso-confs-toggle,
 .btn-add-linha {
   min-height: 38px;
@@ -3889,9 +3429,6 @@ button.aviso-seguranca { cursor: pointer; }
 .pontuacao-sexo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 12px; color: var(--text-2); }
 .ranking-seletor { padding: 12px var(--card-pad) 0; }
 /* linha própria, embaixo do nome e do resultado */
-.modoaula-row { flex-wrap: wrap; }
-.modoaula-nome { min-width: 0; }
-.modoaula-categoria { flex-basis: 100%; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); }
 
 /* ── Acabamento das telas do admin ────────────────────────────────────── */
 .btn-contorno.perigo { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
@@ -3911,14 +3448,8 @@ textarea.cred-input { resize: vertical; line-height: 1.45; }
 .aviso-del-btn { margin: -10px -8px -10px 0; }
 .desafio-encerrar { padding: 4px 14px 14px; }
 .desafio-confirm-acoes button { min-height: 44px; }
-
 /* Modo Aula: tocar no nome mostra as ações */
-.modoaula-row { padding: 6px 12px; min-height: 58px; }
-.modoaula-aluno { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; background: none; border: none; font: inherit; text-align: left; cursor: pointer; }
-.modoaula-aluno .modoaula-nome { flex: 0 1 auto; }
-.modoaula-acoes { flex-basis: 100%; display: flex; gap: 8px; padding-bottom: 6px; }
-.modoaula-acoes button { flex: 1; font-size: 13px; padding: 8px 10px; }
-.modoaula-categoria { padding-bottom: 6px; }
+
 .ranking-seletor .opcao { padding: 8px 4px; white-space: nowrap; }
 .btn-compartilhar-rank, .dash-preview-btn { border-color: color-mix(in srgb, var(--accent) 40%, transparent); }
 
@@ -3976,25 +3507,19 @@ textarea.cred-input { resize: vertical; line-height: 1.45; }
 .onboarding-acesso { gap: 12px; text-align: left; }
 .onboarding-acesso-input { text-align: center; }
 .onboarding-acesso .campo-dica { margin: 0; color: var(--text-2); }
-
 /* ── Acabamento das telas do aluno ────────────────────────────────────── */
-button.inicio-perfil-card, button.inicio-card, .hist-row, .vou-strip-main, .inicio-aviso-item {
+button.inicio-perfil-card, button.inicio-card, .hist-row, .inicio-aviso-item {
   width: 100%;
   font: inherit;
   color: inherit;
   text-align: left;
 }
 button.inicio-card:disabled { cursor: default; }
-.hist-row, .vou-strip-main { background: none; border: none; cursor: pointer; }
-.vou-strip-main { min-height: 48px; }
-.vou-strip-texto, .inicio-card-cta, .inicio-ver-mais, .desafio-teaser-cta { display: inline-flex; align-items: center; }
-.vou-strip-texto { gap: 8px; }
+.hist-row{ background: none; border: none; cursor: pointer; }
+ .inicio-card-cta, .inicio-ver-mais, .desafio-teaser-cta { display: inline-flex; align-items: center; }
 .inicio-card-cta, .inicio-ver-mais, .desafio-teaser-cta { gap: 2px; }
 .inicio-ver-mais { min-height: 44px; margin: -12px 0 -12px auto; }
 .inicio-aviso-item { min-height: 44px; background: none; border: none; border-top: 1px solid var(--border); }
-.hist-presenca { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; }
-.hist-presenca.presente { background: var(--success-dim); color: var(--success); }
-.hist-presenca.ausente { border: 1.5px dashed var(--border-hi); }
 .reacao-hint { background: none; border: none; padding: 12px; margin: -12px -12px -12px -6px; cursor: pointer; }
 .linha-video-btn { box-sizing: content-box; padding: 12px; margin: -12px -12px -12px -6px; }
 .video-modal-fechar { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; margin: -10px -12px -10px 0; }
@@ -4013,3 +3538,6 @@ button.inicio-card:disabled { cursor: default; }
 .ver-amanha { display: inline-flex; align-items: center; align-self: center; gap: 2px; min-height: 44px; padding: 0 16px; background: none; border: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--text-2); cursor: pointer; }
 .remover-aluno { align-self: flex-start; min-height: 44px; margin: -8px 0 -10px; padding: 0; background: none; border: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--danger); cursor: pointer; }
 .remover-confirmar { display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border); }
+.pontuacao-nome { position: relative; grid-column: 1 / -1; }
+.pontuacao-ja { color: var(--text-2); }
+.dash-chamada-sug { min-height: 44px; }

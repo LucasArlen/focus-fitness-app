@@ -5,9 +5,8 @@ import { CATEGORIAS } from "../utils/categorias";
 import Opcoes from "./Opcoes";
 
 /**
- * Edição de um aluno pelo admin (aba Alunos e Chamada): apelido, ranking e
+ * Edição de um aluno pelo admin (aba Alunos): apelido, ranking e
  * código para entrar em outro celular. Nada muda até tocar em Salvar.
- * `onRemovido` (só na aba Alunos): mostra "Remover aluno", com confirmação.
  */
 export default function EditarAluno({ aluno, onSalvo, onFechar, onRemovido }) {
   const [apelido, setApelido]   = useState(aluno.apelido || "");
@@ -116,13 +115,13 @@ export default function EditarAluno({ aluno, onSalvo, onFechar, onRemovido }) {
         {erroCodigo && <p role="alert" className="cred-feedback erro">{erroCodigo}</p>}
       </div>
 
-      {onRemovido && !confirmando && (
+      {!confirmando && (
         <button type="button" className="remover-aluno" onClick={() => setConfirmando(true)}>Remover aluno</button>
       )}
-      {onRemovido && confirmando && (
+      {confirmando && (
         <div className="remover-confirmar" role="alertdialog" aria-label={`Remover ${aluno.nome}`}>
           <p className="campo-rotulo">Remover {aluno.nome}?</p>
-          <p className="campo-dica">Apaga também os resultados e as presenças. Não dá para desfazer.</p>
+          <p className="campo-dica">Apaga também os resultados. Não dá para desfazer.</p>
           {erroRemover && <p role="alert" className="cred-feedback erro">{erroRemover}</p>}
           <div className="form-acoes">
             <button type="button" className="btn-contorno" onClick={() => setConfirmando(false)} disabled={removendo}>Cancelar</button>

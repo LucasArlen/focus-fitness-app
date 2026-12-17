@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from auth import require_admin, require_any
 from tempo import hoje as hoje_academia
 from database import get_db
-from models import Bloco, Desafio, ExercicioBanco, Linha, Presenca, Reacao, Treino
+from models import Bloco, Desafio, ExercicioBanco, Linha, Reacao, Treino
 from schemas import TreinoIn, TreinoOut, TreinoResumoOut
 from nomes import achar_aluno, chave_nome
 from categorias import vale_para
@@ -48,15 +48,11 @@ def _historico(db, limite, cadastro, aluno, ate=None):
         blocos = [b for b in t.blocos if vale_para(b, cadastro.sexo if cadastro else None)]
         total_ex = sum(len(b.linhas) for b in blocos)
         meu_resultado = None
-        presente = None
         if aluno:
             if t.desafio:
                 pontuacao = next((p for p in t.desafio.pontuacoes if eh_meu(p)), None)
                 if pontuacao:
                     meu_resultado = pontuacao.valor
-            presente = bool(cadastro) and db.query(Presenca).filter(
-                Presenca.treino_id == t.id, Presenca.aluno_id == cadastro.id
-            ).first() is not None
         result.append(TreinoResumoOut(
             id=t.id,
             data=t.data,
@@ -67,7 +63,6 @@ def _historico(db, limite, cadastro, aluno, ate=None):
             desafio_menor_melhor=bool(t.desafio and t.desafio.menor_melhor),
             separado=any(b.publico for b in t.blocos),
             meu_resultado=meu_resultado,
-            presente=presente,
         ))
     return result
 
@@ -150,7 +145,7 @@ def create_treino(body: TreinoIn, db: Session = Depends(get_db), _=Depends(requi
     """Cria ou atualiza o treino do dia.
 
     Atualiza no lugar (em vez de apagar e recriar): editar o treino durante o
-    dia não pode apagar as pontuações do desafio, a chamada nem as reações.
+    dia não pode apagar as pontuações do desafio nem as reações.
     Blocos e linhas são reaproveitados pela posição; se o exercício de uma
     linha mudou, as reações dela são descartadas.
     """

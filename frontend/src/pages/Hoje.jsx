@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
 import { getTreinoAmanha, getTreinoHoje, getTreinoUltimo } from "../api/treino";
 import useStatusAcademia from "../utils/useStatusAcademia";
-import { getPresencas } from "../api/presenca";
 import BlocoCard from "../components/BlocoCard";
 import useReacoes from "../hooks/useReacoes";
 import SugestaoCard from "../components/SugestaoCard";
 import { getVapidKey, subscribePush, urlBase64ToUint8Array } from "../api/push";
-import { Bell, Users, Hourglass, Coffee, CalendarDays, ChevronDown, ChevronRight, Trophy, WifiOff, X } from "lucide-react";
+import { Bell, Hourglass, Coffee, CalendarDays, ChevronRight, Trophy, WifiOff, X } from "lucide-react";
 import { capitalizar } from "../utils/texto";
 import { dataDaquiA } from "../utils/data";
 import Icone from "../components/Icone";
@@ -96,36 +95,6 @@ function formatarData(dataStr) {
   return capitalizar(new Date(ano, mes - 1, dia).toLocaleDateString("pt-BR", {
     weekday: "short", day: "numeric", month: "short"
   }));
-}
-
-function PresencasHoje() {
-  const [presencas, setPresencas] = useState({ nomes: [], total: 0 });
-  const [expandido, setExpandido] = useState(false);
-
-  useEffect(() => {
-    getPresencas().then(setPresencas).catch(() => {});
-  }, []);
-
-  const total = presencas.total;
-  if (total === 0) return null;
-
-  return (
-    <div className="vou-strip">
-      <button type="button" className="vou-strip-main" aria-expanded={expandido} onClick={() => setExpandido(e => !e)}>
-        <span className="vou-strip-texto">
-          <Users size={14} /> {total} {total === 1 ? "pessoa treinando" : "pessoas treinando"} hoje
-        </span>
-        <ChevronDown size={18} className={expandido ? "backup-seta aberta" : "backup-seta"} aria-hidden="true" />
-      </button>
-      {expandido && (
-        <div className="vou-strip-nomes">
-          {presencas.nomes.map(n => (
-            <span key={n} className="vou-nome-pill">{n.split(" ")[0]}</span>
-          ))}
-        </div>
-      )}
-    </div>
-  );
 }
 
 export default function Hoje({ sexo, dia, onEscolherDia, onLogoStart, onLogoEnd, onVerDesafio }) {
@@ -240,7 +209,6 @@ export default function Hoje({ sexo, dia, onEscolherDia, onLogoStart, onLogoEnd,
                 <span>Sem treino hoje. Este é o último: <strong>{formatarData(treino.data)}</strong></span>
               </div>
             )}
-            {ehDeHoje && <PresencasHoje />}
 
             {separado && (
               <div className="escolher-treino">

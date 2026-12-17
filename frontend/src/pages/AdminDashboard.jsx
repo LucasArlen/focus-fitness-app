@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { ClipboardList, Users, Trophy, MapPin, Eye, RefreshCw, Pencil, Plus, Target } from "lucide-react";
+import { ClipboardList, Trophy, MapPin, Eye, RefreshCw, Pencil, Plus } from "lucide-react";
 import { getTreinoHoje, getSemana } from "../api/treino";
 import { getDesafioHoje } from "../api/desafio";
-import { getChamada, marcarPresenca } from "../api/presenca";
 import { getStatus, putStatus } from "../api/academia";
 import { capitalizar } from "../utils/texto";
 import { horaCurta } from "../utils/data";
@@ -21,17 +20,14 @@ const STATUS_OPCOES = [
   { val: "fechado",   label: "Fechado" },
 ];
 
-export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula, onVerComoAluno, onIrAjustes }) {
+export default function AdminDashboard({ onEditarTreino, onAnotar, onVerComoAluno, onIrAjustes }) {
   const [senhaPadrao, setSenhaPadrao] = useState(false);
   useEffect(() => { getSeguranca().then(s => setSenhaPadrao(s.senha_padrao)).catch(() => {}); }, []);
   const [treino,        setTreino]        = useState(null);
   const [desafio,       setDesafio]       = useState(null);
-  const [chamada,       setChamada]       = useState([]);
   const [status,        setStatus]        = useState({ ativo: false, status: "tranquilo" });
   const [salvandoStatus,setSalvandoStatus]= useState(false);
   const [carregando,    setCarregando]    = useState(true);
-  const [buscaChamada,  setBuscaChamada]  = useState("");
-  const [marcando,      setMarcando]      = useState(null);
   const [semana,        setSemana]        = useState([]);
 
   function carregar() {
@@ -43,25 +39,12 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
         setTreino(t.data === hojeStr ? t : null);
       }).catch(() => setTreino(null)),
       getDesafioHoje().then(setDesafio).catch(() => setDesafio(null)),
-      getChamada().then(setChamada).catch(() => setChamada([])),
       getStatus().then(setStatus).catch(() => {}),
       getSemana((() => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,"0")}-${String(n.getDate()).padStart(2,"0")}`; })()).then(setSemana).catch(() => {}),
     ]).finally(() => setCarregando(false));
   }
 
   useEffect(() => { carregar(); }, []);
-
-  async function selecionarAluno({ nome, aluno_id }) {
-    setBuscaChamada("");
-    setMarcando(nome);
-    try {
-      await marcarPresenca(aluno_id);
-      // re-fetch para pegar ordem_chegada correta do servidor
-      const nova = await getChamada();
-      setChamada(nova);
-    } catch { /* silencioso */ }
-    finally { setMarcando(null); }
-  }
 
   async function atualizarStatus(novoAtivo, novoVal) {
     setSalvandoStatus(true);
@@ -76,17 +59,6 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
     weekday: "long", day: "numeric", month: "long",
   }));
   const pontuacoes      = desafio?.pontuacoes?.length ?? 0;
-
-  const totalPresentes = chamada.filter(a => a.presente).length;
-
-  const buscaNorm    = buscaChamada.trim().toLowerCase();
-  const sugestoes    = buscaNorm
-    ? chamada.filter(a => !a.presente && a.nome.toLowerCase().includes(buscaNorm))
-    : [];
-  const ultimosChegados = chamada
-    .filter(a => a.presente)
-    .sort((a, b) => b.ordem_chegada - a.ordem_chegada)
-    .slice(0, 5);
 
   return (
     <div className="page">
@@ -184,46 +156,6 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
           </button>
         </div>
 
-        {/* ── CHAMADA ── */}
-        <div className="dash-card">
-          <div className="dash-card-header">
-            <span className="dash-card-icon"><Users size={18} /></span>
-            <span className="dash-card-titulo">Aula de hoje</span>
-            <span className="dash-badge ok" style={{ marginLeft: "auto" }}>
-              {totalPresentes}/{chamada.length}
-            </span>
-          </div>
-
-          {chamada.length === 0 ? (
-            <div className="dash-chamada-vazio">
-              <p className="dash-vazio-hint">Nenhum aluno cadastrado ainda. Compartilhe o convite para os alunos entrarem.</p>
-            </div>
-          ) : (
-            <>
-              {/* Últimos 3 chegados como preview */}
-              {ultimosChegados.length > 0 ? (
-                <div className="dash-chegadas">
-                  {ultimosChegados.slice(0, 3).map(a => (
-                    <div key={a.nome} className="dash-chegada-item">
-                      <span className="dash-chegada-ordem">{a.ordem_chegada}º</span>
-                      <span className="dash-chegada-nome">{a.nome}</span>
-                    </div>
-                  ))}
-                  {totalPresentes > 3 && (
-                    <p className="dash-chegada-mais">+ {totalPresentes - 3} aluno{totalPresentes - 3 !== 1 ? "s" : ""}</p>
-                  )}
-                </div>
-              ) : (
-                <p className="dash-vazio-hint">Ninguém chegou ainda.</p>
-              )}
-
-              <button className="dash-action-btn dash-action-btn-destaque" onClick={onModoAula} style={{ width: "100%" }}>
-                <Target size={16} aria-hidden="true" /> Abrir Modo Aula
-              </button>
-            </>
-          )}
-        </div>
-
         {/* ── DESAFIO + STATUS (linha) ── */}
         <div className="dash-row">
           <div className="dash-card dash-half">
@@ -245,6 +177,11 @@ export default function AdminDashboard({ onEditarTreino, onVerAlunos, onModoAula
               </div>
             ) : (
               <p className="dash-vazio-hint">Sem desafio hoje.</p>
+            )}
+            {desafio && !desafio.fechado && (
+              <button className="dash-action-btn" onClick={onAnotar}>
+                <Pencil size={15} aria-hidden="true" /> Anotar resultados
+              </button>
             )}
           </div>
 

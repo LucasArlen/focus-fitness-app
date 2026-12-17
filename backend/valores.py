@@ -1,4 +1,4 @@
-"""Valor de uma pontuação de desafio (texto livre digitado no Modo Aula).
+"""Valor de uma pontuação de desafio (texto livre digitado na aba Desafio).
 
 Aceita repetições/carga ("87", "87 reps", "45kg", "12,5") e tempo
 ("3:45" = 3min45s, "1:02:30" = 1h02min30s). Tempo vira segundos.

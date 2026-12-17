@@ -35,9 +35,8 @@ def test_jornada_do_admin(client, admin, treino_hoje, novo_aluno):
     hoje = treino_hoje["data"]
     assert client.get(f"/api/treino/semana?data={hoje}", headers=admin).status_code == 200
     assert client.get(f"/api/treino/data/{hoje}", headers=admin).status_code == 200
-    assert client.post(f"/api/treino/hoje/presenca/{nome}", headers=admin).status_code == 200
-    assert any(a["nome"] == nome and a["presente"] for a in client.get("/api/treino/hoje/chamada", headers=admin).json())
-    assert client.delete(f"/api/treino/hoje/presenca/{nome}", headers=admin).status_code == 200
+    assert any(a["nome"] == nome for a in client.get("/api/alunos/nomes", headers=admin).json())
+    assert client.get("/api/alunos/nomes").status_code == 401
     assert client.put("/api/academia/status", json={"ativo": True, "status": "cheio"}, headers=admin).status_code == 200
     assert client.put(f"/api/admin/alunos/{nome}/apelido", json={"apelido": "QA"}, headers=admin).status_code == 200
     lista = client.get(f"/api/alunos?q={nome}", headers=admin).json()

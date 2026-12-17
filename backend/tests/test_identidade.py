@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 import tempo
 from database import Base
 from migracoes import migrar_aluno_id
-from models import Aluno, Presenca, Treino
+from models import Aluno, Desafio, Pontuacao, Treino
 from nomes import achar_aluno
 
 
@@ -74,40 +74,37 @@ def test_login_e_resultados_por_id(client, convite, admin, treino_hoje, novo_alu
     client.delete(f"/api/pontuacao/{score['id']}", headers=admin)
 
 
-def test_frequencia_so_pela_chamada(client, admin, treino_hoje, novo_aluno):
+def test_desafio_conta_quando_o_resultado_e_anotado(client, admin, treino_hoje, novo_aluno):
     nome, aluno = novo_aluno("Cláudia")
     _, outro = novo_aluno()
     url = "/api/aluno/frequencia"
     assert client.get(url).status_code == 401
     assert client.get(url, headers=admin).status_code == 403
-    for _ in range(2):
-        assert client.get(url, headers=aluno).json()["total"] == 0
-    for grafia in [nome, nome.replace("Cláudia", "CLAUDIA")]:
-        assert client.post(f"/api/treino/hoje/presenca/{grafia}", headers=admin).status_code == 200
-    assert client.get(url, headers=aluno).json() == dict(mes=1, ano=1, total=1, treinos_seguidos=1)
+    assert client.get(url, headers=aluno).json() == dict(mes=0, ano=0, total=0)
+    desafio = client.get("/api/desafio/hoje").json()["id"]
+    for grafia, valor in [(nome, "10"), (nome.replace("Cláudia", "CLAUDIA"), "12")]:      # corrigir não conta de novo
+        score = client.post(f"/api/desafio/{desafio}/pontuacao", headers=admin,
+                            json={"aluno_nome": grafia, "valor": valor}).json()
+    assert client.get(url, headers=aluno).json() == dict(mes=1, ano=1, total=1)
     assert client.get(url, headers=outro).json()["total"] == 0
-    client.delete(f"/api/treino/hoje/presenca/{nome}", headers=admin)
+    client.delete(f"/api/pontuacao/{score['id']}", headers=admin)
     assert client.get(url, headers=aluno).json()["total"] == 0
 
 
-def test_sequencia_por_treinos_publicados(monkeypatch):
+def test_desafios_do_mes_e_do_ano(monkeypatch):
     from routers.aluno import frequencia
     monkeypatch.setattr(tempo, "agora", lambda: datetime(2040, 2, 5, tzinfo=tempo.FUSO))
     engine = create_engine("sqlite://")
     Base.metadata.create_all(engine)
     with Session(engine) as db:
         db.add(Aluno(id=1, nome="Ana"))
-        for i, dia in enumerate(["2039-12-28", "2039-12-29", "2039-12-31", "2040-01-29",
-                                 "2040-02-01", "2040-02-02", "2040-02-05", "2040-02-06"], 1):
-            db.add(Treino(id=i, data=date.fromisoformat(dia), publicado=i != 5))
-            if i not in (2, 7):
-                db.add(Presenca(treino_id=i, aluno_id=1, aluno_nome="Ana"))
+        for i, dia in enumerate(["2039-02-03", "2040-01-29", "2040-02-01", "2040-02-05", "2040-02-04"], 1):
+            db.add(Treino(id=i, data=date.fromisoformat(dia), publicado=True))
+            db.add(Desafio(id=i, treino_id=i, nome="Burpees"))
+            if i != 5:                                        # não fez o último
+                db.add(Pontuacao(desafio_id=i, aluno_id=1, aluno_nome="Ana", valor="10"))
         db.commit()
-        user = {"role": "aluno", "sub": "1"}
-        assert frequencia(db, user) == dict(mes=1, ano=2, total=4, treinos_seguidos=3)
-        db.add(Presenca(treino_id=7, aluno_id=1, aluno_nome="Ana"))
-        db.commit()
-        assert frequencia(db, user) == dict(mes=2, ano=3, total=5, treinos_seguidos=4)
+        assert frequencia(db, {"role": "aluno", "sub": "1"}) == dict(mes=2, ano=3, total=4)
 
 
 def test_fluxo_do_painel_por_id(client, admin, treino_hoje, novo_aluno):
@@ -118,23 +115,17 @@ def test_fluxo_do_painel_por_id(client, admin, treino_hoje, novo_aluno):
     base = f"/api/admin/alunos/id/{id_}"
     assert client.put(base + "/apelido", json={"apelido": "Má"}, headers=admin).status_code == 200
     assert len(client.post(base + "/codigo", headers=admin).json()["codigo"]) == 6
-    chamada = f"/api/treino/hoje/presenca/id/{id_}"
-    assert client.post(chamada, headers=aluno).status_code == 401
-    for _ in range(2):
-        assert client.post(chamada, headers=admin).json()["presente"]
-    lista = client.get("/api/treino/hoje/chamada", headers=admin).json()
-    assert next(a for a in lista if a["aluno_id"] == id_)["presente"]
+    lista = client.get("/api/alunos/nomes", headers=admin).json()
+    assert next(a for a in lista if a["aluno_id"] == id_)["apelido"] == "Má"
     desafio = client.get("/api/desafio/hoje").json()
     score = client.post(f"/api/desafio/{desafio['id']}/pontuacao", headers=admin,
                         json={"aluno_id": id_, "valor": "24"}).json()
     assert score["aluno_nome"] == nome
     assert client.get(f"/api/ranking/id/{id_}").json()[0]["valor"] == "24"
-    for headers, presente in [(aluno, True), (outro, False)]:
+    for headers, esperado in [(aluno, "24"), (outro, None)]:
         hist = client.get("/api/aluno/historico", headers=headers).json()
         item = next(t for t in hist if t["id"] == treino_hoje["id"])
-        assert item["presente"] is presente
-        assert item["meu_resultado"] == ("24" if presente else None)
-    assert not client.delete(chamada, headers=admin).json()["presente"]
+        assert item["meu_resultado"] == esperado
     client.delete(f"/api/pontuacao/{score['id']}", headers=admin)
 
     evento = client.post("/api/avisos", headers=admin, json={

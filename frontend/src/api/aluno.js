@@ -15,6 +15,9 @@ export const gerarCodigoAcesso = () =>
 export const gerarCodigoAcessoAdmin = (id) =>
   apiFetch(`/admin/alunos/id/${id}/codigo`, { method: "POST" });
 
+/** Admin: todos os alunos [{ aluno_id, nome, apelido, sexo }], para anotar resultados. */
+export const getNomesAlunos = () => apiFetch("/alunos/nomes");
+
 /** Admin: define ou remove (null) o apelido do aluno. */
 export const putApelidoAluno = (id, apelido) =>
   apiFetch(`/admin/alunos/id/${id}/apelido`, { method: "PUT", body: JSON.stringify({ apelido }) });

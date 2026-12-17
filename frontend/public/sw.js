@@ -20,7 +20,6 @@ const API_OFFLINE = [
   /^\/api\/ranking\//,
   /^\/api\/avisos$/,
   /^\/api\/academia\/status$/,
-  /^\/api\/treino\/hoje\/presencas$/,
   /^\/api\/aluno\/(perfil|frequencia|historico)$/,
   /^\/api\/reacao$/,
 ];

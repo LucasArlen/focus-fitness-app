@@ -1,8 +1,8 @@
 """Nome do aluno: forma de exibir e chave de comparação.
 
 A chave ignora maiúsculas, acentos e espaços extras, para que "Ana Silva",
-"ana silva" e "Ána  Silva" sejam a mesma pessoa (no cadastro, no ranking,
-na chamada e nas pontuações).
+"ana silva" e "Ána  Silva" sejam a mesma pessoa (no cadastro, no ranking
+e nas pontuações).
 """
 import re
 import unicodedata

@@ -3,7 +3,7 @@ import { getTreinoHoje, getTreinoUltimo } from "../api/treino";
 import { getRankingMensal } from "../api/ranking";
 import { getAvisos } from "../api/aviso";
 import useStatusAcademia from "../utils/useStatusAcademia";
-import { Dumbbell, Megaphone, Trophy, Calendar, Flame, ChevronRight } from "lucide-react";
+import { Dumbbell, Megaphone, Trophy, ChevronRight } from "lucide-react";
 import { capitalizar } from "../utils/texto";
 import Icone from "../components/Icone";
 import Medalha from "../components/Medalha";
@@ -43,8 +43,7 @@ export default function Inicio({ frequencia, nome, apelido, foto, sexo, onVerTre
   const academia = useStatusAcademia();
   const acadStatus = academia?.status;
 
-  const streak      = frequencia?.treinos_seguidos;
-  const presencasMes = frequencia?.mes;
+  const desafiosMes = frequencia?.mes;
 
   function dataHoje() {
     const d = new Date();
@@ -100,11 +99,8 @@ export default function Inicio({ frequencia, nome, apelido, foto, sexo, onVerTre
             <p className="inicio-perfil-nome">{nome || "Aluno"}</p>
             {apelido && <span className="apelido-sub">{apelido}</span>}
             <div className="inicio-perfil-stats">
-              {streak > 0 && (
-                <span className="inicio-stat-pill streak"><Flame size={12} /> {streak} {streak === 1 ? "treino seguido" : "treinos seguidos"}</span>
-              )}
-              {presencasMes != null && (
-                <span className="inicio-stat-pill"><Calendar size={12} /> {presencasMes} {presencasMes === 1 ? "treino" : "treinos"} no mês</span>
+              {desafiosMes > 0 && (
+                <span className="inicio-stat-pill"><Trophy size={12} aria-hidden="true" /> {desafiosMes} {desafiosMes === 1 ? "desafio" : "desafios"} no mês</span>
               )}
             </div>
           </div>

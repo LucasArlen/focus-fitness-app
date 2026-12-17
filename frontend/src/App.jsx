@@ -3,8 +3,6 @@ import Hoje from "./pages/Hoje";
 import Admin from "./pages/Admin";
 import AdminDashboard from "./pages/AdminDashboard";
 import AdminDesafio from "./pages/AdminDesafio";
-import AdminAlunos from "./pages/AdminAlunos";
-import AdminModoAula from "./pages/AdminModoAula";
 import Historico from "./pages/Historico";
 import Login from "./pages/Login";
 import Onboarding from "./components/Onboarding";
@@ -247,8 +245,7 @@ export default function App() {
         <AdminDashboard
           key={versao}
           onEditarTreino={data => { setDataEditor(data ?? null); setAdminView("editor"); }}
-          onVerAlunos={() => setAdminView("alunos")}
-          onModoAula={() => setAdminView("modoaula")}
+          onAnotar={() => setView("desafio")}
           onVerComoAluno={() => setView("treino")}
           onIrAjustes={() => setView("ajustes")}
         />
@@ -260,21 +257,10 @@ export default function App() {
           onVoltar={() => setAdminView("dashboard")}
         />
       )}
-      {view === "admin"     && isAdmin  && adminView === "alunos" && (
-        <AdminAlunos
-          onVoltar={() => setAdminView("dashboard")}
-        />
-      )}
-      {view === "admin"     && isAdmin  && adminView === "modoaula" && (
-        <AdminModoAula
-          onVoltar={() => setAdminView("dashboard")}
-          onVerAlunos={() => setAdminView("alunos")}
-        />
-      )}
       {view === "alunos-admin" && isAdmin && <AdminAlunosAba />}
       {view === "ajustes"      && isAdmin && <AdminAjustes onLogout={onLogout} />}
       {view === "avisos"    && <Avisos key={isAdmin ? "admin" : versao} isAdmin={isAdmin} alunoId={isAdmin ? null : alunoId} nomeAluno={nome} onLogoStart={logoStart} onLogoEnd={logoEnd} />}
-      {view === "desafio"   && <AdminDesafio key={versao} isAdmin={isAdmin} sexo={isAdmin ? null : sexo} alunoId={isAdmin ? null : alunoId} nomeAluno={nome} freqMes={frequencia?.mes} onLogoStart={logoStart} onLogoEnd={logoEnd} />}
+      {view === "desafio"   && <AdminDesafio key={versao} isAdmin={isAdmin} sexo={isAdmin ? null : sexo} alunoId={isAdmin ? null : alunoId} nomeAluno={nome} onLogoStart={logoStart} onLogoEnd={logoEnd} />}
       {view === "historico" && <Historico key={versao} alunoId={alunoId} sexo={sexo} onLogoStart={logoStart} onLogoEnd={logoEnd} />}
       {view === "perfil" && !isAdmin && (
         <Perfil

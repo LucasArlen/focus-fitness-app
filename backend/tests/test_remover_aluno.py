@@ -28,7 +28,9 @@ def test_remove_tudo_do_aluno_e_so_dele(client, admin, treino_hoje, novo_aluno):
         nome, h = novo_aluno("Remover")
         aid = _id(nome)
         client.post(f"/api/desafio/{desafio}/pontuacao", json={"aluno_id": aid, "aluno_nome": nome, "valor": "10"}, headers=admin)
-        client.post(f"/api/treino/hoje/presenca/id/{aid}", headers=admin)
+        with SessionLocal() as db:                           # presença da chamada antiga
+            db.add(Presenca(treino_id=treino_hoje["id"], aluno_id=aid, aluno_nome=nome))
+            db.commit()
         client.post("/api/reacao", json={"linha_id": linha, "emoji": "💪"}, headers=h)
         client.post(f"/api/avisos/{evento}/confirmar", headers=h)
         client.post("/api/push/subscribe", json={"endpoint": f"http://127.0.0.1:9/{aid}", "keys": {}}, headers=h)

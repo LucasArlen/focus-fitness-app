@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getPerfil, updatePerfil, gerarCodigoAcesso } from "../api/aluno";
-import { Bell, Camera, Flame, KeyRound, LogOut, Trophy } from "lucide-react";
+import { Bell, Camera, KeyRound, LogOut, Trophy } from "lucide-react";
 import { ativarPush } from "../api/push";
 import Avatar from "../components/Avatar";
 import { getEvolucaoAluno } from "../api/ranking";
@@ -142,7 +142,6 @@ export default function Perfil({ alunoId, frequencia, nome, apelido, foto: fotoS
   }
 
   const freq    = frequencia?.mes ?? "—";
-  const streak  = frequencia?.treinos_seguidos;
 
   return (
     <div className="page">
@@ -180,23 +179,17 @@ export default function Perfil({ alunoId, frequencia, nome, apelido, foto: fotoS
           {erroSalvar && <p className="cred-feedback erro" role="alert">{erroSalvar}</p>}
         </div>
 
-        {/* ── Frequência + Streak ── */}
+        {/* ── Desafios feitos ── */}
         <div className="perfil-section">
           <div className="perfil-stat-grid">
             <div className="perfil-stat">
               <span className="perfil-stat-val">{freq}</span>
-              <span className="perfil-stat-label">{freq === 1 ? "Treino no mês" : "Treinos no mês"}</span>
+              <span className="perfil-stat-label">{freq === 1 ? "Desafio no mês" : "Desafios no mês"}</span>
             </div>
             <div className="perfil-stat">
               <span className="perfil-stat-val">{frequencia?.ano ?? "—"}</span>
-              <span className="perfil-stat-label">{frequencia?.ano === 1 ? "Treino no ano" : "Treinos no ano"}</span>
+              <span className="perfil-stat-label">{frequencia?.ano === 1 ? "Desafio no ano" : "Desafios no ano"}</span>
             </div>
-            {streak > 0 && (
-              <div className="perfil-stat perfil-stat-streak">
-                <span className="perfil-stat-val"><Flame size={18} style={{ display:"inline", verticalAlign:"middle" }} /> {streak}</span>
-                <span className="perfil-stat-label">{streak === 1 ? "treino seguido" : "treinos seguidos"}</span>
-              </div>
-            )}
           </div>
         </div>
 

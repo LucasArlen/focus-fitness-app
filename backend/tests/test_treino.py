@@ -16,11 +16,10 @@ def corpo_de(treino, desafio):
     }
 
 
-def test_editar_treino_mantem_pontuacoes_chamada_e_reacoes(client, admin, treino_hoje, novo_aluno):
+def test_editar_treino_mantem_pontuacoes_e_reacoes(client, admin, treino_hoje, novo_aluno):
     nome, aluno = novo_aluno()
     desafio = client.get("/api/desafio/hoje").json()
     client.post(f"/api/desafio/{desafio['id']}/pontuacao", json={"aluno_nome": nome, "valor": "42"}, headers=admin)
-    client.post(f"/api/treino/hoje/presenca/{nome}", headers=admin)
     igual = treino_hoje["blocos"][0]["linhas"][0]
     muda = treino_hoje["blocos"][0]["linhas"][1]
     for linha in (igual, muda):
@@ -36,7 +35,6 @@ def test_editar_treino_mantem_pontuacoes_chamada_e_reacoes(client, admin, treino
     d = client.get("/api/desafio/hoje").json()
     assert d["nome"] == "Max burpees (editado)"
     assert any(p["aluno_nome"] == nome and p["valor"] == "42" for p in d["pontuacoes"])   # pontuação mantida
-    assert nome in client.get("/api/treino/hoje/presencas").json()["nomes"]
     reacoes = client.get(f"/api/reacao?linha_ids={igual['id']},{muda['id']}", headers=aluno).json()
     assert reacoes[str(igual["id"])]["meu_emoji"] == "💪"            # exercício igual: reação fica
     assert reacoes[str(muda["id"])]["meu_emoji"] is None             # exercício trocado: reação sai

@@ -18,7 +18,7 @@ from nomes import aluno_por_id, achar_aluno, chave_nome, limpar_nome
 import backup
 from auth import create_token, require_admin, require_any
 from database import get_db
-from models import Aluno, AppConfig, Confirmacao, Pontuacao, Presenca, PushSubscription, Reacao, Treino
+from models import Aluno, AppConfig, Confirmacao, Desafio, Pontuacao, Presenca, PushSubscription, Reacao, Treino
 from schemas import SexoIn, SenhaIn, AdminLoginIn, AlunoIn, ApelidoIn, CredenciaisIn, Token, PerfilOut, PerfilIn
 
 router = APIRouter()
@@ -191,33 +191,17 @@ def _aluno_do_token(user: dict, db: Session) -> Aluno:
 
 @router.get("/aluno/frequencia")
 def frequencia(db: Session = Depends(get_db), user=Depends(require_any)):
-    """Frequência do aluno pela presença real (marcada no Modo Aula), não por abrir o app.
-
-    treinos_seguidos: treinos publicados em sequência, do mais recente para trás,
-    em que o aluno esteve presente. O treino de hoje ainda sem presença não quebra
-    a sequência (a aula pode não ter acontecido ainda).
-    """
+    """Quantos desafios o aluno fez no mês, no ano e no total. Conta sozinho quando o resultado é anotado."""
     aluno = _aluno_do_token(user, db)
     hoje = hoje_academia()
-    presentes = {d for (d,) in db.query(Treino.data)
-                 .join(Presenca, Presenca.treino_id == Treino.id)
-                 .filter(Presenca.aluno_id == aluno.id, Treino.publicado.is_(True), Treino.data <= hoje).all()}
-    publicados = [d for (d,) in db.query(Treino.data)
-                  .filter(Treino.publicado == True, Treino.data <= hoje)  # noqa: E712
-                  .order_by(Treino.data.desc()).all()]
-    seguidos = 0
-    for i, d in enumerate(publicados):
-        if d in presentes:
-            seguidos += 1
-        elif i == 0 and d == hoje:
-            continue
-        else:
-            break
+    dias = [d for (d,) in db.query(Treino.data)
+            .join(Desafio, Desafio.treino_id == Treino.id)
+            .join(Pontuacao, Pontuacao.desafio_id == Desafio.id)
+            .filter(Pontuacao.aluno_id == aluno.id)]
     return {
-        "mes": sum(1 for d in presentes if (d.year, d.month) == (hoje.year, hoje.month)),
-        "ano": sum(1 for d in presentes if d.year == hoje.year),
-        "total": len(presentes),
-        "treinos_seguidos": seguidos,
+        "mes": sum(1 for d in dias if (d.year, d.month) == (hoje.year, hoje.month)),
+        "ano": sum(1 for d in dias if d.year == hoje.year),
+        "total": len(dias),
     }
 
 
@@ -305,6 +289,13 @@ def listar_alunos(page: int = 1, q: str = "", db: Session = Depends(get_db), _=D
         "page": page,
         "pages": max(1, -(-total // per_page)),
     }
+
+
+@router.get("/alunos/nomes")
+def nomes_dos_alunos(db: Session = Depends(get_db), _=Depends(require_admin)):
+    """Admin: todos os alunos, para buscar o nome ao anotar um resultado."""
+    return [{"aluno_id": a.id, "nome": a.nome, "apelido": a.apelido, "sexo": a.sexo}
+            for a in db.query(Aluno).order_by(Aluno.nome)]
 
 
 @router.put("/admin/alunos/{nome}/apelido")

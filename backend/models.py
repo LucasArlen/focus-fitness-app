@@ -102,6 +102,7 @@ class ExercicioBanco(Base):
 
 
 class Presenca(Base):
+    # Chamada antiga: o app não marca nem mostra mais. A tabela fica para não perder o que já foi anotado.
     __tablename__ = "presencas"
     id         = Column(Integer, primary_key=True, index=True)
     treino_id  = Column(Integer, ForeignKey("treinos.id"))

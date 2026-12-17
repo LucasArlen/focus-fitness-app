@@ -5,7 +5,7 @@ Regras:
 - o envio é em segundo plano: publicar não espera os celulares;
 - sem emoji/exclamação no título (o ícone e o nome do app já identificam);
 - tocar abre a tela certa (url com ?tela=);
-- pontuação lançada no Modo Aula NÃO notifica ninguém (virava spam);
+- pontuação anotada NÃO notifica ninguém (virava spam);
   o resultado vai quando o ranking fecha, pessoal para quem participou.
 """
 import datetime

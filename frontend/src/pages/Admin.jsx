@@ -361,7 +361,7 @@ export default function Admin({ dataInicial, onLogout, onVoltar }) {
                 ))}
               </div>
             )}
-            <p className="desafio-hint">{desafioNome.trim() ? "Os resultados são anotados no Modo Aula ou na aba Desafio." : "Deixe vazio se não tiver desafio."}</p>
+            <p className="desafio-hint">{desafioNome.trim() ? "Os resultados são anotados na aba Desafio." : "Deixe vazio se não tiver desafio."}</p>
           </div>
         </div>
       </main>

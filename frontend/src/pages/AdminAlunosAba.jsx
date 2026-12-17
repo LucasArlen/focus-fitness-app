@@ -10,7 +10,6 @@ import { categoria } from "../utils/categorias";
 /**
  * Aba "Alunos" do admin: convite de novos alunos + lista completa
  * (busca; tocar no aluno abre a edição).
- * A presença do dia continua no Modo Aula.
  */
 export default function AdminAlunosAba() {
   const [busca,      setBusca]      = useState("");

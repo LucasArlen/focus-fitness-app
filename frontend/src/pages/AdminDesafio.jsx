@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { deletePontuacao, fecharDesafio, getDesafioHoje, postPontuacao } from "../api/desafio";
 import { getRankingMensal, getEvolucaoAluno } from "../api/ranking";
-import { getChamada } from "../api/presenca";
-import { Trophy, Share2, Medal, User, CircleCheck, Flag, CalendarDays, ChartColumn, ChevronLeft, ChevronRight, X, WifiOff, Hourglass } from "lucide-react";
+import { getNomesAlunos } from "../api/aluno";
+import { Trophy, Share2, Medal, User, Flag, ChartColumn, ChevronLeft, ChevronRight, X, WifiOff, Hourglass } from "lucide-react";
 import Medalha from "../components/Medalha";
 import Avatar from "../components/Avatar";
 import useFotosRanking from "../hooks/useFotosRanking";
@@ -27,6 +27,10 @@ function exibir(nome, dups) {
     : partes[0];
 }
 
+function semAcento(texto) {
+  return texto.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
 function calcMeses() {
   const hoje = new Date();
   const mesAtual   = mesLocal(hoje);
@@ -42,7 +46,7 @@ function fmt(data) {
   return `${d}/${m}`;
 }
 
-export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMes, onLogoStart, onLogoEnd }) {
+export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, onLogoStart, onLogoEnd }) {
   const [{ mesAtual, mesPassado, nomeAtual, nomePassado }] = useState(calcMeses);
   const [aba, setAba]               = useState("hoje");
   const [desafio, setDesafio]       = useState(null);
@@ -57,7 +61,7 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
   const [salvando, setSalvando]     = useState(false);
   const [alunoSelecionado, setAlunoSelecionado] = useState(null);
   const [evolucao, setEvolucao]     = useState(null);   // null = carregando
-  const [chamada, setChamada]       = useState([]);
+  const [alunos, setAlunos]         = useState([]);     // só no admin: para buscar o nome e mostrar o apelido
   const [confirmandoFechar, setConfirmandoFechar] = useState(false);
   const fotos    = useFotosRanking();
   const nomeRef  = useRef(null);
@@ -81,7 +85,7 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
   useEffect(() => {
     carregarHoje();
     carregarAnual();
-    if (isAdmin) getChamada().then(setChamada).catch(() => {});
+    if (isAdmin) getNomesAlunos().then(setAlunos).catch(() => {});
   }, [isAdmin]);
 
   async function verEvolucao({ nome, aluno_id }) {
@@ -106,16 +110,15 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
     <Opcoes rotulo="Ranking" valor={grupo} onEscolher={setGrupo}
       opcoes={grupos.map(g => ({ id: g.id, label: g.ranking }))} />
   );
-  const alunoDigitado  = chamada.find(a => a.nome === novoNome.trim());
+  const alunoDigitado  = alunos.find(a => a.nome === novoNome.trim());
   const perguntarSexo  = novoNome.trim().length > 1 && !alunoDigitado?.sexo;
 
-  // Alunos presentes divididos entre: já pontuados / ainda não pontuados
-  const idsPontuados = new Set(
-    (desafio?.pontuacoes ?? []).map(p => p.aluno_id)
-  );
-  const presentesSemScore = chamada
-    .filter(a => a.presente && !idsPontuados.has(a.aluno_id))
-    .sort((a, b) => a.ordem_chegada - b.ordem_chegada);
+  // Sugestões enquanto digita, sem ligar para acento. Somem quando o nome já é o de um aluno.
+  const anotados  = new Map(pontuacoes.filter(p => p.aluno_id).map(p => [p.aluno_id, p.valor]));
+  const buscado   = semAcento(novoNome);
+  const sugestoes = buscado && !alunoDigitado
+    ? alunos.filter(a => semAcento(`${a.nome} ${a.apelido ?? ""}`).includes(buscado)).slice(0, 5)
+    : [];
 
   function selecionarAluno(nome) {
     setNovoNome(nome);
@@ -132,7 +135,7 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
         perguntarSexo ? novoSexo : undefined);
       setNovoNome(""); setNovoValor(""); setNovoSexo(null);
       if (p.sexo) setGrupo(p.sexo);       // mostra o ranking onde o resultado entrou
-      if (perguntarSexo && novoSexo) getChamada().then(setChamada).catch(() => {});
+      if (perguntarSexo && novoSexo) getNomesAlunos().then(setAlunos).catch(() => {});
       carregarHoje(); carregarAnual();
       nomeRef.current?.focus();
     } catch (err) { alert(err.message); }
@@ -285,8 +288,8 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
   const meuDado   = anualTodos.find(a => alunoId && a.aluno_id === alunoId) ?? null;
   // posição na própria categoria, mesmo olhando o ranking da outra
   const meuIdx    = meuDado ? itensDe(anualTodos, grupos.length ? (meuDado.sexo || "sem") : null).indexOf(meuDado) : -1;
-  // Apelido map a partir da chamada (aba Hoje)
-  const apelidoMap = Object.fromEntries(chamada.filter(a => a.apelido).map(a => [a.aluno_id, a.apelido]));
+  // Apelidos (aba Hoje do admin)
+  const apelidoMap = Object.fromEntries(alunos.filter(a => a.apelido).map(a => [a.aluno_id, a.apelido]));
 
   return (
     <div className="page">
@@ -356,43 +359,27 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
                 {isAdmin && !desafio.fechado && (
                   <div className="desafio-admin-wrap">
 
-                    {/* Chips de alunos presentes sem score */}
-                    {presentesSemScore.length > 0 && (
-                      <div className="desafio-presentes">
-                        <p className="desafio-presentes-label">
-                          Falta anotar ({presentesSemScore.length})
-                        </p>
-                        <div className="desafio-presentes-chips">
-                          {presentesSemScore.map(a => (
-                            <button
-                              key={a.aluno_id ?? a.nome}
-                              className={`desafio-chip ${novoNome === a.nome ? "ativo" : ""}`}
-                              onClick={() => selecionarAluno(a.nome)}
-                            >
-                              {a.nome.split(" ")[0]}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {presentesSemScore.length === 0 && chamada.filter(a => a.presente).length > 0 && (
-                      <p className="desafio-todos-ok"><CircleCheck size={15} aria-hidden="true" /> Todos os presentes já têm resultado</p>
-                    )}
-
-                    {/* Formulário */}
                     <form className="pontuacao-form" onSubmit={adicionar}>
-                      <datalist id="alunos-desafio">
-                        {chamada.map(a => <option key={a.aluno_id} value={a.nome} />)}
-                      </datalist>
-                      <input
-                        ref={nomeRef}
-                        className="input-exercicio"
-                        list="alunos-desafio" autoComplete="off"
-                        placeholder="Nome do aluno" aria-label="Nome do aluno"
-                        value={novoNome}
-                        onChange={e => setNovoNome(e.target.value)}
-                      />
+                      <div className="pontuacao-nome">
+                        <input
+                          ref={nomeRef}
+                          className="input-exercicio"
+                          autoComplete="off"
+                          placeholder="Nome do aluno" aria-label="Nome do aluno"
+                          value={novoNome}
+                          onChange={e => setNovoNome(e.target.value)}
+                        />
+                        {sugestoes.length > 0 && (
+                          <div className="dash-chamada-sugestoes">
+                            {sugestoes.map(a => (
+                              <button key={a.aluno_id} type="button" className="dash-chamada-sug" onClick={() => selecionarAluno(a.nome)}>
+                                {a.nome}{a.apelido && ` (${a.apelido})`}
+                                {anotados.has(a.aluno_id) && <span className="pontuacao-ja"> · já tem {anotados.get(a.aluno_id)}</span>}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                       <input
                         ref={valorRef}
                         className="input-pontuacao"
@@ -496,11 +483,6 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, freqMe
               <div className="meu-desempenho-card">
                 <div className="meu-desempenho-header">
                   <span className="meu-desempenho-nome"><User size={14} aria-hidden="true" /> {nomeAluno}</span>
-                  {freqMes != null && (
-                    <span className="meu-desempenho-freq">
-                      <CalendarDays size={12} aria-hidden="true" /> {freqMes} {freqMes === 1 ? "treino" : "treinos"} neste mês
-                    </span>
-                  )}
                 </div>
 
                 {meuDado ? (

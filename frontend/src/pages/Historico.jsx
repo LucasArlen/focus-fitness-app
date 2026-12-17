@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getMeuHistorico, getTreino } from "../api/ranking";
 import { capitalizar } from "../utils/texto";
-import { WifiOff, CalendarDays, Check, ChevronDown, Hourglass, Trophy } from "lucide-react";
+import { WifiOff, CalendarDays, ChevronDown, Hourglass, Trophy } from "lucide-react";
 import Medalha from "../components/Medalha";
 import PageHeader from "../components/PageHeader";
 import { comUnidade, ordenarPontuacoes } from "../utils/desafio";
@@ -75,17 +75,9 @@ export default function Historico({ alunoId, sexo, onLogoStart, onLogoEnd }) {
             p => alunoId && p.aluno_id === alunoId
           );
 
-          // presente: null = sem info (aluno não logado), true/false = presença confirmada
-          const presencaIcon = item.presente === true
-            ? <span className="hist-presenca presente" role="img" aria-label="Você treinou"><Check size={14} strokeWidth={3} aria-hidden="true" /></span>
-            : item.presente === false
-            ? <span className="hist-presenca ausente" role="img" aria-label="Você não veio" />
-            : null;
-
           return (
             <div key={item.id} className="bloco-card hist-card">
               <button type="button" className="hist-row" aria-expanded={aberto} onClick={() => toggle(item.id)}>
-                {presencaIcon}
                 <div className="hist-info">
                   <p className="hist-data">{fmt(item.data)}</p>
                   <p className="hist-blocos">
