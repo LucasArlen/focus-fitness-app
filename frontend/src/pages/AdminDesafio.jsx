@@ -8,6 +8,7 @@ import Avatar from "../components/Avatar";
 import useFotosRanking from "../hooks/useFotosRanking";
 import PageHeader from "../components/PageHeader";
 import { mesLocal } from "../utils/data";
+import { avisarErro, confirmar } from "../utils/confirmar";
 import { ordenarPontuacoes } from "../utils/desafio";
 import Opcoes from "../components/Opcoes";
 import { CATEGORIAS, gruposDoRanking, itensDe, textoCarga } from "../utils/categorias";
@@ -138,18 +139,18 @@ export default function AdminDesafio({ isAdmin, sexo, alunoId, nomeAluno, onLogo
       if (perguntarSexo && novoSexo) getNomesAlunos().then(setAlunos).catch(() => {});
       carregarHoje(); carregarAnual();
       nomeRef.current?.focus();
-    } catch (err) { alert(err.message); }
+    } catch (err) { avisarErro(err); }
     finally { setSalvando(false); }
   }
 
   async function remover(p) {
-    if (!window.confirm(`Apagar o resultado de ${p.aluno_nome} (${p.valor})?`)) return;
-    await deletePontuacao(p.id).catch(err => alert(err.message));
+    if (!await confirmar({ titulo: `Apagar o resultado de ${p.aluno_nome}?`, texto: `O resultado anotado é ${p.valor}.`, acao: "Apagar" })) return;
+    await deletePontuacao(p.id).catch(err => avisarErro(err));
     carregarHoje(); carregarAnual();
   }
 
   async function fechar() {
-    await fecharDesafio(desafio.id).catch(err => alert(err.message));
+    await fecharDesafio(desafio.id).catch(err => avisarErro(err));
     setConfirmandoFechar(false);
     carregarHoje();
   }

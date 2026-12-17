@@ -6,6 +6,7 @@ import Avatar from "../components/Avatar";
 import { getEvolucaoAluno } from "../api/ranking";
 import PageHeader from "../components/PageHeader";
 import { categoria } from "../utils/categorias";
+import { confirmar } from "../utils/confirmar";
 import { comUnidade, melhorValor, valorNumerico } from "../utils/desafio";
 
 const NOTIF_SUPPORTED =
@@ -106,8 +107,8 @@ export default function Perfil({ alunoId, frequencia, nome, apelido, foto: fotoS
     setErroSalvar("");
   }
 
-  function removerFoto() {
-    if (window.confirm("Remover sua foto? Nos rankings vai aparecer só a inicial do seu nome.")) salvar("");
+  async function removerFoto() {
+    if (await confirmar({ titulo: "Remover sua foto?", texto: "Nos rankings vai aparecer só a inicial do seu nome.", acao: "Remover" })) salvar("");
   }
 
   async function salvar(nova) {       // "" remove a foto
@@ -278,8 +279,11 @@ export default function Perfil({ alunoId, frequencia, nome, apelido, foto: fotoS
         </div>
 
         {/* ── Trocar conta ── */}
-        <button className="perfil-danger-btn" onClick={() => {
-          if (window.confirm("Sair desta conta neste celular?\n\nPara voltar depois, você vai precisar de um código de acesso (gerado em outro celular seu ou pelo instrutor).")) {
+        <button className="perfil-danger-btn" onClick={async () => {
+          if (await confirmar({
+            titulo: "Sair desta conta neste celular?",
+            texto: "Para voltar depois, você vai precisar de um código de acesso (gerado em outro celular seu ou pelo instrutor).",
+            acao: "Sair" })) {
             onTrocarNome();
           }
         }}>

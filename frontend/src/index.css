@@ -3541,3 +3541,23 @@ button.inicio-card:disabled { cursor: default; }
 .pontuacao-nome { position: relative; grid-column: 1 / -1; }
 .pontuacao-ja { color: var(--text-2); }
 .dash-chamada-sug { min-height: 44px; }
+
+/* ── Janela de confirmação (components/Confirmacao.jsx) ──────── */
+.confirmacao {
+  margin: auto;
+  width: calc(100% - 48px);
+  max-width: 340px;
+  padding: 0;
+  border: 1px solid var(--border-hi);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+.confirmacao::backdrop { background: rgba(0,0,0,0.6); }
+.confirmacao-corpo { display: flex; flex-direction: column; gap: 8px; padding: 20px; }
+.confirmacao-titulo { font-size: 17px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.confirmacao-texto { font-size: 14px; line-height: 1.45; color: var(--text-2); }
+.confirmacao .form-acoes { margin-top: 10px; }
+.confirmacao .form-acoes button { flex: 1; min-height: 44px; }
+.confirmacao-perigo { background: #c62828; color: #fff; }

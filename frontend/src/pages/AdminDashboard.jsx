@@ -9,6 +9,7 @@ import { blocosPara, CATEGORIAS, temSeparacao } from "../utils/categorias";
 import Icone from "../components/Icone";
 import { STATUS_ICONE } from "../utils/icones";
 import PageHeader from "../components/PageHeader";
+import { avisarErro } from "../utils/confirmar";
 import { getSeguranca } from "../api/auth";
 import { ShieldAlert } from "lucide-react";
 
@@ -51,7 +52,7 @@ export default function AdminDashboard({ onEditarTreino, onAnotar, onVerComoAlun
     try {
       const r = await putStatus({ ativo: novoAtivo, status: novoVal });
       setStatus(r);
-    } catch (err) { window.alert(err.message || "Não foi possível atualizar o movimento."); }
+    } catch (err) { avisarErro(err, "Não foi possível atualizar o movimento."); }
     finally { setSalvandoStatus(false); }
   }
 

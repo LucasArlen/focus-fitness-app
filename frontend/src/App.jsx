@@ -17,6 +17,7 @@ import { cadastrarAluno, getPerfil, renovarToken } from "./api/aluno";
 import { ADMIN_SESSAO_EXPIRADA, SESSAO_EXPIRADA } from "./api/client";
 import { sincronizarPush } from "./api/push";
 import AvisoConexao from "./components/AvisoConexao";
+import Confirmacao from "./components/Confirmacao";
 import InstallBanner from "./components/InstallBanner";
 import { Sun, Moon } from "lucide-react";
 
@@ -280,6 +281,7 @@ export default function App() {
       )}
 
       <AvisoConexao />
+      <Confirmacao />
       {!isAdmin && view !== "admin" && <InstallBanner />}
 
       <button className="tema-toggle" onClick={toggleTema} title="Alternar tema">

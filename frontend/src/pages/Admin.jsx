@@ -7,6 +7,7 @@ import { ArrowDown, ArrowUp, Check, Clapperboard, History, Plus, Trophy, X } fro
 import PageHeader from "../components/PageHeader";
 import { dataDaquiA, dataLocal } from "../utils/data";
 import Opcoes from "../components/Opcoes";
+import { confirmar } from "../utils/confirmar";
 import { CATEGORIAS, categoria, temSeparacao } from "../utils/categorias";
 
 function fmtData(data) {
@@ -84,19 +85,21 @@ export default function Admin({ dataInicial, onLogout, onVoltar }) {
   const visiveis = separado ? blocos.filter(b => b.publico === aba) : blocos;
   const outraAba = aba === "M" ? "F" : "M";
 
-  function escolherModo(dois) {
+  async function escolherModo(dois) {
     if (dois === separado) return;
     if (dois) { setBlocos(separarBlocos(blocos)); setAba("M"); return; }
     const nome = categoria(aba).plural.toLowerCase();
     if (temConteudo(blocos.filter(b => b.publico === outraAba)) &&
-        !window.confirm(`Voltar para um treino só?\n\nFica o treino de ${nome}, que está aberto. O outro sai.`)) return;
+        !await confirmar({ titulo: "Voltar para um treino só?", texto: `Fica o treino de ${nome}, que está aberto. O outro sai.`, acao: "Voltar" })) return;
     setBlocos(visiveis.map(b => ({ ...b, publico: null })));
   }
 
   // recomeça o treino aberto a partir do outro, para mudar só o que for diferente
-  function copiarDoOutro() {
+  async function copiarDoOutro() {
     if (temConteudo(visiveis) &&
-        !window.confirm(`Trocar o treino de ${categoria(aba).plural.toLowerCase()} por uma cópia do de ${categoria(outraAba).plural.toLowerCase()}?`)) return;
+        !await confirmar({
+          titulo: `Trocar o treino de ${categoria(aba).plural.toLowerCase()}?`,
+          texto: `Vira uma cópia do treino de ${categoria(outraAba).plural.toLowerCase()}.`, acao: "Trocar" })) return;
     setBlocos(p => {
       const outro = p.filter(b => b.publico === outraAba);
       return [...outro, ...outro.map(b => copiarBloco(b, aba))];
@@ -104,9 +107,10 @@ export default function Admin({ dataInicial, onLogout, onVoltar }) {
   }
 
   const addBloco    = () => setBlocos(p => [...p, novoBloco(separado ? aba : null)]);
-  const removeBloco = id => {
+  const removeBloco = async id => {
     const bloco = blocos.find(b => b.id === id);
-    if (temConteudo([bloco]) && !window.confirm(`Remover o bloco ${bloco.nome.trim() || "sem nome"} e os exercícios dele?`)) return;
+    if (temConteudo([bloco]) && !await confirmar({
+      titulo: `Remover o bloco ${bloco.nome.trim() || "sem nome"}?`, texto: "Os exercícios dele saem junto.", acao: "Remover" })) return;
     setBlocos(p => {
       const resto = p.filter(b => b.id !== id);
       // cada treino do dia fica com pelo menos um bloco, senão o dia deixaria de ter dois
@@ -164,7 +168,10 @@ export default function Admin({ dataInicial, onLogout, onVoltar }) {
       return;
     }
     if (resultados > 0 && !desafioNome.trim() &&
-        !window.confirm(`O desafio deste dia tem ${resultados} ${resultados === 1 ? "resultado anotado" : "resultados anotados"}.\n\nPublicar sem o desafio apaga tudo. Continuar?`)) return;
+        !await confirmar({
+          titulo: "Publicar sem o desafio?",
+          texto: `${resultados === 1 ? "O resultado já anotado será apagado" : `Os ${resultados} resultados já anotados serão apagados`}. Não dá para desfazer.`,
+          acao: "Publicar" })) return;
     // homens primeiro, depois mulheres, cada um na sua ordem
     blocosValidos.sort((a, b) => (a.publico === "F") - (b.publico === "F"));
     setSalvando(true); setMsg(null);

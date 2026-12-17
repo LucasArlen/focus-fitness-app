@@ -4,6 +4,7 @@ import { getAvisos, criarAviso, deletarAviso, confirmarAviso } from "../api/avis
 import { Megaphone, CalendarDays, PartyPopper, Camera, Check, ChevronDown, Hourglass, Inbox, Plus, Trash2, Users, WifiOff, X } from "lucide-react";
 import PageHeader from "../components/PageHeader";
 import { dataLocal, dataDaquiA } from "../utils/data";
+import { avisarErro, confirmar } from "../utils/confirmar";
 
 const CAT_ICON = { aviso: Megaphone, evento: CalendarDays, feriado: PartyPopper };
 
@@ -247,11 +248,11 @@ export default function Avisos({ isAdmin, alunoId, nomeAluno, onLogoStart, onLog
   }, []);
 
   async function handleDeletar({ id, titulo }) {
-    if (!window.confirm(`Excluir "${titulo}"? O aviso sai do app de todos.`)) return;
+    if (!await confirmar({ titulo: `Excluir "${titulo}"?`, texto: "O aviso sai do app de todos.", acao: "Excluir" })) return;
     try {
       await deletarAviso(id);
       setAvisos(prev => prev.filter(a => a.id !== id));
-    } catch (err) { window.alert(err.message || "Não foi possível excluir."); }
+    } catch (err) { avisarErro(err, "Não foi possível excluir."); }
   }
 
   async function handleConfirmar(id) {
@@ -264,7 +265,7 @@ export default function Avisos({ isAdmin, alunoId, nomeAluno, onLogoStart, onLog
           : (a.confirmacoes || []).filter(c => c.aluno_id !== alunoId);
         return { ...a, confirmacoes: confs };
       }));
-    } catch (err) { window.alert(err.message || "Não foi possível confirmar. Tente de novo."); }
+    } catch (err) { avisarErro(err, "Não foi possível confirmar. Tente de novo."); }
   }
 
   function handleCriado(novo) {
